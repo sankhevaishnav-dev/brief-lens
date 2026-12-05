@@ -9,6 +9,10 @@ from google import genai
 from google.genai import types, errors
 
 from app.schemas.brief import BriefAnalysisResponse
+from app.validator.quote_verifier import verify_requirement_quotes
+from app.rules.gap_detection import detect_missing_fields
+from app.rules.vague_terms import detect_vague_terms
+from app.rules.blocker_detection import detect_critical_blockers
 
 load_dotenv()
 
@@ -22,35 +26,6 @@ def load_website_checklist() -> dict:
 
     with checklist_path.open("r", encoding="utf-8") as file:
         return json.load(file)
-
-
-def verify_requirement_quotes(result: dict, original_text: str) -> dict:
-    """Verify that every source quote exists in the original request."""
-
-    for requirement in result.get("requirements", []):
-        quote = requirement.get("source_quote", "")
-
-        quote_exists = (
-            isinstance(quote, str)
-            and bool(quote.strip())
-            and quote in original_text
-        )
-
-        if quote_exists:
-            requirement["verification_status"] = "quote_found"
-        else:
-            requirement["verification_status"] = "quote_not_found"
-
-            if requirement.get("status") == "Confirmed":
-                requirement["status"] = "Unclear"
-
-            requirement["reason"] = (
-                (requirement.get("reason", "") + " ")
-                + "The source quote could not be verified "
-                "as an exact substring of the original request."
-            ).strip()
-
-    return result
 
 
 def analyze_with_ai(original_text: str) -> dict:
@@ -122,38 +97,26 @@ The JSON MUST follow this exact structure:
 
 IMPORTANT RULES:
 - Use exactly these field names.
-- Do not add fields such as project_overview at the top level.
-- Every requirement must have all five specified fields.
-- A requirement can be "Confirmed" only when the request clearly specifies it.
-- A Confirmed requirement must use an exact quote copied from the request.
-- Subjective or vague descriptions such as "modern", "beautiful",
-  "user-friendly", or "professional" must be marked "Unclear".
-- Vague deadlines such as "next month", "soon", or "as early as possible"
+- Do not add extra top-level fields.
+- Every requirement must contain all five specified fields.
+- A requirement can be "Confirmed" only when clearly specified.
+- Every Confirmed requirement must have an exact source quote.
+- Subjective terms such as "modern", "beautiful", "user-friendly",
+  and "professional" must be marked "Unclear".
+- Vague deadlines such as "soon" or "as early as possible"
   must be marked "Unclear".
-- If a requirement needs clarification, use status "Unclear"
-  and explain what needs clarification in the "reason" field.
+- Explain unclear requirements in the reason field.
 - Never invent missing information. Use "TBC".
-- Use only the allowed priority values: high, medium, low.
+- Allowed priority values are high, medium, and low.
 - Return valid JSON only.
 - The brief must use only explicitly confirmed information.
-- Never invent the target audience, business objectives,
-  project scope or other details.
-- Do not present Unclear requirements as confirmed facts in the brief.
-- If the target audience is not explicitly stated, use "TBC".
-- If a brief field contains unresolved information, mark it "TBC".
-- An Unclear requirement may be mentioned with an explicit
-  clarification note, but never as a settled decision.
-- Do not infer customer preferences, business goals or
-  technical features from the type of business.
-- Every deliverable must be an object containing exactly two fields:
-  "item" (string) and "desc" (string).
-- Never return deliverables as plain strings.
-- Extract project details into the project_details object.
-- Use only information explicitly stated in the client request.
-- If a detail is not provided, return an empty string.
-- Do not guess or infer missing values.
+- Do not invent the target audience, objectives, scope, or features.
+- Do not present Unclear requirements as confirmed facts.
+- If a detail is not provided, return an empty string in project_details.
 - Preserve negative requirements, such as "no online payments".
-- Keep every project_details value as a string.
+- Every project_details value must be a string.
+- Every deliverable must be an object with item and desc fields.
+- critical_blockers must be a list of strings.
 
 CLIENT REQUEST:
 {original_text}
@@ -164,7 +127,10 @@ CLIENT REQUEST:
     for attempt in range(3):
         try:
             response = client.models.generate_content(
-                model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+                model=os.getenv(
+                    "GEMINI_MODEL",
+                    "gemini-3.5-flash-lite"
+                ),
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json"
@@ -182,65 +148,75 @@ CLIENT REQUEST:
                 raise
 
             wait_time = 2 ** (attempt + 1)
+
             print(
                 f"Gemini temporarily unavailable. "
                 f"Retrying in {wait_time} seconds..."
             )
+
             time.sleep(wait_time)
 
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
 
+    # Validate Gemini's response against the Pydantic schema.
     result = BriefAnalysisResponse.model_validate_json(response.text)
     result_data = result.model_dump()
 
-    result_data = verify_requirement_quotes(
-        result_data,
-        original_text
+    # Always preserve the exact original client request.
+    result_data["original_request"] = original_text
+
+    # 1. Verify every AI-generated requirement quote.
+    result_data["requirements"] = verify_requirement_quotes(
+        original_text,
+        result_data["requirements"]
     )
 
-    # Run deterministic website checklist detection
+    # 2. Load the deterministic website checklist.
     checklist = load_website_checklist()
 
+    # 3. Detect missing project details.
     checklist_missing = detect_missing_fields(
         result_data["project_details"],
         checklist
     )
 
-    # Merge checklist gaps with AI-generated missing fields
-    
-    # Build a mapping between checklist keys and labels
+    # Build a mapping between checklist field names and labels.
     checklist_lookup = {}
 
     for field in checklist.get("fields", []):
         key = field["field"].casefold()
         label = field.get("label", field["field"])
-        checklist_lookup[key] = {
-            "label": label,
-            "critical": field.get("critical", False)
-        }
-        checklist_lookup[label.casefold()] = {
+
+        details = {
             "label": label,
             "critical": field.get("critical", False)
         }
 
-    # Normalize AI-generated fields
+        checklist_lookup[key] = details
+        checklist_lookup[label.casefold()] = details
+
+    # 4. Normalize AI-generated missing fields.
     existing_fields = set()
 
     for item in result_data["missing_fields"]:
-        field_name = str(item.get("field", "")).strip().casefold()
+        field_name = str(
+            item.get("field", "")
+        ).strip().casefold()
 
         if field_name in checklist_lookup:
             details = checklist_lookup[field_name]
+
             item["field"] = details["label"]
             item["priority"] = (
                 "high" if details["critical"] else "medium"
             )
-            existing_fields.add(details["label"].casefold())
-        else:
-            existing_fields.add(field_name)
 
-    # Merge deterministic checklist gaps
+        existing_fields.add(
+            item["field"].strip().casefold()
+        )
+
+    # 5. Merge deterministic checklist gaps.
     for item in checklist_missing:
         label = item["label"]
 
@@ -248,46 +224,53 @@ CLIENT REQUEST:
             result_data["missing_fields"].append({
                 "field": label,
                 "value": "TBC",
-                "priority": "high" if item["critical"] else "medium"
+                "priority": (
+                    "high" if item["critical"] else "medium"
+                )
             })
+
             existing_fields.add(label.casefold())
 
-        if item["critical"] and label not in result_data["critical_blockers"]:
-            result_data["critical_blockers"].append(label)
+    # 6. Detect vague terms in the original client request.
+    vague_results = detect_vague_terms(original_text)
 
+    for vague_item in vague_results:
+        quote = vague_item["source_quote"]
 
-    return result_data
+        matching_requirement = None
 
+        for requirement in result_data["requirements"]:
+            existing_quote = requirement.get("source_quote", "")
 
-def detect_missing_fields(extracted_data: dict, checklist: dict) -> list:
-    """Find checklist fields that are missing from extracted data."""
+            if existing_quote.casefold() == quote.casefold():
+                matching_requirement = requirement
+                break
 
-    missing_fields = []
+        if matching_requirement:
+            # A vague phrase cannot remain Confirmed.
+            matching_requirement["status"] = "Unclear"
+            matching_requirement["reason"] = vague_item["reason"]
 
-    for field in checklist.get("fields", []):
-        field_name = field.get("field")
-        label = field.get("label", field_name)
-
-        value = extracted_data.get(field_name)
-
-        is_missing = (
-            value is None
-            or (
-                isinstance(value, str)
-                and (
-                    not value.strip()
-                    or value.strip().upper() == "TBC"
-                )
-            )
-            or (isinstance(value, (list, dict)) and len(value) == 0)
-        )
-
-        if is_missing:
-            missing_fields.append({
-                "field": field_name,
-                "label": label,
-                "critical": field.get("critical", False),
-                "status": "TBC"
+        else:
+            # Add the vague phrase as a separate Unclear requirement.
+            result_data["requirements"].append({
+                "text": f"Vague wording: {quote}",
+                "status": "Unclear",
+                "source_quote": quote,
+                "verification_status": "quote_found",
+                "reason": vague_item["reason"]
             })
 
-    return missing_fields
+    # 7. Detect critical blockers from missing checklist fields.
+    detected_blockers = detect_critical_blockers(
+        checklist_missing
+    )
+
+    # The API schema expects critical_blockers to be strings.
+    for blocker in detected_blockers:
+        label = blocker["label"]
+
+        if label not in result_data["critical_blockers"]:
+            result_data["critical_blockers"].append(label)
+
+    return result_data
