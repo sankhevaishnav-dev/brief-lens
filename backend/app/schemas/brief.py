@@ -160,7 +160,13 @@ GEMINI_RESPONSE_SCHEMA = {
         }
     },
     "required": [
-        "original_request", "requirements", "missing_fields",
-        "critical_blockers", "deliverables", "client_questions", "brief"
-    ]
+    "original_request",
+    "requirements",
+    "missing_fields",
+    "critical_blockers",
+    "deliverables",
+    "client_questions",
+    "project_details",
+    "brief"
+]
 }

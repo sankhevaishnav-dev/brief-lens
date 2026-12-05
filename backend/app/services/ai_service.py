@@ -11,6 +11,8 @@ from google.genai import types, errors
 from app.schemas.brief import BriefAnalysisResponse
 
 load_dotenv()
+
+
 def load_website_checklist() -> dict:
     checklist_path = (
         Path(__file__).resolve().parent.parent
@@ -21,11 +23,9 @@ def load_website_checklist() -> dict:
     with checklist_path.open("r", encoding="utf-8") as file:
         return json.load(file)
 
+
 def verify_requirement_quotes(result: dict, original_text: str) -> dict:
-    """
-    Independently verify that every source_quote exists
-    exactly in the original client request.
-    """
+    """Verify that every source quote exists in the original request."""
 
     for requirement in result.get("requirements", []):
         quote = requirement.get("source_quote", "")
@@ -47,16 +47,14 @@ def verify_requirement_quotes(result: dict, original_text: str) -> dict:
             requirement["reason"] = (
                 (requirement.get("reason", "") + " ")
                 + "The source quote could not be verified "
-                  "as an exact substring of the original request."
+                "as an exact substring of the original request."
             ).strip()
 
     return result
 
 
 def analyze_with_ai(original_text: str) -> dict:
-    """
-    Analyse a client request using Gemini and return structured data.
-    """
+    """Analyse a client request using Gemini and return structured data."""
 
     api_key = os.getenv("GEMINI_API_KEY")
 
@@ -89,29 +87,29 @@ The JSON MUST follow this exact structure:
         }}
     ],
     "critical_blockers": [],
-"deliverables": [
-    {{
-        "item": "Deliverable name",
-        "desc": "Description of the deliverable"
-    }}
-],
-"client_questions": [
+    "deliverables": [
+        {{
+            "item": "Deliverable name",
+            "desc": "Description of the deliverable"
+        }}
+    ],
+    "client_questions": [
         {{
             "question": "Question for the client",
             "priority": "high",
             "linked_gap": "Related missing information"
         }}
     ],
-    "project_details": {
-    "page_count": "",
-    "features": "",
-    "deadline": "",
-    "payment_method": "",
-    "delivery_pickup": "",
-    "content_owner": "",
-    "budget": "",
-    "acceptance_criteria": ""
-},
+    "project_details": {{
+        "page_count": "",
+        "features": "",
+        "deadline": "",
+        "payment_method": "",
+        "delivery_pickup": "",
+        "content_owner": "",
+        "budget": "",
+        "acceptance_criteria": ""
+    }},
     "brief": {{
         "project_overview": "",
         "objectives": "",
@@ -126,14 +124,12 @@ IMPORTANT RULES:
 - Use exactly these field names.
 - Do not add fields such as project_overview at the top level.
 - Every requirement must have all five specified fields.
-- A requirement can be "Confirmed" only when the request clearly specifies
-  the requirement.
+- A requirement can be "Confirmed" only when the request clearly specifies it.
 - A Confirmed requirement must use an exact quote copied from the request.
 - Subjective or vague descriptions such as "modern", "beautiful",
-  "user-friendly", or "professional" must be marked "Unclear"
-  because they need clarification.
+  "user-friendly", or "professional" must be marked "Unclear".
 - Vague deadlines such as "next month", "soon", or "as early as possible"
-  must be marked "Unclear". Do not treat them as exact dates.
+  must be marked "Unclear".
 - If a requirement needs clarification, use status "Unclear"
   and explain what needs clarification in the "reason" field.
 - Never invent missing information. Use "TBC".
@@ -142,8 +138,7 @@ IMPORTANT RULES:
 - The brief must use only explicitly confirmed information.
 - Never invent the target audience, business objectives,
   project scope or other details.
-- Do not present Unclear requirements as confirmed facts
-  in the brief.
+- Do not present Unclear requirements as confirmed facts in the brief.
 - If the target audience is not explicitly stated, use "TBC".
 - If a brief field contains unresolved information, mark it "TBC".
 - An Unclear requirement may be mentioned with an explicit
@@ -196,9 +191,7 @@ CLIENT REQUEST:
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
 
-    
     result = BriefAnalysisResponse.model_validate_json(response.text)
-
     result_data = result.model_dump()
 
     result_data = verify_requirement_quotes(
@@ -206,14 +199,68 @@ CLIENT REQUEST:
         original_text
     )
 
+    # Run deterministic website checklist detection
+    checklist = load_website_checklist()
+
+    checklist_missing = detect_missing_fields(
+        result_data["project_details"],
+        checklist
+    )
+
+    # Merge checklist gaps with AI-generated missing fields
+    
+    # Build a mapping between checklist keys and labels
+    checklist_lookup = {}
+
+    for field in checklist.get("fields", []):
+        key = field["field"].casefold()
+        label = field.get("label", field["field"])
+        checklist_lookup[key] = {
+            "label": label,
+            "critical": field.get("critical", False)
+        }
+        checklist_lookup[label.casefold()] = {
+            "label": label,
+            "critical": field.get("critical", False)
+        }
+
+    # Normalize AI-generated fields
+    existing_fields = set()
+
+    for item in result_data["missing_fields"]:
+        field_name = str(item.get("field", "")).strip().casefold()
+
+        if field_name in checklist_lookup:
+            details = checklist_lookup[field_name]
+            item["field"] = details["label"]
+            item["priority"] = (
+                "high" if details["critical"] else "medium"
+            )
+            existing_fields.add(details["label"].casefold())
+        else:
+            existing_fields.add(field_name)
+
+    # Merge deterministic checklist gaps
+    for item in checklist_missing:
+        label = item["label"]
+
+        if label.casefold() not in existing_fields:
+            result_data["missing_fields"].append({
+                "field": label,
+                "value": "TBC",
+                "priority": "high" if item["critical"] else "medium"
+            })
+            existing_fields.add(label.casefold())
+
+        if item["critical"] and label not in result_data["critical_blockers"]:
+            result_data["critical_blockers"].append(label)
+
+
     return result_data
 
 
-
 def detect_missing_fields(extracted_data: dict, checklist: dict) -> list:
-    """
-    Find checklist fields that are missing from extracted data.
-    """
+    """Find checklist fields that are missing from extracted data."""
 
     missing_fields = []
 
@@ -227,8 +274,11 @@ def detect_missing_fields(extracted_data: dict, checklist: dict) -> list:
             value is None
             or (
                 isinstance(value, str)
-                and (not value.strip() or value.strip().upper() == "TBC")
-)
+                and (
+                    not value.strip()
+                    or value.strip().upper() == "TBC"
+                )
+            )
             or (isinstance(value, (list, dict)) and len(value) == 0)
         )
 

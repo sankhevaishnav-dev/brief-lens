@@ -13,10 +13,16 @@ def detect_missing_fields(extracted_data: dict, checklist: dict) -> list:
         value = extracted_data.get(field_name)
 
         is_missing = (
-            value is None
-            or (isinstance(value, str) and not value.strip())
-            or (isinstance(value, (list, dict)) and len(value) == 0)
+    value is None
+    or (
+        isinstance(value, str)
+        and (
+            not value.strip()
+            or value.strip().upper() == "TBC"
         )
+    )
+    or (isinstance(value, (list, dict)) and len(value) == 0)
+)
 
         if is_missing:
             missing_fields.append({
