@@ -1,0 +1,46 @@
+
+{
+  "project_type": "website",
+  "fields": [
+    {
+      "field": "page_count",
+      "label": "Number of pages",
+      "critical": true
+    },
+    {
+      "field": "features",
+      "label": "Required website features",
+      "critical": true
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "payment_method",
+      "label": "Payment method",
+      "critical": true
+    },
+    {
+      "field": "delivery_pickup",
+      "label": "Delivery or pickup options",
+      "critical": false
+    },
+    {
+      "field": "content_owner",
+      "label": "Who provides website content",
+      "critical": false
+    },
+    {
+      "field": "budget",
+      "label": "Project budget",
+      "critical": false
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
