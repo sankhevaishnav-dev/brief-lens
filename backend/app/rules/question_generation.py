@@ -1,3 +1,4 @@
+
 def _normalize(value: str) -> str:
     """Normalize text for reliable comparison."""
     return " ".join(str(value).strip().casefold().split())
@@ -34,15 +35,27 @@ def generate_questions_for_blockers(
     existing_questions: list[dict],
 ) -> list[dict]:
     """
-    Add a high-priority client question for each critical blocker.
-    Keep existing AI-generated questions and avoid duplicate linked gaps.
+    Generate high-priority questions only for confirmed missing fields.
+    Preserve existing questions and avoid duplicates.
     """
     questions = list(existing_questions or [])
+
+    missing_lookup = {
+        _normalize(item.get("field", ""))
+        for item in (missing_fields or [])
+        if item.get("field")
+    }
 
     existing_gaps = {
         _normalize(question.get("linked_gap", ""))
         for question in questions
         if question.get("linked_gap")
+    }
+
+    existing_question_texts = {
+        _normalize(question.get("question", ""))
+        for question in questions
+        if question.get("question")
     }
 
     for blocker in critical_blockers or []:
@@ -53,17 +66,27 @@ def generate_questions_for_blockers(
 
         normalized_gap = _normalize(gap)
 
+        if normalized_gap not in missing_lookup:
+            continue
+
         if normalized_gap in existing_gaps:
+            continue
+
+        question_text = _build_question(gap)
+        normalized_question = _normalize(question_text)
+
+        if normalized_question in existing_question_texts:
             continue
 
         questions.append(
             {
-                "question": _build_question(gap),
+                "question": question_text,
                 "priority": "high",
                 "linked_gap": gap,
             }
         )
 
         existing_gaps.add(normalized_gap)
+        existing_question_texts.add(normalized_question)
 
     return questions

@@ -33,7 +33,9 @@ def test_does_not_duplicate_existing_linked_gap():
     ]
 
     result = generate_questions_for_blockers(
-        missing_fields=[],
+        missing_fields=[
+            {"field": "Project deadline", "value": "TBC"}
+        ],
         critical_blockers=["Project deadline"],
         existing_questions=existing_questions,
     )
@@ -64,7 +66,10 @@ def test_preserves_existing_questions():
 
 def test_generates_questions_for_multiple_blockers():
     result = generate_questions_for_blockers(
-        missing_fields=[],
+        missing_fields=[
+            {"field": "Project deadline", "value": "TBC"},
+            {"field": "Project budget", "value": "TBC"},
+        ],
         critical_blockers=[
             "Project deadline",
             "Project budget",
@@ -86,3 +91,19 @@ def test_ignores_empty_blocker_labels():
     )
 
     assert result == []
+
+
+def test_ignores_blockers_not_present_in_missing_fields():
+    result = generate_questions_for_blockers(
+        missing_fields=[
+            {"field": "Project deadline", "value": "TBC"}
+        ],
+        critical_blockers=[
+            "Project deadline",
+            "Project budget",
+        ],
+        existing_questions=[],
+    )
+
+    assert len(result) == 1
+    assert result[0]["linked_gap"] == "Project deadline"
