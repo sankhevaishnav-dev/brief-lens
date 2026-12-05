@@ -13,6 +13,7 @@ from app.validator.quote_verifier import verify_requirement_quotes
 from app.rules.gap_detection import detect_missing_fields
 from app.rules.vague_terms import detect_vague_terms
 from app.rules.blocker_detection import detect_critical_blockers
+from app.rules.question_generation import generate_questions_for_blockers
 
 load_dotenv()
 
@@ -272,5 +273,12 @@ CLIENT REQUEST:
 
         if label not in result_data["critical_blockers"]:
             result_data["critical_blockers"].append(label)
+
+    # 8. Generate deterministic questions for critical blockers.
+    result_data["client_questions"] = generate_questions_for_blockers(
+        result_data["missing_fields"],
+        result_data["critical_blockers"],
+        result_data["client_questions"],
+    )
 
     return result_data
