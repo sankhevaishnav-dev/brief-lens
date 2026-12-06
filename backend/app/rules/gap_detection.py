@@ -1,28 +1,56 @@
+import re
 
-def detect_missing_fields(extracted_data: dict, checklist: dict) -> list:
-    """
-    Find checklist fields that are missing from extracted data.
-    """
 
+def is_field_applicable(field_name: str, original_text: str) -> bool:
+    """Return whether a conditional checklist field is relevant to this request."""
+    field = str(field_name).casefold()
+    text = str(original_text).casefold()
+
+    if "payment" in field or "checkout" in field:
+        return bool(re.search(
+            r"\b(e[ -]?commerce|online store|web ?shop|checkout|"
+            r"online payments?|payment processing|online ordering|"
+            r"order online|accept payments?)\b",
+            text,
+        ))
+
+    if "delivery" in field or "pickup" in field or "shipping" in field:
+        return bool(re.search(
+            r"\b(e[ -]?commerce|online store|web ?shop|online ordering|"
+            r"order online|delivery|pickup|pick up|shipping|fulfilment|fulfillment)\b",
+            text,
+        ))
+
+    return True
+
+
+def detect_missing_fields(
+    extracted_data: dict,
+    checklist: dict,
+    original_text: str = "",
+) -> list:
+    """Find applicable checklist fields that are missing from extracted data."""
     missing_fields = []
 
     for field in checklist.get("fields", []):
         field_name = field.get("field")
         label = field.get("label", field_name)
 
-        value = extracted_data.get(field_name)
+        if not is_field_applicable(field_name, original_text):
+            continue
 
+        value = extracted_data.get(field_name)
         is_missing = (
-    value is None
-    or (
-        isinstance(value, str)
-        and (
-            not value.strip()
-            or value.strip().upper() == "TBC"
+            value is None
+            or (
+                isinstance(value, str)
+                and (
+                    not value.strip()
+                    or value.strip().upper() == "TBC"
+                )
+            )
+            or (isinstance(value, (list, dict)) and len(value) == 0)
         )
-    )
-    or (isinstance(value, (list, dict)) and len(value) == 0)
-)
 
         if is_missing:
             missing_fields.append({
