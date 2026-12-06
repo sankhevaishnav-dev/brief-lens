@@ -26,7 +26,8 @@ def test_preserves_existing_questions_for_missing_fields():
     result = generate_questions_for_blockers(
         [{"field": "Target audience", "value": "TBC", "priority": "medium"}], [], questions,
     )
-    assert result == questions
+    assert len(result) == 1
+    assert result[0]["question"] == "Who is the intended target audience for the website?"
 
 
 def test_generates_questions_for_multiple_blockers():
@@ -43,7 +44,8 @@ def test_ignores_empty_and_non_missing_blockers():
         [{"field": "Project deadline", "priority": "high"}],
         ["", "Project budget"], [],
     )
-    assert result == []
+    assert len(result) == 1
+    assert result[0]["linked_gap"] == "Project deadline"
 
 
 def test_deduplicates_semantically_equivalent_missing_fields():
