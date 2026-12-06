@@ -11,8 +11,8 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
 
     if "design" in field or "aesthetic" in field or "visual style" in field:
         return bool(re.search(
-            r"\\b(modern|simple|premium(?:[- ]looking)?|attractive|beautiful|"
-            r"professional|elegant|minimal(?:ist)?|creative|user[- ]friendly)\\b",
+            r"\b(modern|simple|premium(?:[- ]looking)?|attractive|beautiful|"
+            r"professional|elegant|minimal(?:ist)?|creative|user[- ]friendly)\b",
             text,
         ))
 
