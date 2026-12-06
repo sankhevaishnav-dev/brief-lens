@@ -17,7 +17,36 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [projects, setProjects] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('brief-lens-projects') || '[]') } catch { return [] }
+  })
+  const [activeProjectId, setActiveProjectId] = useState(null)
   const reportRef = useRef(null)
+  const workspaceRef = useRef(null)
+  useEffect(() => { localStorage.setItem('brief-lens-projects', JSON.stringify(projects)) }, [projects])
+  const saveProject = () => {
+    if (!result) return
+    const id = activeProjectId || crypto.randomUUID()
+    const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
+    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, deliverables }
+    setProjects(current => [project, ...current.filter(item => item.id !== id)])
+    setActiveProjectId(id)
+    setNotice('Project saved in this browser.')
+  }
+  const openProject = (project) => {
+    setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
+    setBrief(project.brief || {}); setDeliverables(project.deliverables || []); setNotice('')
+    setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+  }
+  const startNewProject = () => {
+    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setDeliverables([])
+    setError(''); setNotice('')
+    workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const deleteProject = (id) => {
+    setProjects(current => current.filter(project => project.id !== id))
+    if (activeProjectId === id) setActiveProjectId(null)
+  }
 
   useEffect(() => {
     if (result) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -108,8 +137,12 @@ function App() {
         <div><span className="workflow-number">03</span><span><b>Refine</b><small>Edit, review and share</small></span></div>
       </section>
 
-      <section className="workspace" id="workspace" aria-labelledby="input-heading">
+      <section className="workspace" id="workspace" ref={workspaceRef} aria-labelledby="input-heading">
         <div className="workspace-intro"><div><span className="section-kicker">YOUR WORKSPACE</span><h2 id="input-heading">Let’s make sense of it.</h2><p>Start by sharing the client’s original words. We’ll organise the details without guessing what they meant.</p></div><div className="workspace-badge"><span>✳</span> Your brief, made clearer</div></div>
+        {projects.length > 0 && <section className="saved-projects panel" aria-label="Saved projects">
+          <div className="saved-projects-head"><div><span className="field-label">YOUR LIBRARY</span><h3>Saved projects <span>{projects.length}</span></h3></div><button className="secondary-button" type="button" onClick={startNewProject}>＋ New project</button></div>
+          <div className="saved-project-list">{projects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)}><strong>{project.title}</strong><small>Saved {new Date(project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
+        </section>}
         <div className="input-panel panel">
           <div className="panel-heading"><div><span className="field-label">PROJECT REQUEST</span><h3>What does the client need?</h3></div><button className="sample-button" type="button" onClick={() => { setRequest(SAMPLE_REQUEST); setError('') }}>Try a sample <span>↗</span></button></div>
           <form onSubmit={analyzeBrief}>
@@ -126,7 +159,7 @@ function App() {
 
       {result && (
         <div className="report" aria-live="polite" ref={reportRef}>
-          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><span className="report-chip"><i /> Ready to review</span></div>
+          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={startNewProject}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <div className="summary-grid">
@@ -154,7 +187,7 @@ function App() {
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions}>Copy questions</button></div>
             <p className="review-note">Review all generated content with the client. AI analysis is a starting point, not an agreed project specification.</p>
           </section>
-          <div className="report-end"><span>BRIEFLENS · PROJECT CLARITY WORKSPACE</span><button className="text-button" type="button" onClick={() => { setResult(null); setNotice(''); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>← Analyse another request</button></div>
+          <div className="report-end"><span>BRIEFLENS · PROJECT CLARITY WORKSPACE</span><button className="text-button" type="button" onClick={startNewProject}>＋ Start a new project</button></div>
         </div>
       )}
       <footer className="footer"><a className="footer-brand" href="#"><img src="/brief-lens-mark.svg" alt="" /> Brief<span>Lens</span></a><span>Clearer briefs. Better beginnings.</span><a href="#workspace">Back to workspace ↑</a></footer>
