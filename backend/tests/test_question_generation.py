@@ -107,3 +107,35 @@ def test_ignores_blockers_not_present_in_missing_fields():
 
     assert len(result) == 1
     assert result[0]["linked_gap"] == "Project deadline"
+
+
+def test_mobile_app_generates_app_platform_question_not_website_question():
+    result = generate_questions_for_blockers(
+        missing_fields=[
+            {"field": "Target platforms (iOS/Android)", "value": "TBC"}
+        ],
+        critical_blockers=["Target platforms (iOS/Android)"],
+        existing_questions=[],
+        project_type="mobile_app",
+    )
+
+    assert len(result) == 1
+    assert result[0]["question"] == "Should the app support iOS, Android, or both?"
+    assert "website" not in result[0]["question"].casefold()
+
+
+def test_mobile_app_does_not_generate_website_payment_or_delivery_questions():
+    result = generate_questions_for_blockers(
+        missing_fields=[
+            {"field": "Core app features", "value": "TBC"},
+            {"field": "User roles", "value": "TBC"},
+        ],
+        critical_blockers=["Core app features", "User roles"],
+        existing_questions=[],
+        project_type="mobile_app",
+    )
+
+    assert len(result) == 2
+    assert all("website" not in item["question"].casefold() for item in result)
+    assert all("payment" not in item["question"].casefold() for item in result)
+    assert all("delivery" not in item["question"].casefold() for item in result)
