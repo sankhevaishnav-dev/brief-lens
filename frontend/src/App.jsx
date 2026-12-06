@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import './App.css'
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\\/$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
 
 function App() {
   const [request, setRequest] = useState('')
@@ -19,7 +19,7 @@ function App() {
 
     try {
       const response = await fetch(
-        \x60${API_BASE_URL}/api/briefs/analyze\x60,
+        `${API_BASE_URL}/api/briefs/analyze`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
