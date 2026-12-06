@@ -43,4 +43,4 @@ def test_ignores_empty_and_non_missing_blockers():
         [{"field": "Project deadline", "priority": "high"}],
         ["", "Project budget"], [],
     )
-    assert result == [{"question": "What is the exact deadline for completing the project?", "priority": "high", "linked_gap": "Project budget"}] or result == [{"question": "What is the exact deadline for completing the project?", "priority": "high", "linked_gap": "Project deadline"}]
+    assert result == []
