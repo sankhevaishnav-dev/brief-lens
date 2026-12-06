@@ -44,3 +44,33 @@ def test_ignores_empty_and_non_missing_blockers():
         ["", "Project budget"], [],
     )
     assert result == []
+
+
+def test_deduplicates_semantically_equivalent_missing_fields():
+    result = generate_questions_for_blockers(
+        [
+            {"field": "Page count and structure", "priority": "high"},
+            {"field": "Number of pages", "priority": "high"},
+            {"field": "Required features", "priority": "high"},
+            {"field": "Required website features", "priority": "high"},
+            {"field": "Content owner", "priority": "medium"},
+            {"field": "Who provides website content", "priority": "medium"},
+        ],
+        [], [],
+    )
+    assert len(result) == 3
+    assert [item["linked_gap"] for item in result] == [
+        "Page count and structure", "Required features", "Content owner"
+    ]
+
+
+def test_generates_booking_specific_question_for_restaurant():
+    result = generate_questions_for_blockers(
+        [{"field": "Table booking details", "priority": "high"}],
+        ["Table booking details"], [],
+        project_type="website",
+    )
+    assert len(result) == 1
+    assert "party sizes" in result[0]["question"]
+    assert "time slots" in result[0]["question"]
+    assert result[0]["linked_gap"] == "Table booking details"
