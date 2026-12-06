@@ -15,16 +15,17 @@ from app.rules.vague_terms import detect_vague_terms
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers
 from app.rules.exclusion_detection import is_explicitly_excluded
+from app.rules.project_type import detect_project_type
 
 load_dotenv()
 
 
-def load_website_checklist() -> dict:
-    checklist_path = (
-        Path(__file__).resolve().parent.parent
-        / "checklists"
-        / "website.json"
-    )
+def load_project_checklist(project_type: str) -> dict:
+    checklist_dir = Path(__file__).resolve().parent.parent / "checklists"
+    checklist_path = checklist_dir / f"{project_type}.json"
+
+    if not checklist_path.exists():
+        checklist_path = checklist_dir / "general_software.json"
 
     with checklist_path.open("r", encoding="utf-8") as file:
         return json.load(file)
@@ -39,6 +40,14 @@ def analyze_with_ai(original_text: str) -> dict:
         raise ValueError("GEMINI_API_KEY is not configured.")
 
     client = genai.Client(api_key=api_key)
+
+    project_type = detect_project_type(original_text)
+    checklist = load_project_checklist(project_type)
+    project_detail_fields = {
+        field["field"]: ""
+        for field in checklist.get("fields", [])
+    }
+    project_details_schema = json.dumps(project_detail_fields, indent=8)
 
     prompt = f"""
 Analyze the following client request and return ONLY valid JSON.
@@ -77,16 +86,7 @@ The JSON MUST follow this exact structure:
             "linked_gap": "Related missing information"
         }}
     ],
-    "project_details": {{
-        "page_count": "",
-        "features": "",
-        "deadline": "",
-        "payment_method": "",
-        "delivery_pickup": "",
-        "content_owner": "",
-        "budget": "",
-        "acceptance_criteria": ""
-    }},
+    "project_details": {project_details_schema},
     "brief": {{
         "project_overview": "",
         "objectives": "",
@@ -171,8 +171,6 @@ CLIENT REQUEST:
         original_text,
         result_data["requirements"]
     )
-
-    checklist = load_website_checklist()
 
     checklist_missing = detect_missing_fields(
         result_data["project_details"],
