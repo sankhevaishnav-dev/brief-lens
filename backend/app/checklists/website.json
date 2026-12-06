@@ -1,4 +1,3 @@
-
 {
   "project_type": "website",
   "fields": [
@@ -30,6 +29,11 @@
     {
       "field": "delivery_pickup",
       "label": "Delivery or pickup options",
+      "critical": false
+    },
+    {
+      "field": "design_preferences",
+      "label": "Design preferences",
       "critical": false
     },
     {
