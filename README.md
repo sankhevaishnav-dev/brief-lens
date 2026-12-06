@@ -1,0 +1,156 @@
+# BriefLens
+
+BriefLens turns informal client project requests into structured, reviewable project briefs. It uses AI-assisted extraction alongside deterministic checks so teams can inspect source evidence, identify missing decisions and prepare clarification questions before agreeing on scope.
+
+> **Human review is required.** A matching source quote confirms that wording appears in the request; it does not prove that the wording was interpreted correctly.
+
+## Features
+
+- Analyse a pasted project request.
+- Classify supported requests as website, mobile app or general software.
+- Extract requirements with Confirmed or Unclear status and source quotes.
+- Verify whether each returned quote appears in the original request.
+- Detect missing checklist fields and critical blockers.
+- Generate follow-up questions linked to unresolved fields.
+- Review deliverables and edit the generated project brief.
+- Copy the brief, checklist and questions separately.
+
+## Live application
+
+Production frontend: https://brief-lens-nine.vercel.app
+
+The deployed frontend and backend must be tested together before relying on the live service. See [Testing](docs/testing.md) for the current verification status.
+
+## Technology stack
+
+- Frontend: React 19 and Vite
+- Backend: Python, FastAPI and Pydantic
+- AI provider: Google Gemini via the `google-genai` SDK
+- Frontend hosting: Vercel
+- Backend hosting: Render (configured separately)
+
+The current implementation uses Gemini. Earlier planning documents mentioned other providers; the implementation and disclosures should reflect the provider actually configured.
+
+## Repository structure
+
+```text
+frontend/       React + Vite application
+backend/
+  app/
+    routes/     FastAPI endpoints
+    schemas/    Pydantic request/response models
+    services/   Gemini analysis pipeline
+    rules/      Project classification, gaps, blockers and questions
+    validator/  Source quote verification
+    checklists/ Project-type checklist JSON files
+  tests/        Backend automated tests
+docs/           Architecture, testing and known limitations
+```
+
+## Local setup
+
+### Backend
+
+From the repository root:
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+Create `backend/.env` and set the Gemini API key:
+
+```dotenv
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash-lite
+FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+```
+
+Run the API:
+
+```powershell
+.\venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+The API is available at `http://127.0.0.1:8000`. Health check: `/health`.
+
+### Frontend
+
+In a second terminal:
+
+```powershell
+cd frontend
+npm.cmd install
+```
+
+Create `frontend/.env.local`:
+
+```dotenv
+VITE_API_URL=http://127.0.0.1:8000
+```
+
+Start Vite:
+
+```powershell
+npm.cmd run dev
+```
+
+Open the local URL printed by Vite (normally `http://localhost:5173`).
+
+## API
+
+### `POST /api/briefs/analyze`
+
+Request:
+
+```json
+{
+  "original_request": "Build a 3-page portfolio website with a contact form."
+}
+```
+
+The request must contain 10–10,000 characters. The response model includes the original request, requirements, missing fields, critical blockers, deliverables, client questions, project details and an editable brief.
+
+### Health endpoints
+
+- `GET /` — API welcome/status response
+- `GET /health` — health status
+
+## Tests
+
+From the backend directory:
+
+```powershell
+.\venv\Scripts\python.exe -m pytest
+```
+
+The project team reported **31 passing backend tests** on 6 December 2026 after adding project-type classification tests. This is a locally reported result, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+
+## Environment variables
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `GEMINI_API_KEY` | Backend | Secret key for Gemini; keep server-side |
+| `GEMINI_MODEL` | Backend | Gemini model name; defaults in the service if omitted |
+| `FRONTEND_ORIGINS` | Backend | Comma-separated allowed browser origins |
+| `VITE_API_URL` | Frontend | Base URL of the FastAPI backend |
+
+Never commit actual API keys or environment files. Variables prefixed with `VITE_` are exposed to browser code and must never contain secrets.
+
+## Privacy and responsible use
+
+Pasted request text is sent to the configured external AI provider (Gemini) for analysis. Do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review the generated output with the client before sharing or treating it as an agreed specification.
+
+## Known limitations
+
+- Literal quote matching checks phrase presence, not semantic correctness.
+- Vague-language and exclusion detection use deterministic patterns and may miss paraphrases or context.
+- Project classification uses phrase matching and supports only the implemented checklist categories.
+- Contradiction detection is not a complete semantic capability; ambiguous or conflicting requests require human review.
+- AI output can be incomplete or incorrect. Missing information should remain TBC until confirmed.
+- Live end-to-end verification, labelled evaluation metrics and judge-accessible deployment checks must be recorded separately; passing unit tests alone do not establish these.
+
+## Contribution and disclosure
+
+BriefLens was developed by the project team. Record each member's actual code, testing, design and documentation contributions in the submission materials; do not treat planned assignments as evidence of completed work. Disclose Gemini, Vercel, Render, frameworks, libraries and material AI assistance according to the hackathon rules.
