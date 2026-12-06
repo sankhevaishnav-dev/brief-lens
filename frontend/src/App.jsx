@@ -1,10 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './App.css'
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
 const SAMPLE_REQUEST = 'Need a website for my bakery, modern look, online orders, by next month.'
 
 function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem('brief-lens-theme') || 'light')
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('brief-lens-theme', theme)
+  }, [theme])
   const [request, setRequest] = useState('')
   const [result, setResult] = useState(null)
   const [brief, setBrief] = useState({})
@@ -73,7 +78,7 @@ function App() {
           <img src="/brief-lens-mark.svg" alt="" />
           <span>Brief<span className="brand-accent">Lens</span></span>
         </a>
-        <div className="topbar-right"><span className="topbar-note"><i /> AI-assisted project clarity</span><a className="topbar-link" href="#workspace">Workspace <span>↘</span></a></div>
+        <div className="topbar-right"><span className="topbar-note"><i /> AI-assisted project clarity</span><button className="theme-toggle" type="button" onClick={() => setTheme(current => current === 'light' ? 'dark' : 'light')} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}><span aria-hidden="true">{theme === 'light' ? '☾' : '☀'}</span><span className="theme-toggle-label">{theme === 'light' ? 'Dark mode' : 'Light mode'}</span></button><a className="topbar-link" href="#workspace">Workspace <span>↘</span></a></div>
       </header>
 
       <section className="hero">
