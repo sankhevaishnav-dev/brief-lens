@@ -285,6 +285,14 @@ CLIENT REQUEST:
         if label not in result_data["critical_blockers"]:
             result_data["critical_blockers"].append(label)
 
+    # A blocker must correspond to a gap that is still missing.
+    # Rebuild this list from the final missing_fields to discard AI false positives.
+    result_data["critical_blockers"] = [
+        item["field"]
+        for item in result_data["missing_fields"]
+        if item.get("priority") == "high"
+    ]
+
     # Filter AI-generated questions before generating final questions.
     result_data["client_questions"] = [
         question for question in result_data["client_questions"]
