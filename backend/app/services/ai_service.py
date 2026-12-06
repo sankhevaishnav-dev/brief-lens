@@ -10,7 +10,7 @@ from google.genai import types, errors
 
 from app.schemas.brief import BriefAnalysisResponse
 from app.validator.quote_verifier import verify_requirement_quotes
-from app.rules.gap_detection import detect_missing_fields
+from app.rules.gap_detection import detect_missing_fields, is_field_applicable
 from app.rules.vague_terms import detect_vague_terms
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers
@@ -189,19 +189,15 @@ CLIENT REQUEST:
     # Remove AI-generated missing fields explicitly excluded by the client.
     result_data["missing_fields"] = [
         item for item in result_data["missing_fields"]
-        if not is_explicitly_excluded(
-            item.get("field", ""),
-            original_text
-        )
+        if is_field_applicable(item.get("field", ""), original_text)
+        and not is_explicitly_excluded(item.get("field", ""), original_text)
     ]
 
     # Remove explicitly excluded critical blockers.
     result_data["critical_blockers"] = [
         blocker for blocker in result_data["critical_blockers"]
-        if not is_explicitly_excluded(
-            blocker,
-            original_text
-        )
+        if is_field_applicable(blocker, original_text)
+        and not is_explicitly_excluded(blocker, original_text)
     ]
 
     checklist_lookup = {}
