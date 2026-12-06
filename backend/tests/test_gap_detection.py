@@ -109,3 +109,18 @@ def test_table_booking_details_are_conditional():
         }
     ]
     assert detect_missing_fields({}, checklist, "Build a restaurant website") == []
+
+
+def test_design_preferences_are_conditional_on_vague_style_terms():
+    checklist = {"fields": [
+        {"field": "design_preferences", "label": "Design preferences", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "I need a simple and premium-looking portfolio website") == [
+        {
+            "field": "design_preferences",
+            "label": "Design preferences",
+            "critical": False,
+            "status": "TBC",
+        }
+    ]
+    assert detect_missing_fields({}, checklist, "Build a portfolio website") == []
