@@ -302,6 +302,7 @@ CLIENT REQUEST:
         result_data["missing_fields"],
         result_data["critical_blockers"],
         result_data["client_questions"],
+        project_type=project_type,
     )
 
     # Final filter to prevent excluded questions from appearing.
