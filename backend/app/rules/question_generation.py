@@ -4,7 +4,7 @@ def _normalize(value: str) -> str:
 
 def canonical_gap(value: str) -> str:
     """Map alternate AI labels to one stable requirement key."""
-    label = _normalize(value)
+    label = _normalize(value).replace("_", " ")
     if any(word in label for word in ("deadline", "timeline", "launch date")):
         return "deadline"
     if "platform" in label:
@@ -35,6 +35,8 @@ def canonical_gap(value: str) -> str:
         return "data_requirements"
     if "purpose" in label:
         return "software_purpose"
+    if "target audience" in label:
+        return "target_audience"
     return label
 
 
@@ -52,6 +54,7 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "delivery": "Should the website support delivery, pickup, or both?",
             "content": "Who will provide the website content?",
             "features": "Which features should the website include?",
+            "target_audience": "Who is the intended target audience for the website?",
             "booking_details": "What party sizes, available dates and time slots, and booking confirmation or cancellation rules should the table-booking system support?",
         },
         "mobile_app": {
