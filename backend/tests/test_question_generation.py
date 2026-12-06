@@ -76,3 +76,15 @@ def test_generates_booking_specific_question_for_restaurant():
     assert "party sizes" in result[0]["question"]
     assert "time slots" in result[0]["question"]
     assert result[0]["linked_gap"] == "Table booking details"
+
+
+def test_generates_design_preference_question_for_subjective_style():
+    result = generate_questions_for_blockers(
+        [{"field": "Design preferences", "priority": "medium"}],
+        [], [],
+        project_type="website",
+    )
+    assert len(result) == 1
+    assert "reference websites" in result[0]["question"]
+    assert "colours" in result[0]["question"]
+    assert result[0]["linked_gap"] == "Design preferences"
