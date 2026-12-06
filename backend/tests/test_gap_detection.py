@@ -94,3 +94,18 @@ def test_booking_alone_does_not_trigger_payment_or_delivery():
     ]}
     result = detect_missing_fields({}, checklist, "Build a restaurant website with table booking")
     assert result == []
+
+
+def test_table_booking_details_are_conditional():
+    checklist = {"fields": [
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a restaurant website with table booking") == [
+        {
+            "field": "booking_details",
+            "label": "Table booking details",
+            "critical": True,
+            "status": "TBC",
+        }
+    ]
+    assert detect_missing_fields({}, checklist, "Build a restaurant website") == []
