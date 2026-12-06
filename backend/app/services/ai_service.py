@@ -174,7 +174,8 @@ CLIENT REQUEST:
 
     checklist_missing = detect_missing_fields(
         result_data["project_details"],
-        checklist
+        checklist,
+        original_text,
     )
 
     # Remove checklist gaps explicitly excluded by the client.
