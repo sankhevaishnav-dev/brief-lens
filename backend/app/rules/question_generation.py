@@ -2,26 +2,28 @@ def _normalize(value: str) -> str:
     return " ".join(str(value).strip().casefold().split())
 
 
-def _canonical_gap(value: str) -> str:
+def canonical_gap(value: str) -> str:
+    """Map alternate AI labels to one stable requirement key."""
     label = _normalize(value)
-
     if any(word in label for word in ("deadline", "timeline", "launch date")):
         return "deadline"
     if "platform" in label:
         return "platform"
-    if any(word in label for word in ("page", "pages")):
+    if "page" in label:
         return "pages"
     if "payment" in label or "checkout" in label:
         return "payment"
     if "budget" in label:
         return "budget"
-    if "delivery" in label or "pickup" in label or "shipping" in label:
+    if any(word in label for word in ("delivery", "pickup", "shipping")):
         return "delivery"
     if "content" in label:
         return "content"
     if "completion" in label or "acceptance" in label:
         return "acceptance"
-    if "feature" in label:
+    if "booking" in label or "reservation" in label:
+        return "booking_details"
+    if "feature" in label or "functionality" in label:
         return "features"
     if "user role" in label or "intended users" in label:
         return "user_roles"
@@ -33,13 +35,11 @@ def _canonical_gap(value: str) -> str:
         return "data_requirements"
     if "purpose" in label:
         return "software_purpose"
-
     return label
 
 
 def _build_question(gap: str, project_type: str = "website") -> str:
-    label = _canonical_gap(gap)
-
+    label = canonical_gap(gap)
     common_templates = {
         "deadline": "What is the exact deadline for completing the project?",
         "budget": "What budget has been allocated for this project?",
@@ -52,6 +52,7 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "delivery": "Should the website support delivery, pickup, or both?",
             "content": "Who will provide the website content?",
             "features": "Which features should the website include?",
+            "booking_details": "What party sizes, available dates and time slots, and booking confirmation or cancellation rules should the table-booking system support?",
         },
         "mobile_app": {
             "platform": "Should the app support iOS, Android, or both?",
@@ -69,7 +70,6 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "data_requirements": "What data must the software store, process, or manage?",
         },
     }
-
     templates = {**common_templates, **project_templates.get(project_type, {})}
     return templates.get(label, f"Could you clarify {gap}?")
 
@@ -80,38 +80,19 @@ def generate_questions_for_blockers(
     existing_questions: list[dict],
     project_type: str = "website",
 ) -> list[dict]:
-    """Keep one question per gap and align its priority with the missing-field record."""
-    priority_by_gap = {
-        _canonical_gap(item.get("field", "")): item.get("priority", "medium")
-        for item in missing_fields or []
-        if item.get("field")
-    }
+    """Generate exactly one correctly linked question for each distinct missing field."""
+    del existing_questions  # Deterministic questions prevent mismatched AI gap labels.
     questions = []
     seen_gaps = set()
-
-    for question in existing_questions or []:
-        gap = _canonical_gap(question.get("linked_gap", ""))
-        text = _normalize(question.get("question", ""))
-
-        if not text or not gap or gap not in priority_by_gap or gap in seen_gaps:
+    for item in missing_fields or []:
+        field = str(item.get("field", "")).strip()
+        gap = canonical_gap(field)
+        if not field or not gap or gap in seen_gaps:
             continue
-
-        normalized = dict(question)
-        normalized["priority"] = priority_by_gap[gap]
-        questions.append(normalized)
-        seen_gaps.add(gap)
-
-    for blocker in critical_blockers or []:
-        gap = _canonical_gap(blocker)
-
-        if not gap or gap not in priority_by_gap or gap in seen_gaps:
-            continue
-
         questions.append({
-            "question": _build_question(blocker, project_type),
-            "priority": priority_by_gap[gap],
-            "linked_gap": blocker,
+            "question": _build_question(field, project_type),
+            "priority": item.get("priority", "medium"),
+            "linked_gap": field,
         })
         seen_gaps.add(gap)
-
     return questions
