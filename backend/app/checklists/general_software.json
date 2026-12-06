@@ -1,0 +1,14 @@
+{
+  "project_type": "general_software",
+  "fields": [
+    {"field": "software_purpose", "label": "Purpose of the software", "critical": true},
+    {"field": "user_roles", "label": "Intended users and roles", "critical": true},
+    {"field": "core_features", "label": "Core features", "critical": true},
+    {"field": "platform", "label": "Target platform or environment", "critical": true},
+    {"field": "integrations", "label": "Required integrations", "critical": false},
+    {"field": "data_requirements", "label": "Data and storage requirements", "critical": false},
+    {"field": "deadline", "label": "Project deadline", "critical": true},
+    {"field": "budget", "label": "Project budget", "critical": false},
+    {"field": "acceptance_criteria", "label": "Definition of project completion", "critical": true}
+  ]
+}
