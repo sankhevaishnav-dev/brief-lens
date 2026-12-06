@@ -23,6 +23,8 @@ def canonical_gap(value: str) -> str:
         return "acceptance"
     if "booking" in label or "reservation" in label:
         return "booking_details"
+    if any(word in label for word in ("design", "aesthetic", "visual style")):
+        return "design_preferences"
     if "feature" in label or "functionality" in label:
         return "features"
     if "user role" in label or "intended users" in label:
@@ -56,6 +58,7 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "features": "Which features should the website include?",
             "target_audience": "Who is the intended target audience for the website?",
             "booking_details": "What party sizes, available dates and time slots, and booking confirmation or cancellation rules should the table-booking system support?",
+            "design_preferences": "What visual style should the website use? Please share reference websites, preferred colours, typography, or examples of the simple or premium look you want.",
         },
         "mobile_app": {
             "platform": "Should the app support iOS, Android, or both?",
