@@ -1,121 +1,115 @@
+
 import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [request, setRequest] = useState('')
+  const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const analyzeBrief = async (e) => {
+    e.preventDefault()
+    setLoading(true)
+    setError('')
+    setResult(null)
+
+    try {
+      const response = await fetch(
+        'http://127.0.0.1:8000/api/briefs/analyze',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ original_request: request }),
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Analysis failed')
+      }
+
+      setResult(data)
+    } catch (err) {
+      setError(err.message || 'Could not connect to backend')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
+    <main>
+      <header>
+        <h1>BriefLens</h1>
+        <p>Turn unclear client requests into clear project briefs.</p>
+      </header>
+
+      <section>
+        <h2>Analyze a project request</h2>
+        <form onSubmit={analyzeBrief}>
+          <textarea
+            value={request}
+            onChange={(e) => setRequest(e.target.value)}
+            placeholder="Paste your client's project request here..."
+            minLength={10}
+            maxLength={10000}
+            required
+          />
+          <button disabled={loading}>
+            {loading ? 'Analyzing...' : 'Analyze Request'}
+          </button>
+        </form>
+
+        {error && <p role="alert">{error}</p>}
       </section>
 
-      <div className="ticks"></div>
+      {result && (
+        <section>
+          <h2>Analysis Results</h2>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+          <h3>Project Brief</h3>
+          {Object.entries(result.brief).map(([key, value]) => (
+            <p key={key}><strong>{key.replaceAll('_', ' ')}:</strong> {value || 'TBC'}</p>
+          ))}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+          <h3>Requirements</h3>
+          {result.requirements.map((item, i) => (
+            <article key={i}>
+              <strong>{item.text}</strong>
+              <p>Status: {item.status}</p>
+              <p>Source: "{item.source_quote}"</p>
+              {item.reason && <p>{item.reason}</p>}
+            </article>
+          ))}
+
+          <h3>Missing Information</h3>
+          {result.missing_fields.map((item, i) => (
+            <p key={i}>
+              {item.field} — {item.value} ({item.priority})
+            </p>
+          ))}
+
+          <h3>Critical Blockers</h3>
+          {result.critical_blockers.map((item, i) => (
+            <p key={i}>• {item}</p>
+          ))}
+
+          <h3>Deliverables</h3>
+          {result.deliverables.map((item, i) => (
+            <p key={i}><strong>{item.item}:</strong> {item.desc}</p>
+          ))}
+
+          <h3>Questions for Client</h3>
+          {result.client_questions.map((item, i) => (
+            <article key={i}>
+              <p>{item.question}</p>
+              <small>Priority: {item.priority}</small>
+            </article>
+          ))}
+        </section>
+      )}
+    </main>
   )
 }
 
