@@ -7,7 +7,7 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
     text = str(original_text).casefold()
 
     if "booking" in field or "reservation" in field:
-        return bool(re.search(r"\\b(table booking|table reservation|restaurant reservation|book a table|reserve a table)\\b", text))
+        return bool(re.search(r"\b(table booking|table reservation|restaurant reservation|book a table|reserve a table)\b", text))
 
     if "payment" in field or "checkout" in field:
         return bool(re.search(
