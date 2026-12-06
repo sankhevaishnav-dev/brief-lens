@@ -14,6 +14,7 @@ from app.rules.gap_detection import detect_missing_fields
 from app.rules.vague_terms import detect_vague_terms
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers
+from app.rules.exclusion_detection import is_explicitly_excluded
 
 load_dotenv()
 
@@ -118,6 +119,7 @@ IMPORTANT RULES:
 - Every project_details value must be a string.
 - Every deliverable must be an object with item and desc fields.
 - critical_blockers must be a list of strings.
+- Never ask about a feature explicitly excluded by the client.
 
 CLIENT REQUEST:
 {original_text}
@@ -160,29 +162,50 @@ CLIENT REQUEST:
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
 
-    # Validate Gemini's response against the Pydantic schema.
     result = BriefAnalysisResponse.model_validate_json(response.text)
     result_data = result.model_dump()
 
-    # Always preserve the exact original client request.
     result_data["original_request"] = original_text
 
-    # 1. Verify every AI-generated requirement quote.
     result_data["requirements"] = verify_requirement_quotes(
         original_text,
         result_data["requirements"]
     )
 
-    # 2. Load the deterministic website checklist.
     checklist = load_website_checklist()
 
-    # 3. Detect missing project details.
     checklist_missing = detect_missing_fields(
         result_data["project_details"],
         checklist
     )
 
-    # Build a mapping between checklist field names and labels.
+    # Remove checklist gaps explicitly excluded by the client.
+    checklist_missing = [
+        item for item in checklist_missing
+        if not is_explicitly_excluded(
+            item["label"],
+            original_text
+        )
+    ]
+
+    # Remove AI-generated missing fields explicitly excluded by the client.
+    result_data["missing_fields"] = [
+        item for item in result_data["missing_fields"]
+        if not is_explicitly_excluded(
+            item.get("field", ""),
+            original_text
+        )
+    ]
+
+    # Remove explicitly excluded critical blockers.
+    result_data["critical_blockers"] = [
+        blocker for blocker in result_data["critical_blockers"]
+        if not is_explicitly_excluded(
+            blocker,
+            original_text
+        )
+    ]
+
     checklist_lookup = {}
 
     for field in checklist.get("fields", []):
@@ -197,7 +220,6 @@ CLIENT REQUEST:
         checklist_lookup[key] = details
         checklist_lookup[label.casefold()] = details
 
-    # 4. Normalize AI-generated missing fields.
     existing_fields = set()
 
     for item in result_data["missing_fields"]:
@@ -217,7 +239,6 @@ CLIENT REQUEST:
             item["field"].strip().casefold()
         )
 
-    # 5. Merge deterministic checklist gaps.
     for item in checklist_missing:
         label = item["label"]
 
@@ -232,7 +253,6 @@ CLIENT REQUEST:
 
             existing_fields.add(label.casefold())
 
-    # 6. Detect vague terms in the original client request.
     vague_results = detect_vague_terms(original_text)
 
     for vague_item in vague_results:
@@ -248,12 +268,10 @@ CLIENT REQUEST:
                 break
 
         if matching_requirement:
-            # A vague phrase cannot remain Confirmed.
             matching_requirement["status"] = "Unclear"
             matching_requirement["reason"] = vague_item["reason"]
 
         else:
-            # Add the vague phrase as a separate Unclear requirement.
             result_data["requirements"].append({
                 "text": f"Vague wording: {quote}",
                 "status": "Unclear",
@@ -262,23 +280,40 @@ CLIENT REQUEST:
                 "reason": vague_item["reason"]
             })
 
-    # 7. Detect critical blockers from missing checklist fields.
     detected_blockers = detect_critical_blockers(
         checklist_missing
     )
 
-    # The API schema expects critical_blockers to be strings.
     for blocker in detected_blockers:
         label = blocker["label"]
 
         if label not in result_data["critical_blockers"]:
             result_data["critical_blockers"].append(label)
 
-    # 8. Generate deterministic questions for critical blockers.
+    # Filter AI-generated questions before generating final questions.
+    result_data["client_questions"] = [
+        question for question in result_data["client_questions"]
+        if not is_explicitly_excluded(
+            question.get("linked_gap", "") + " " +
+            question.get("question", ""),
+            original_text
+        )
+    ]
+
     result_data["client_questions"] = generate_questions_for_blockers(
         result_data["missing_fields"],
         result_data["critical_blockers"],
         result_data["client_questions"],
     )
+
+    # Final filter to prevent excluded questions from appearing.
+    result_data["client_questions"] = [
+        question for question in result_data["client_questions"]
+        if not is_explicitly_excluded(
+            question.get("linked_gap", "") + " " +
+            question.get("question", ""),
+            original_text
+        )
+    ]
 
     return result_data

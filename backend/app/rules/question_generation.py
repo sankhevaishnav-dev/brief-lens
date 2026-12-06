@@ -1,32 +1,43 @@
 
 def _normalize(value: str) -> str:
-    """Normalize text for reliable comparison."""
     return " ".join(str(value).strip().casefold().split())
 
 
-def _build_question(gap: str) -> str:
-    """Create a clear client question for a missing project detail."""
-    label = _normalize(gap)
+def _canonical_gap(value: str) -> str:
+    label = _normalize(value)
 
-    question_templates = {
-        "project deadline": "What is the exact deadline for completing the project?",
+    if any(word in label for word in ("deadline", "timeline", "launch date")):
+        return "deadline"
+    if any(word in label for word in ("page", "pages")):
+        return "pages"
+    if "payment" in label or "checkout" in label:
+        return "payment"
+    if "budget" in label:
+        return "budget"
+    if "delivery" in label or "pickup" in label:
+        return "delivery"
+    if "content" in label:
+        return "content"
+    if "completion" in label or "acceptance" in label:
+        return "acceptance"
+
+    return label
+
+
+def _build_question(gap: str) -> str:
+    label = _canonical_gap(gap)
+
+    templates = {
         "deadline": "What is the exact deadline for completing the project?",
-        "project budget": "What budget has been allocated for this project?",
         "budget": "What budget has been allocated for this project?",
-        "number of pages": "How many pages should the website include?",
         "pages": "How many pages should the website include?",
-        "payment method": "Which payment methods should the website support?",
-        "payment methods": "Which payment methods should the website support?",
-        "delivery and pickup": "Should the website support delivery, pickup, or both?",
-        "delivery/pickup": "Should the website support delivery, pickup, or both?",
-        "content owner": "Who will provide the website content?",
-        "acceptance criteria": "What criteria will be used to approve the completed project?",
+        "payment": "Which payment methods should the website support?",
+        "delivery": "Should the website support delivery, pickup, or both?",
+        "content": "Who will provide the website content?",
+        "acceptance": "What criteria will be used to approve the completed project?",
     }
 
-    return question_templates.get(
-        label,
-        f"Could you clarify the project requirement for {gap}?",
-    )
+    return templates.get(label, f"Could you clarify {gap}?")
 
 
 def generate_questions_for_blockers(
@@ -34,59 +45,38 @@ def generate_questions_for_blockers(
     critical_blockers: list[str],
     existing_questions: list[dict],
 ) -> list[dict]:
-    """
-    Generate high-priority questions only for confirmed missing fields.
-    Preserve existing questions and avoid duplicates.
-    """
-    questions = list(existing_questions or [])
+
+    questions = []
+    seen_gaps = set()
+
+    for question in existing_questions or []:
+        gap = _canonical_gap(question.get("linked_gap", ""))
+        text = _normalize(question.get("question", ""))
+
+        if not text or gap in seen_gaps:
+            continue
+
+        questions.append(question)
+        seen_gaps.add(gap)
 
     missing_lookup = {
-        _normalize(item.get("field", ""))
-        for item in (missing_fields or [])
+        _canonical_gap(item.get("field", ""))
+        for item in missing_fields or []
         if item.get("field")
     }
 
-    existing_gaps = {
-        _normalize(question.get("linked_gap", ""))
-        for question in questions
-        if question.get("linked_gap")
-    }
-
-    existing_question_texts = {
-        _normalize(question.get("question", ""))
-        for question in questions
-        if question.get("question")
-    }
-
     for blocker in critical_blockers or []:
-        gap = str(blocker).strip()
+        gap = _canonical_gap(blocker)
 
-        if not gap:
+        if not gap or gap not in missing_lookup or gap in seen_gaps:
             continue
 
-        normalized_gap = _normalize(gap)
+        questions.append({
+            "question": _build_question(blocker),
+            "priority": "high",
+            "linked_gap": blocker,
+        })
 
-        if normalized_gap not in missing_lookup:
-            continue
-
-        if normalized_gap in existing_gaps:
-            continue
-
-        question_text = _build_question(gap)
-        normalized_question = _normalize(question_text)
-
-        if normalized_question in existing_question_texts:
-            continue
-
-        questions.append(
-            {
-                "question": question_text,
-                "priority": "high",
-                "linked_gap": gap,
-            }
-        )
-
-        existing_gaps.add(normalized_gap)
-        existing_question_texts.add(normalized_question)
+        seen_gaps.add(gap)
 
     return questions
