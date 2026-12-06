@@ -13,7 +13,7 @@ from app.validator.quote_verifier import verify_requirement_quotes
 from app.rules.gap_detection import detect_missing_fields, is_field_applicable
 from app.rules.vague_terms import detect_vague_terms
 from app.rules.blocker_detection import detect_critical_blockers
-from app.rules.question_generation import generate_questions_for_blockers
+from app.rules.question_generation import generate_questions_for_blockers, canonical_gap
 from app.rules.exclusion_detection import is_explicitly_excluded
 from app.rules.project_type import detect_project_type
 
@@ -215,38 +215,41 @@ CLIENT REQUEST:
         checklist_lookup[key] = details
         checklist_lookup[label.casefold()] = details
 
-    existing_fields = set()
-
-    for item in result_data["missing_fields"]:
-        field_name = str(
-            item.get("field", "")
-        ).strip().casefold()
-
-        if field_name in checklist_lookup:
-            details = checklist_lookup[field_name]
-
-            item["field"] = details["label"]
-            item["priority"] = (
-                "high" if details["critical"] else "medium"
-            )
-
-        existing_fields.add(
-            item["field"].strip().casefold()
+    # Merge AI and checklist gaps by semantic category, not raw label.
+    # Prefer the checklist's canonical label and priority when aliases overlap.
+    merged_missing = {}
+    for item in result_data["missing_fields"] + [
+        {
+            "field": item["label"],
+            "value": "TBC",
+            "priority": "high" if item["critical"] else "medium",
+        }
+        for item in checklist_missing
+    ]:
+        field_name = str(item.get("field", "")).strip()
+        key = canonical_gap(field_name)
+        if not field_name or not key:
+            continue
+        checklist_item = next(
+            (
+                field for field in checklist.get("fields", [])
+                if canonical_gap(field.get("field", "")) == key
+                or canonical_gap(field.get("label", "")) == key
+            ),
+            None,
         )
-
-    for item in checklist_missing:
-        label = item["label"]
-
-        if label.casefold() not in existing_fields:
-            result_data["missing_fields"].append({
-                "field": label,
+        if checklist_item:
+            field_name = checklist_item.get("label", field_name)
+            priority = "high" if checklist_item.get("critical", False) else "medium"
+        else:
+            priority = item.get("priority", "medium")
+        if key not in merged_missing:
+            merged_missing[key] = {
+                "field": field_name,
                 "value": "TBC",
-                "priority": (
-                    "high" if item["critical"] else "medium"
-                )
-            })
-
-            existing_fields.add(label.casefold())
+                "priority": priority,
+            }
+    result_data["missing_fields"] = list(merged_missing.values())
 
     vague_results = detect_vague_terms(original_text)
 
