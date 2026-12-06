@@ -12,11 +12,11 @@ router = APIRouter(
 )
 
 PROJECT_TERMS = re.compile(
-    r"\\b(website|web site|webpage|web page|web app|application|"
-    r"software|app|e-commerce| ecommerce|portfolio|landing page|"
+    r"\b(website|web site|webpage|web page|web app|application|"
+    r"software|app|e-commerce|ecommerce|portfolio|landing page|"
     r"online store|storefront|project|build|create|develop|design|"
     r"feature|deliverable|client|business site|business website|"
-    r"mobile app|dashboard|api|platform|booking system)\\b",
+    r"mobile app|dashboard|api|platform|booking system)\b",
     re.IGNORECASE,
 )
 
@@ -34,7 +34,6 @@ def analyze_brief(request: BriefRequest):
 
     try:
         result = analyze_with_ai(original_text)
-
         result["requirements"] = verify_requirement_quotes(
             original_text,
             result.get("requirements", [])
