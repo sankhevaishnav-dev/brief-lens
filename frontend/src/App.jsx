@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
@@ -17,6 +17,11 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const reportRef = useRef(null)
+
+  useEffect(() => {
+    if (result) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [result])
 
   const analyzeBrief = async (event) => {
     event.preventDefault()
@@ -86,6 +91,7 @@ function App() {
           <div className="eyebrow"><span className="eyebrow-dot" /> TURN THE BRIEF INTO A CLEAR PLAN</div>
           <h1>Good projects<br />start with <em>clarity.</em></h1>
           <p>Turn rough client requests into an organised, evidence-backed brief — with the gaps, decisions and questions made clear before work begins.</p>
+          <a className="hero-cta" href="#workspace">Start analysing <span aria-hidden="true">↓</span></a>
           <div className="hero-trust"><span><b>01</b> Capture the request</span><span><b>02</b> Find what’s missing</span><span><b>03</b> Review with confidence</span></div>
         </div>
         <div className="hero-art" aria-hidden="true">
@@ -119,7 +125,7 @@ function App() {
       </section>
 
       {result && (
-        <div className="report" aria-live="polite">
+        <div className="report" aria-live="polite" ref={reportRef}>
           <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><span className="report-chip"><i /> Ready to review</span></div>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <div className="summary-grid">
@@ -127,22 +133,22 @@ function App() {
             <div className="summary-card"><span className="summary-icon amber">!</span><span className="summary-label">Needs clarity</span><strong>{unclear.length}</strong><small>Review before sign-off</small></div>
             <div className="summary-card"><span className="summary-icon slate">?</span><span className="summary-label">Open decisions</span><strong>{missing.length}</strong><small>Still to confirm with client</small></div>
           </div>
-          <section className="panel report-section"><div className="card-title"><span className="number-tag">02</span><div><h3>Requirements evidence</h3><p>See what was found and the exact wording behind it.</p></div></div>
+          <section className="panel report-section" id="evidence"><div className="card-title"><span className="number-tag">02</span><div><h3>Requirements evidence</h3><p>See what was found and the exact wording behind it.</p></div></div>
             {requirements.length === 0 && <p className="empty-state">No requirements were returned for this request.</p>}
             {requirements.map((item, index) => <article className="requirement-row" key={index}><div className="requirement-top"><span className={item.status === 'Confirmed' ? 'status-pill confirmed' : 'status-pill unclear'}>{item.status}</span><span className="verification">{item.verification_status === 'quote_found' ? '✓ Source quote found' : '○ Quote not verified'}</span></div><h4>{item.text}</h4><div className="quote-box"><span>SOURCE EVIDENCE</span><p>{item.source_quote ? `“${item.source_quote}”` : 'No source quote provided'}</p></div>{item.reason && <p className="reason">{item.reason}</p>}</article>)}
             <p className="disclaimer">A matching quote confirms the wording appears in the request; it does not guarantee the meaning was interpreted correctly. Human review is essential.</p>
           </section>
-          <section className="panel report-section"><div className="card-title"><span className="number-tag">03</span><div><h3>Missing decisions & blockers</h3><p>Keep assumptions out of the brief. Unconfirmed details stay TBC.</p></div></div>
+          <section className="panel report-section" id="decisions"><div className="card-title"><span className="number-tag">03</span><div><h3>Missing decisions & blockers</h3><p>Keep assumptions out of the brief. Unconfirmed details stay TBC.</p></div></div>
             {missing.length === 0 ? <p className="empty-state">No missing fields were identified by the checklist.</p> : missing.map((item, index) => <div className="missing-row" key={index}><div><strong>{item.field}</strong><span>{item.value || 'TBC'}</span></div><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span></div>)}
             {blockers.length > 0 && <div className="blocker-box"><strong>⚑ Critical blockers to resolve</strong>{blockers.map((item, index) => <p key={index}>{item}</p>)}</div>}
           </section>
-          <section className="panel report-section"><div className="card-title"><span className="number-tag">04</span><div><h3>Deliverables to review</h3><p>Track the outputs expected before agreeing on scope.</p></div></div>
+          <section className="panel report-section" id="deliverables"><div className="card-title"><span className="number-tag">04</span><div><h3>Deliverables to review</h3><p>Track the outputs expected before agreeing on scope.</p></div></div>
             {deliverables.length === 0 ? <p className="empty-state">No deliverables were identified.</p> : deliverables.map(item => <label className="deliverable-row" key={item.id}><input type="checkbox" checked={item.done} onChange={event => setDeliverables(current => current.map(deliverable => deliverable.id === item.id ? { ...deliverable, done: event.target.checked } : deliverable))} /><span><strong>{item.item}</strong><small>{item.desc}</small></span></label>)}
           </section>
-          <section className="panel report-section"><div className="card-title"><span className="number-tag">05</span><div><h3>Questions for the client</h3><p>Prioritised follow-ups connected to unresolved details.</p></div></div>
+          <section className="panel report-section" id="questions"><div className="card-title"><span className="number-tag">05</span><div><h3>Questions for the client</h3><p>Prioritised follow-ups connected to unresolved details.</p></div></div>
             {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
           </section>
-          <section className="panel brief-panel"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
+          <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
             <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => setBrief(current => ({ ...current, [key]: event.target.value }))} /></label>)}</div>
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions}>Copy questions</button></div>
             <p className="review-note">Review all generated content with the client. AI analysis is a starting point, not an agreed project specification.</p>
