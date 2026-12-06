@@ -15,7 +15,7 @@ def _canonical_gap(value: str) -> str:
         return "payment"
     if "budget" in label:
         return "budget"
-    if "delivery" in label or "pickup" in label:
+    if "delivery" in label or "pickup" in label or "shipping" in label:
         return "delivery"
     if "content" in label:
         return "content"
@@ -80,7 +80,12 @@ def generate_questions_for_blockers(
     existing_questions: list[dict],
     project_type: str = "website",
 ) -> list[dict]:
-
+    """Keep one question per gap and align its priority with the missing-field record."""
+    priority_by_gap = {
+        _canonical_gap(item.get("field", "")): item.get("priority", "medium")
+        for item in missing_fields or []
+        if item.get("field")
+    }
     questions = []
     seen_gaps = set()
 
@@ -88,30 +93,25 @@ def generate_questions_for_blockers(
         gap = _canonical_gap(question.get("linked_gap", ""))
         text = _normalize(question.get("question", ""))
 
-        if not text or gap in seen_gaps:
+        if not text or not gap or gap not in priority_by_gap or gap in seen_gaps:
             continue
 
-        questions.append(question)
+        normalized = dict(question)
+        normalized["priority"] = priority_by_gap[gap]
+        questions.append(normalized)
         seen_gaps.add(gap)
-
-    missing_lookup = {
-        _canonical_gap(item.get("field", ""))
-        for item in missing_fields or []
-        if item.get("field")
-    }
 
     for blocker in critical_blockers or []:
         gap = _canonical_gap(blocker)
 
-        if not gap or gap not in missing_lookup or gap in seen_gaps:
+        if not gap or gap not in priority_by_gap or gap in seen_gaps:
             continue
 
         questions.append({
             "question": _build_question(blocker, project_type),
-            "priority": "high",
+            "priority": priority_by_gap[gap],
             "linked_gap": blocker,
         })
-
         seen_gaps.add(gap)
 
     return questions
