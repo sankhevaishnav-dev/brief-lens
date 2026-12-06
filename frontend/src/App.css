@@ -62,3 +62,22 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 :root[data-theme="dark"] .summary-icon.amber{background:#473a29;color:#f0c77e}
 :root[data-theme="dark"] .summary-icon.slate{background:#38364b;color:#c3bfd8}
 :root[data-theme="dark"] .art-sheet{background:#fff}
+
+
+/* UX refinement: clearer first action and faster report scanning */
+.hero{min-height:430px}
+.hero-cta{display:inline-flex;align-items:center;gap:12px;margin-top:25px;padding:13px 18px;border:1px solid #b7adff;border-radius:11px;background:#8e80ff;color:#17162e;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 8px 22px #100d2c40;transition:transform .18s,background .18s,box-shadow .18s}
+.hero-cta:hover{transform:translateY(-2px);background:#b0a5ff;box-shadow:0 12px 28px #100d2c55}
+.hero-cta span{font-size:16px}
+.workflow-strip{margin-bottom:46px}
+.report{scroll-margin-top:22px}
+.report-section,.brief-panel,.source-card{scroll-margin-top:22px}
+.report-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:12px;border:1px solid #e6e3f4;border-radius:13px;background:#fff}
+.report-nav a{padding:8px 11px;border-radius:8px;color:#5d568f;background:#f4f2ff;text-decoration:none;font-size:10px;font-weight:700;transition:background .18s,color .18s}
+.report-nav a:hover{background:#e8e4ff;color:#39316f}
+.report-nav a:focus-visible{outline:3px solid #9588ff;outline-offset:2px}
+:root[data-theme="dark"] .report-nav{background:#222139;border-color:#393650}
+:root[data-theme="dark"] .report-nav a{background:#353052;color:#d0c9ff}
+:root[data-theme="dark"] .report-nav a:hover{background:#49416f;color:#fff}
+@media(max-width:700px){.hero{min-height:0}.hero-cta{margin-top:20px}.workflow-strip{margin-bottom:38px}.report-nav{gap:6px;padding:9px}.report-nav a{font-size:9px;padding:8px 9px}}
+@media(prefers-reduced-motion:reduce){.hero-cta,.report-nav a{transition:none}}
