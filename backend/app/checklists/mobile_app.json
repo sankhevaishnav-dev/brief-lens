@@ -1,0 +1,13 @@
+{
+  "project_type": "mobile_app",
+  "fields": [
+    {"field": "platforms", "label": "Target platforms (iOS/Android)", "critical": true},
+    {"field": "features", "label": "Core app features", "critical": true},
+    {"field": "user_roles", "label": "User roles", "critical": true},
+    {"field": "authentication", "label": "Authentication requirements", "critical": false},
+    {"field": "integrations", "label": "Required integrations", "critical": false},
+    {"field": "deadline", "label": "Project deadline", "critical": true},
+    {"field": "budget", "label": "Project budget", "critical": false},
+    {"field": "acceptance_criteria", "label": "Definition of project completion", "critical": true}
+  ]
+}
