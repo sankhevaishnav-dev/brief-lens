@@ -18,6 +18,11 @@
       "critical": true
     },
     {
+      "field": "booking_details",
+      "label": "Table booking details",
+      "critical": true
+    },
+    {
       "field": "payment_method",
       "label": "Payment method",
       "critical": true
