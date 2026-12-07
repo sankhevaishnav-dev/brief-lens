@@ -73,5 +73,5 @@ The generated report is a decision-support draft, not a contract or a guaranteed
 - Vague-term and exclusion rules are pattern-based and do not cover every phrasing/context.
 - The application does not implement comprehensive contradiction resolution.
 - The reviewed Gemini call configures JSON MIME output; the separately defined response schema is not currently passed as a Gemini structured response schema.
-- The analysis service and route both invoke quote verification; this is redundant and should be simplified after regression tests are in place.
-- Provider fallback to a different model/provider is not evidenced in the reviewed implementation.
+- Quote verification is performed in the analysis service before the response is returned; the route currently does not make a second verification call.
+- The reviewed implementation retries selected transient Gemini server/rate-limit errors, but provider fallback to a different model/provider is not evidenced.
