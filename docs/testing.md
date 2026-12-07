@@ -181,3 +181,12 @@ The project developer manually exercised the local frontend in a browser and rep
 | Browser zoom | Increased browser zoom to 200% | Developer reported text and controls remained readable | PASS |
 
 These are developer-reported manual checks on the local browser build, not automated accessibility audits. Browser, operating system and exact browser version were not recorded. The narrow-viewport and zoom checks were visual checks; no formal WCAG conformance claim is made. The copy check specifically verified the brief output pasted successfully; separate checklist and questions copy actions should be recorded only if individually tested.
+
+
+## Production browser smoke check (7 December 2026)
+
+The project developer opened the production URL, https://brief-lens-nine.vercel.app, in a Chrome Incognito window without signing in to Vercel. The homepage loaded successfully, and the developer reported that the application was working.
+
+**Result:** PASS for unauthenticated production-site access and homepage loading.
+
+This is a developer-reported manual smoke check. Browser version, screenshots, network trace, API request/response, console output and a specific production analysis input/output were not captured in the report. Therefore this result does not independently verify production CORS configuration, Gemini availability, or every end-to-end production action. The earlier local browser checks above must not be represented as production checks.
