@@ -45,7 +45,7 @@ These are developer-reported local results. The full-suite run was reported as "
 
 The developer reported the following results from the local Windows PowerShell environment after pulling the latest branch changes:
 
-- **Backend:** 72 tests passed; 1 warning. The warning text was not included in the report, so its source and severity are not yet assessed.
+- **Backend:** 72 tests passed; 1 warning in 0.92 seconds. The warning is a third-party `DeprecationWarning` from `fastapi/telemetry/_api.py`: `opentelemetry._logs` is deprecated since OpenTelemetry 1.46.0 and will be removed in a future release. It is not a test failure or an application-code warning.
 - **Frontend lint:** `npm.cmd run lint` completed with no reported errors or warnings.
 - **Frontend production build:** `npm.cmd run build` completed successfully with Vite 8.4.1.
 
