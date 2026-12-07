@@ -231,6 +231,7 @@ function App() {
   const missing = result?.missing_fields || []
   const questions = result?.client_questions || []
   const blockers = result?.critical_blockers || []
+  const readiness = result?.readiness_score || null
 
   return (
     <main className="app-shell">
@@ -294,6 +295,13 @@ function App() {
             <div className="summary-card"><span className="summary-icon amber">!</span><span className="summary-label">Needs clarity</span><strong>{unclear.length}</strong><small>Review before sign-off</small></div>
             <div className="summary-card"><span className="summary-icon slate">?</span><span className="summary-label">Open decisions</span><strong>{missing.length}</strong><small>Still to confirm with client</small></div>
           </div>
+          {readiness && readiness.total_fields > 0 && <section className="panel readiness-panel" aria-labelledby="readiness-heading">
+            <div className="readiness-heading"><div><span className="field-label">PROJECT READINESS</span><h3 id="readiness-heading">Brief completeness</h3><p>Resolved applicable checklist fields, based on the current analysis.</p></div><strong className="readiness-value">{readiness.score}%</strong></div>
+            <div className="readiness-track" role="progressbar" aria-label="Project brief completeness" aria-valuemin="0" aria-valuemax="100" aria-valuenow={readiness.score}><span style={{ width: `${readiness.score}%` }} /></div>
+            <p className="readiness-count">{readiness.resolved_fields} of {readiness.total_fields} applicable required fields resolved</p>
+            {readiness.critical_unresolved?.length > 0 && <div className="readiness-blockers"><strong>Critical unresolved blockers</strong>{readiness.critical_unresolved.map((field, index) => <span key={index}>{field}</span>)}</div>}
+            <p className="readiness-note">This score measures checklist information completeness, not project success or whether each detail was interpreted correctly. Review the source evidence and blockers before agreeing on scope.</p>
+          </section>}
           <section className="panel report-section" id="evidence"><div className="card-title"><span className="number-tag">02</span><div><h3>Requirements evidence</h3><p>See what was found and the exact wording behind it.</p></div></div>
             {requirements.length === 0 && <p className="empty-state">No requirements were returned for this request.</p>}
             {requirements.map((item, index) => <article className="requirement-row" key={index}><div className="requirement-top"><span className={item.status === 'Confirmed' ? 'status-pill confirmed' : 'status-pill unclear'}>{item.status}</span><span className="verification">{item.verification_status === 'quote_found' ? '✓ Source quote found' : '○ Quote not verified'}</span></div><h4>{item.text}</h4><div className="quote-box"><span>SOURCE EVIDENCE</span><p>{item.source_quote ? `“${item.source_quote}”` : 'No source quote provided'}</p></div>{item.reason && <p className="reason">{item.reason}</p>}</article>)}
