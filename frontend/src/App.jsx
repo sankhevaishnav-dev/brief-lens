@@ -4,11 +4,40 @@ import './App.css'
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
 const SAMPLE_REQUEST = 'Need a website for my bakery, modern look, online orders, by next month.'
 
+const readStoredValue = (key, fallback) => {
+  try {
+    const value = localStorage.getItem(key)
+    return value === null ? fallback : value
+  } catch {
+    return fallback
+  }
+}
+
+const readStoredProjects = () => {
+  try {
+    const value = JSON.parse(readStoredValue('brief-lens-projects', '[]'))
+    return Array.isArray(value) ? value.filter(project => project && typeof project.id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+const writeStoredValue = (key, value) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // The workspace remains usable when browser storage is unavailable or full.
+  }
+}
+
 function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem('brief-lens-theme') || 'light')
+  const [theme, setTheme] = useState(() => {
+    const storedTheme = readStoredValue('brief-lens-theme', 'light')
+    return storedTheme === 'dark' ? 'dark' : 'light'
+  })
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('brief-lens-theme', theme)
+    writeStoredValue('brief-lens-theme', theme)
   }, [theme])
   const [request, setRequest] = useState('')
   const [result, setResult] = useState(null)
@@ -17,13 +46,11 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [projects, setProjects] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('brief-lens-projects') || '[]') } catch { return [] }
-  })
+  const [projects, setProjects] = useState(readStoredProjects)
   const [activeProjectId, setActiveProjectId] = useState(null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
-  useEffect(() => { localStorage.setItem('brief-lens-projects', JSON.stringify(projects)) }, [projects])
+  useEffect(() => { writeStoredValue('brief-lens-projects', JSON.stringify(projects)) }, [projects])
   const saveProject = () => {
     if (!result) return
     const id = activeProjectId || crypto.randomUUID()
@@ -69,10 +96,22 @@ function App() {
         body: JSON.stringify({ original_request: request.trim() }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.detail || 'Analysis failed. Please try again.')
-      setResult(data)
-      setBrief(data.brief || {})
-      setDeliverables((data.deliverables || []).map((item, index) => ({ ...item, id: index, done: false })))
+      if (!response.ok) {
+        const detail = typeof data.detail === 'string' ? data.detail : 'Analysis failed. Please try again.'
+        throw new Error(detail)
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('The analysis service returned an unexpected response. Please try again.')
+      }
+      setResult({
+        ...data,
+        requirements: Array.isArray(data.requirements) ? data.requirements : [],
+        missing_fields: Array.isArray(data.missing_fields) ? data.missing_fields : [],
+        critical_blockers: Array.isArray(data.critical_blockers) ? data.critical_blockers : [],
+        client_questions: Array.isArray(data.client_questions) ? data.client_questions : [],
+      })
+      setBrief(data.brief && typeof data.brief === 'object' && !Array.isArray(data.brief) ? data.brief : {})
+      setDeliverables((Array.isArray(data.deliverables) ? data.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
     } catch (err) {
       setError(err.message || 'Could not connect to the BriefLens API. Please try again.')
     } finally {
