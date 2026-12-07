@@ -27,14 +27,14 @@ def is_explicitly_excluded(field_name: str, original_text: str) -> bool:
     # negation for one feature ("no delivery") can incorrectly suppress a
     # different feature requested after "but" ("online ordering is required").
     clauses = re.split(
-        r"[.!?;\\n]+|\\b(?:but|however|whereas|although|yet)\\b",
+        r"[.!?;\n]+|\b(?:but|however|whereas|although|yet)\b",
         original_text,
         flags=re.IGNORECASE,
     )
 
     patterns = [
-        rf"\\b(?:{negative})\\b[^.!?;\\n]{{0,80}}\\b(?:{terms})\\b",
-        rf"\\b(?:{terms})\\b[^.!?;\\n]{{0,50}}\\b(?:not required|not needed|excluded|disabled)\\b",
+        rf"\b(?:{negative})\b[^.!?;\n]{0,80}\b(?:{terms})\b",
+        rf"\b(?:{terms})\b[^.!?;\n]{0,50}\b(?:not required|not needed|excluded|disabled)\b",
     ]
 
     return any(
