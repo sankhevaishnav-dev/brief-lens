@@ -125,7 +125,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project team reported **31 passing backend tests** on 6 December 2026 after adding project-type classification tests. This is a locally reported result, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The project team reported **56 passing backend tests** on 7 December 2026 (`3302dda`; 1.73 seconds), with one third-party OpenTelemetry deprecation warning. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
 
 ## Environment variables
 
