@@ -29,23 +29,15 @@ Coverage represented in the current backend suite includes:
 
 Question-generation tests cover deadline clarification, deduplication, preserving existing questions, multiple blockers, empty labels, blockers absent from missing fields, and mobile-app-specific questions.
 
-## Latest automated verification (7 December 2026)
+## Historical automated verification (7 December 2026)
 
-The project developer reported the following local backend test results after the Round 2 regression fixes:
-
-- **Full backend suite:** 72 passed.
-- **Quote-verifier tests:** 5 passed, including the fabricated source-quote regression test (T16).
-- **T20 exclusion regression:** full suite passed after adding recognition for phrases such as "do not include online ordering".
-- **T15 conflicting-deadline regression:** manually retested; conflicting date requirements are marked Unclear and the project deadline remains unresolved.
-- **T18 overview-edit regression:** manually retested; edited photography-portfolio overview no longer leaves the stale business-website requirement/deliverable.
-
-These are developer-reported local results. The full-suite run was reported as "72 passed"; no warning count or runtime was provided for that run. They do not establish production reliability or model accuracy.
+Earlier local snapshots included 72 and 79 passing backend tests. These counts predate the latest regression tests and are retained only as historical context. Manual regression observations T15, T18 and T20 are recorded separately below.
 
 ## Latest local verification (7 December 2026)
 
-The project developer most recently reported **79 backend tests passed and 1 warning** after pulling the Round 2 changes. This is a developer-reported local Windows test run; the exact command output, runtime, Python version and warning text were not included in the latest report. Earlier 56-, 69- and 72-test results below are historical snapshots and must not be presented as the latest result.
+The project developer subsequently reported the complete backend suite as **84 passed, 1 warning in 0.88s** on 7 December 2026, after pulling the evaluation-runner preservation and Gemini timeout changes. The exact warning text and Python version were not included. This is a developer-reported local Windows test run, not independent CI verification. Earlier 56-, 69-, 72- and 79-test results are historical snapshots and must not be presented as the latest result.
 
-The warning count is not a test failure. Re-run the suite when code changes are made and record the exact terminal output before updating this result. Passing unit tests do not replace live Gemini integration or production end-to-end verification.
+The warning count is not a test failure. Passing unit tests do not replace live Gemini integration or production end-to-end verification.
 
 ### Gemini transient-error retry regression tests
 
@@ -141,7 +133,7 @@ Literal quote matching validates exact phrase presence, not whether a requiremen
 
 On 7 December 2026, the project developer reported running `py -m pytest tests/test_evaluation_runner.py -v` from the backend directory after pulling the output-preservation change. Result: **2 passed, 1 warning in 0.78s**. This verifies the two new tests for retaining existing evaluation JSON files and selecting the next unused versioned output path. The warning text was not included in the report.
 
-The explicit Gemini timeout regression suite was subsequently run locally after pulling the change. Result reported on 7 December 2026: **4 passed in 0.54s**. This covers retry behavior for transient 429/503 errors, no retry for a non-transient 400 error, and the explicit 45-second client timeout. The full backend suite still needs to be rerun because these tests and the evaluation-runner tests were added after the previously reported 79-pass result.
+The explicit Gemini timeout regression suite was subsequently run locally after pulling the change. Result reported on 7 December 2026: **4 passed in 0.54s**. This covers retry behavior for transient 429/503 errors, no retry for a non-transient 400 error, and the explicit 45-second client timeout. The full backend suite was subsequently rerun: **84 passed, 1 warning in 0.88s** (developer-reported local result).
 
 ## Labelled evaluation results — 7 December 2026
 
