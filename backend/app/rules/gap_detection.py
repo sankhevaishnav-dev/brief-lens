@@ -25,7 +25,7 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
             return False
         return bool(re.search(
             r"\b(e[ -]?commerce|online store|web ?shop|checkout|"
-            r"online payments?|payment processing|online ordering|"
+            r"online payments?|payment processing|online ordering|online orders?|"
             r"order online|accept payments?)\b",
             text,
         ))
@@ -36,7 +36,7 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         ):
             return False
         return bool(re.search(
-            r"\b(e[ -]?commerce|online store|web ?shop|online ordering|"
+            r"\b(e[ -]?commerce|online store|web ?shop|online ordering|online orders?|"
             r"order online|delivery|pickup|pick up|shipping|fulfilment|fulfillment)\b",
             text,
         ))
