@@ -132,12 +132,12 @@ function App() {
     setResult(current => {
       if (!current) return current
       const oldWebsiteRequirement = (current.requirements || []).find(item =>
-        /\\b\\d+[- ]page\\s+business website\\b/i.test(item.text || '')
+        /\b\d+[- ]page\s+business website\b/i.test(item.text || '')
       )
       if (!oldWebsiteRequirement) return current
-      const pageMatch = updatedOverview.match(/\\b(\\d+)[- ]page\\b/i)
+      const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
       const pageCount = pageMatch?.[1]
-      const projectType = updatedOverview.match(/\\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\\b/i)?.[1]
+      const projectType = updatedOverview.match(/\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i)?.[1]
       if (!pageCount || !projectType) return current
       const replacement = `${pageCount}-page ${projectType} website`
       return {
@@ -148,9 +148,9 @@ function App() {
       }
     })
     setDeliverables(current => current.map(item => {
-      if (!/\\b\\d+[- ]page\\s+business website\\b/i.test(item.item || '')) return item
-      const pageMatch = updatedOverview.match(/\\b(\\d+)[- ]page\\b/i)
-      const projectType = updatedOverview.match(/\\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\\b/i)?.[1]
+      if (!/\b\d+[- ]page\s+business website\b/i.test(item.item || '')) return item
+      const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
+      const projectType = updatedOverview.match(/\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i)?.[1]
       if (!pageMatch || !projectType) return item
       const label = `${pageMatch[1]}-page ${projectType} website`
       return { ...item, item: label, desc: `A ${label} as specified in the edited project overview.` }
