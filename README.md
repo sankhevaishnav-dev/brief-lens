@@ -19,7 +19,7 @@ BriefLens turns informal client project requests into structured, reviewable pro
 
 Production frontend: https://brief-lens-nine.vercel.app
 
-The deployed frontend and backend must be tested together before relying on the live service. See [Testing](docs/testing.md) for the current verification status.
+The deployed frontend and backend must be tested together before relying on the live service. See [Round 3 team work allocation](docs/team-work-allocation.md) for responsibilities assigned from the project plan. See [Testing](docs/testing.md) for the current verification status.
 
 ## Technology stack
 
@@ -44,7 +44,7 @@ backend/
     validator/  Source quote verification
     checklists/ Project-type checklist JSON files
   tests/        Backend automated tests
-docs/           Architecture, testing, evaluation, demo and issue log
+docs/           Architecture, testing, evaluation, demo, team allocation and issue log
 ```
 
 ## Local setup
