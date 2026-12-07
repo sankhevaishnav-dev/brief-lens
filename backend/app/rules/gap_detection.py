@@ -42,11 +42,11 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         # A named product domain already states what the software is for.
         # Keep this gap only when the request does not describe a purpose.
         return not bool(re.search(
-            r"\\b(inventory management|stock management|warehouse management|"
+            r"\b(inventory management|stock management|warehouse management|"
             r"class booking|appointment scheduling|booking management|"
             r"restaurant ordering|order management|customer relationship management|"
-            r"project management|accounting|payroll|school management|clinic management)\\b|"
-            r"\\b(?:system|software|application|app|platform|tool)\\s+for\\b",
+            r"project management|accounting|payroll|school management|clinic management)\b|"
+            r"\b(?:system|software|application|app|platform|tool)\s+for\\b",
             text,
         ))
 
