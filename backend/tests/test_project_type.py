@@ -35,3 +35,34 @@ def test_detection_is_case_insensitive():
     assert detect_project_type(
         "CREATE A MOBILE APPLICATION FOR ANDROID"
     ) == "mobile_app"
+
+
+
+def test_detects_web_application_requests():
+    assert detect_project_type(
+        "Develop a web application for managing staff."
+    ) == "website"
+
+
+def test_detects_ecommerce_website_requests():
+    assert detect_project_type(
+        "Create an e-commerce website for selling handmade products."
+    ) == "website"
+
+
+def test_detects_native_ios_application_requests():
+    assert detect_project_type(
+        "Build a native iOS application for field workers."
+    ) == "mobile_app"
+
+
+def test_mobile_app_takes_precedence_over_web_application():
+    assert detect_project_type(
+        "Build an Android app and a web application for administrators."
+    ) == "mobile_app"
+
+
+def test_does_not_misclassify_unrelated_android_reference():
+    assert detect_project_type(
+        "Build a website that explains Android security."
+    ) == "website"
