@@ -25,7 +25,7 @@ The deployed frontend and backend must be tested together before relying on the 
 
 - Frontend: React 19 and Vite
 - Backend: Python, FastAPI and Pydantic
-- AI provider: Google Gemini via the `google-genai` SDK
+- AI providers: Google Gemini (primary) and optional Groq (independent fallback)
 - Frontend hosting: Vercel
 - Backend hosting: Render (configured separately)
 
@@ -59,12 +59,15 @@ python -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Create `backend/.env` and set the Gemini API key:
+Create `backend/.env` and set the Gemini API key. To enable the independent Groq fallback, also add a Groq key:
 
 ```dotenv
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
 GEMINI_FALLBACK_MODEL=gemini-3.8-flash
+# Optional independent provider fallback (Groq)
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-20b
 FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
@@ -135,6 +138,8 @@ The project developer most recently reported **95 passed, 1 warning** for the fu
 | `GEMINI_API_KEY` | Backend | Secret key for Gemini; keep server-side |
 | `GEMINI_MODEL` | Backend | Primary Gemini model; defaults in the service if omitted |
 | `GEMINI_FALLBACK_MODEL` | Backend | Alternate Gemini model attempted after repeated primary-model 503 responses |
+| `GROQ_API_KEY` | Backend | Optional secret key enabling independent Groq fallback after both Gemini models fail |
+| `GROQ_MODEL` | Backend | Groq chat model; defaults to `openai/gpt-oss-20b` |
 | `FRONTEND_ORIGINS` | Backend | Comma-separated allowed browser origins |
 | `VITE_API_URL` | Frontend | Base URL of the FastAPI backend |
 
@@ -142,7 +147,7 @@ Never commit actual API keys or environment files. Variables prefixed with `VITE
 
 ## Privacy and responsible use
 
-Pasted request text is sent to the configured external AI provider (Gemini) for analysis. The frontend also saves the current draft, generated result, edited brief, deliverable checkboxes, theme and saved projects in this browser's `localStorage`; this is browser-local persistence, not a server-side account or cloud-sync feature. Anyone with access to the same browser profile may be able to view that stored workspace. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review the generated output with the client before sharing or treating it as an agreed specification.
+Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if both configured Gemini models fail and `GROQ_API_KEY` is set. The frontend also saves the current draft, generated result, edited brief, deliverable checkboxes, theme and saved projects in this browser's `localStorage`; this is browser-local persistence, not a server-side account or cloud-sync feature. Anyone with access to the same browser profile may be able to view that stored workspace. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review the generated output with the client before sharing or treating it as an agreed specification.
 
 ## Known limitations
 
