@@ -41,9 +41,11 @@ FastAPI exposes `POST /api/briefs/analyze`, plus root and health endpoints. Pyda
 
 The analysis service loads the matching JSON file from `backend/app/checklists`. If the requested checklist file is unavailable, the loader falls back to the general software checklist. Classification is phrase-based; it is not a semantic classifier.
 
-### Gemini analysis
+### AI provider chain
 
-The backend uses the Google `google-genai` SDK and the configured `GEMINI_MODEL` (the service default is `gemini-3.5-flash-lite`). `GEMINI_API_KEY` is read server-side. Gemini is asked to return structured JSON, which is parsed and validated by the Pydantic response model.
+The backend uses Google Gemini as the primary provider through the `google-genai` SDK and configured `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). After repeated primary-model HTTP 503 responses, it tries `GEMINI_FALLBACK_MODEL` (default `gemini-3.8-flash`). If that second Gemini model also returns an API error, and `GROQ_API_KEY` is configured, the service calls Groq's OpenAI-compatible chat-completions endpoint using `GROQ_MODEL` (default `openai/gpt-oss-20b`) with JSON-object mode. The Groq key is optional and read server-side. All provider outputs are parsed and validated by the same Pydantic response model, then pass through the same quote verification, checklist gap detection, exclusion, blocker, question-generation and readiness-score rules.
+
+Groq is an independent provider, not a guaranteed free service. Model availability, free-tier access, rate limits and terms can change; the team must create and configure its own key. The Groq fallback has not yet been verified against a live Groq account.
 
 ### Deterministic validation and rules
 
@@ -91,4 +93,4 @@ The generated report is a decision-support draft, not a contract or a guaranteed
 - The application does not implement comprehensive contradiction resolution.
 - Gemini generation now receives the Pydantic `BriefAnalysisResponse` model as its structured response schema, in addition to JSON MIME output. The dynamic `project_details` dictionary remains string-valued; the prompt supplies the project-specific checklist keys. This change requires a fresh local test run against the configured Gemini model.
 - Quote verification is performed in the analysis service before the response is returned; the route currently does not make a second verification call.
-- The service retries selected transient Gemini errors and, after repeated primary-model HTTP 503 responses, attempts the configured `GEMINI_FALLBACK_MODEL` (default `gemini-3.8-flash`). This is a second model from the same Gemini provider, not an independent provider fallback; a Gemini-wide outage can still affect both. The API maps retryable upstream availability errors to HTTP 503 with `Retry-After: 30` and a user-safe message. Independent providers such as Groq, OpenRouter or Cloudflare Workers AI are not currently integrated.
+- The service retries selected transient Gemini errors and attempts the configured second Gemini model after repeated primary-model HTTP 503 responses. If that second Gemini model also returns an API error, an optional Groq fallback is attempted when `GROQ_API_KEY` is configured. Groq is a separate provider and uses the OpenAI-compatible chat-completions endpoint with JSON-object mode. Its output is validated by the same Pydantic model and deterministic post-processing pipeline. The Groq integration is covered by mocked regression tests but still requires a live-provider smoke test with a real key. The API maps retryable upstream availability errors to HTTP 503 with `Retry-After: 30` and a user-safe message.
