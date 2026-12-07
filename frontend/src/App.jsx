@@ -131,14 +131,14 @@ function App() {
 
     if (!isOverviewField || !updatedOverview) return
 
-    const pageMatch = updatedOverview.match(/\\b(\\d+)[- ]page\\b/i)
+    const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
     const projectType = updatedOverview.match(
-      /\\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\\b/i
+      /\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i
     )?.[1]
 
     if (!pageMatch || !projectType) return
 
-    const replacementText = `${pageMatch[1]}-page ${projectType} website`
+    const replacementText = pageMatch[1] + '-page ' + projectType + ' website'
     const editReason = 'Updated in the editable brief; this change has not been verified against the original request.'
 
     setResult(current => {
@@ -146,7 +146,7 @@ function App() {
 
       const requirements = current.requirements || []
       const oldRequirementIndex = requirements.findIndex(item =>
-        /\\b\\d+[- ]page\\s+business website\\b/i.test(item.text || '')
+        /\b\d+[- ]page\s+business website\b/i.test(item.text || '')
       )
       if (oldRequirementIndex < 0) return current
 
@@ -163,7 +163,6 @@ function App() {
           : item
       )
 
-      // Avoid retaining a second copy of the same requirement after an edit.
       const seen = new Set()
       const deduplicatedRequirements = updatedRequirements.filter(item => {
         const normalized = String(item.text || '').trim().toLowerCase()
@@ -179,11 +178,11 @@ function App() {
 
     setDeliverables(current =>
       current.map(item => {
-        if (!/\\b\\d+[- ]page\\s+business website\\b/i.test(item.item || '')) return item
+        if (!/\b\d+[- ]page\s+business website\b/i.test(item.item || '')) return item
         return {
           ...item,
           item: replacementText,
-          desc: `A ${replacementText} as specified in the edited project overview.`,
+          desc: 'A ' + replacementText + ' as specified in the edited project overview.',
         }
       })
     )
