@@ -46,7 +46,12 @@ def analyze_with_ai(original_text: str) -> dict:
     if not api_key:
         raise ValueError("GEMINI_API_KEY is not configured.")
 
-    client = genai.Client(api_key=api_key)
+    # Bound each provider request so a stalled upstream call cannot hold the API worker indefinitely.
+    # The SDK's HttpOptions.timeout is expressed in milliseconds.
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=45000),
+    )
 
     project_type = detect_project_type(original_text)
     checklist = load_project_checklist(project_type)
