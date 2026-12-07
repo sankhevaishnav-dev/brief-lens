@@ -41,6 +41,16 @@ The project developer reported the following local backend test results after th
 
 These are developer-reported local results. The full-suite run was reported as "72 passed"; no warning count or runtime was provided for that run. They do not establish production reliability or model accuracy.
 
+## Latest local verification (7 December 2026)
+
+The developer reported the following results from the local Windows PowerShell environment after pulling the latest branch changes:
+
+- **Backend:** 72 tests passed; 1 warning. The warning text was not included in the report, so its source and severity are not yet assessed.
+- **Frontend lint:** `npm.cmd run lint` completed with no reported errors or warnings.
+- **Frontend production build:** `npm.cmd run build` completed successfully with Vite 8.4.1.
+
+These results are developer-reported. The backend warning should be reviewed from the full pytest output. A successful frontend build and passing backend unit tests do not replace live end-to-end verification of Gemini structured output and the deployed workflow.
+
 ## Required labelled evaluation set
 
 The Round 2 task plan calls for at least ten manually labelled requests. The following are test scenarios, not measured results. Record actual outputs before marking any case as passed.
