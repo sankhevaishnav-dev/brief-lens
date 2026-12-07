@@ -88,3 +88,69 @@ def test_generates_design_preference_question_for_subjective_style():
     assert "reference websites" in result[0]["question"]
     assert "colours" in result[0]["question"]
     assert result[0]["linked_gap"] == "Design preferences"
+
+
+
+def test_preserves_relevant_ai_question_and_uses_final_gap_priority():
+    result = generate_questions_for_blockers(
+        [{"field": "Project deadline", "priority": "high"}],
+        [],
+        [{
+            "question": "What date should the project be ready for?",
+            "priority": "low",
+            "linked_gap": "Timeline",
+        }],
+    )
+    assert result == [{
+        "question": "What date should the project be ready for?",
+        "priority": "high",
+        "linked_gap": "Project deadline",
+    }]
+
+
+def test_discards_orphan_ai_questions_without_a_matching_missing_field():
+    result = generate_questions_for_blockers(
+        [{"field": "Project deadline", "priority": "high"}],
+        [],
+        [
+            {"question": "What date?", "priority": "high", "linked_gap": "Project deadline"},
+            {"question": "Which payment provider?", "priority": "high", "linked_gap": "Payment method"},
+        ],
+    )
+    assert len(result) == 1
+    assert result[0]["linked_gap"] == "Project deadline"
+
+
+def test_deduplicates_ai_questions_by_canonical_gap():
+    result = generate_questions_for_blockers(
+        [{"field": "Project deadline", "priority": "high"}],
+        [],
+        [
+            {"question": "What is the deadline?", "priority": "high", "linked_gap": "Project deadline"},
+            {"question": "When is launch?", "priority": "high", "linked_gap": "Launch date"},
+        ],
+    )
+    assert len(result) == 1
+    assert result[0]["question"] == "What is the deadline?"
+
+
+def test_generates_mobile_platform_question():
+    result = generate_questions_for_blockers(
+        [{"field": "Target platforms (iOS/Android)", "priority": "high"}],
+        [],
+        [],
+        project_type="mobile_app",
+    )
+    assert len(result) == 1
+    assert result[0]["question"] == "Should the app support iOS, Android, or both?"
+
+
+def test_generates_general_software_data_question():
+    result = generate_questions_for_blockers(
+        [{"field": "Data and storage requirements", "priority": "medium"}],
+        [],
+        [],
+        project_type="general_software",
+    )
+    assert len(result) == 1
+    assert "store, process, or manage" in result[0]["question"]
