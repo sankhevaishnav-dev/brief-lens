@@ -252,4 +252,4 @@ def test_generates_warehouse_inventory_domain_questions():
     assert any("reorder thresholds" in question and "alerts" in question for question in questions)
     assert any("damaged" in question and "adjust stock" in question for question in questions)
     assert any("stock movement" in question and "who made" in question for question in questions)
-    assert any("downloadable" in question and "scheduled" in question for question in questions)
+    assert any("downloadable" in question and "scheduled" in question and "formats" in question and "how often" in question for question in questions)
