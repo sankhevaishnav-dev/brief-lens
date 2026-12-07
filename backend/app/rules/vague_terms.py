@@ -33,7 +33,7 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
     """Update an existing requirement when its source quote contains a vague term."""
     for vague_item in vague_results:
         quote = vague_item["source_quote"]
-        pattern = re.compile(rf"\\b{re.escape(quote)}\\b", re.IGNORECASE)
+        pattern = re.compile(rf"\b{re.escape(quote)}\b", re.IGNORECASE)
 
         matching_requirement = next(
             (
