@@ -1,0 +1,95 @@
+"""Run the labelled Round 2 evaluation set against the configured Gemini model.
+
+From the backend directory:
+    py scripts/run_evaluation.py
+    py scripts/run_evaluation.py --case T04
+    py scripts/run_evaluation.py --output evaluation-results.json
+
+This makes real model requests and may incur provider usage charges. Results are
+raw observations for human review; this script does not assign pass/fail scores.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BACKEND_DIR))
+
+from app.services.ai_service import analyze_with_ai  # noqa: E402
+
+
+CASES = [
+    ("T01", "Build a 5-page portfolio website with a gallery and contact form. Launch by 20 December 2026. The client will provide all text and images."),
+    ("T02", "Build a modern website quickly."),
+    ("T03", "I need a website for my small business."),
+    ("T04", "Need a website for my bakery, modern look, online orders, by next month."),
+    ("T05", "Build a website with no online payment functionality."),
+    ("T06", "Build a 5-page website with a blog and contact form by 15 December."),
+    ("T07", "Create a website with a simple, premium design."),
+    ("T08", "Build a website for our restaurant with table booking."),
+    ("T09", "Build a website for our business."),
+    ("T10", "Hello, how are you?"),
+]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--case", choices=[case_id for case_id, _ in CASES])
+    parser.add_argument(
+        "--output",
+        default="evaluation-results.json",
+        help="Output JSON path (default: evaluation-results.json)",
+    )
+    args = parser.parse_args()
+
+    selected = [case for case in CASES if not args.case or case[0] == args.case]
+    results = []
+
+    print(f"Running {len(selected)} labelled case(s) with model: {os.getenv('GEMINI_MODEL', 'gemini-3.5-flash-lite')}")
+    print("These are live Gemini requests and may incur API usage charges.")
+
+    for case_id, request_text in selected:
+        print(f"\n[{case_id}] Analysing...")
+        started = time.perf_counter()
+        record = {
+            "case_id": case_id,
+            "input": request_text,
+            "started_at": datetime.now(timezone.utc).isoformat(),
+        }
+        try:
+            output = analyze_with_ai(request_text)
+            record["status"] = "completed"
+            record["output"] = output
+        except Exception as exc:  # Preserve provider and validation failures as evidence.
+            record["status"] = "error"
+            record["error_type"] = type(exc).__name__
+            record["error"] = str(exc)
+        record["duration_seconds"] = round(time.perf_counter() - started, 3)
+        results.append(record)
+        print(f"[{case_id}] {record['status']} in {record['duration_seconds']}s")
+        if record["status"] == "error":
+            print(f"  {record['error_type']}: {record['error']}")
+
+    report = {
+        "run_at": datetime.now(timezone.utc).isoformat(),
+        "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        "case_count": len(results),
+        "completed_count": sum(item["status"] == "completed" for item in results),
+        "error_count": sum(item["status"] == "error" for item in results),
+        "results": results,
+        "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred.",
+    }
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"\nSaved raw evaluation results to: {output_path.resolve()}")
+    print("Review every output against docs/evaluation-set.md before calculating metrics.")
+    return 1 if report["error_count"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
