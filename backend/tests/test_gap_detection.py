@@ -124,3 +124,29 @@ def test_design_preferences_are_conditional_on_vague_style_terms():
         }
     ]
     assert detect_missing_fields({}, checklist, "Build a portfolio website") == []
+
+
+def test_excluding_online_ordering_suppresses_payment_and_delivery_gaps():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+        {"field": "page_count", "label": "Number of pages", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {},
+        checklist,
+        "Build a 3-page business website. Do not include online ordering.",
+    )
+    assert [item["field"] for item in result] == ["page_count"]
+
+
+def test_separately_requested_delivery_remains_applicable_when_ordering_excluded():
+    checklist = {"fields": [
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields(
+        {},
+        checklist,
+        "Do not include online ordering, but delivery is required.",
+    )
+    assert [item["field"] for item in result] == ["delivery_pickup"]
