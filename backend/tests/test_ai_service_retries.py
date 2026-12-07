@@ -231,3 +231,53 @@ def test_does_not_use_fallback_for_non_503_transient_errors(monkeypatch):
     assert client.models.calls == 3
     assert client.models.models_used == ["gemini-primary-test"] * 3
     assert sleeps == [2, 4]
+
+
+
+def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch):
+    client = FakeClient([
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+    ])
+    groq_calls = []
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-fallback-test")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(
+        ai_service,
+        "_generate_with_groq",
+        lambda prompt: groq_calls.append(prompt) or SimpleNamespace(text=VALID_RESPONSE),
+    )
+    monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["original_request"] == "Build a website for a bakery."
+    assert len(groq_calls) == 1
+    assert client.models.models_used == ["gemini-primary-test"] * 3 + ["gemini-fallback-test"]
+
+
+def test_does_not_attempt_groq_without_api_key_when_gemini_fallback_fails(monkeypatch):
+    client = FakeClient([
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+    ])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-fallback-test")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
+
+    with pytest.raises(errors.ServerError):
+        ai_service.analyze_with_ai("Build a website for a bakery.")
