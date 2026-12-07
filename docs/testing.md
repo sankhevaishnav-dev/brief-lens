@@ -207,3 +207,25 @@ The project developer submitted the following request through the production web
 **Result:** PASS for the reported production analysis output against the expected explicit requirements and unresolved decisions.
 
 The report did not include browser network/console evidence or a timestamped API trace. This is a developer-reported production functional check, not an independently captured monitoring result.
+
+
+## Additional raw evaluation outputs supplied for review — 7 December 2026
+
+A further set of raw single-case runner outputs was supplied for T02, T04, T07, T08 and T10. The four model analyses used `gemini-3.5-flash-lite`; T10 was rejected before model analysis. These are a separate run sample and do not replace the earlier ten-case review.
+
+| Case | Run timestamp (UTC) | Duration (seconds) | Review outcome | Findings |
+|---|---|---:|---|---|
+| T02 | 11:43:23 | 2.828 | PASS | “Modern website” and “quickly” are Unclear with source quotes; seven missing fields, four blockers and linked questions were returned. |
+| T04 | 11:43:28 | 3.773 | PARTIAL | Bakery website and online orders are Confirmed; “modern look” and “by next month” are Unclear. The output lists six missing fields but omits payment method and delivery/pickup, both expected to be considered unresolved where applicable in T04. Do not infer online payment from online orders. |
+| T07 | 11:43:32 | 2.816 | PARTIAL | “Simple” and “premium” are correctly Unclear with quotes, but `project_details.design_preferences` still contains “simple, premium” and the deliverable repeats “simple, premium design”. This risks carrying subjective, unresolved wording into generated scope instead of keeping it clearly unresolved. |
+| T08 | 11:42:02 | 3.472 | PASS | Restaurant website and table booking are Confirmed with quotes; table-booking details and other relevant gaps are surfaced. No payment or delivery assumption is introduced. |
+| T10 | 13:00:31 | 0.000 | PASS — expected rejection | Unrelated greeting rejected by the project-term check; no model analysis and no runner error. |
+
+### Metrics available from this supplied subset
+
+- **Quote verification (Confirmed items only): 5 / 5 = 100%** across the four supplied model-analysis outputs (T02, T04, T07 and T08). T02 contributes zero Confirmed items; the five Confirmed items across the other three outputs each have a source quote marked `quote_found`. This is a small, selected subset, not the full ten-case evaluation metric and not proof of semantic correctness.
+- **Model-analysis duration:** four Gemini analyses; median **3.150 seconds** (2.816, 2.828, 3.472, 3.773 seconds). T10's 0.000-second pre-model rejection is excluded from this median.
+- **Gap coverage:** not calculated. The supplied outputs do not include a complete manually annotated field-level denominator, and T04 demonstrably misses two expected unresolved fields.
+- **Editable output rate:** not calculated from these raw runner JSON objects; they do not establish successful field editing and copy actions for every run.
+
+This additional T04 output is **Partial**, despite the earlier T04 retest recorded above as Pass. The two records are separate executions; retain both rather than silently replacing one. The newly supplied T07 output is also Partial for the scope-carry-through issue described above. Re-test T04 and T07 after any relevant fix and preserve the raw outputs.
