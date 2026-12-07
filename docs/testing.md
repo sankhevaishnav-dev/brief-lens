@@ -29,6 +29,18 @@ Coverage represented in the current backend suite includes:
 
 Question-generation tests cover deadline clarification, deduplication, preserving existing questions, multiple blockers, empty labels, blockers absent from missing fields, and mobile-app-specific questions.
 
+## Latest automated verification (7 December 2026)
+
+The project developer reported the following local backend test results after the Round 2 regression fixes:
+
+- **Full backend suite:** 72 passed.
+- **Quote-verifier tests:** 5 passed, including the fabricated source-quote regression test (T16).
+- **T20 exclusion regression:** full suite passed after adding recognition for phrases such as "do not include online ordering".
+- **T15 conflicting-deadline regression:** manually retested; conflicting date requirements are marked Unclear and the project deadline remains unresolved.
+- **T18 overview-edit regression:** manually retested; edited photography-portfolio overview no longer leaves the stale business-website requirement/deliverable.
+
+These are developer-reported local results. The full-suite run was reported as "72 passed"; no warning count or runtime was provided for that run. They do not establish production reliability or model accuracy.
+
 ## Required labelled evaluation set
 
 The Round 2 task plan calls for at least ten manually labelled requests. The following are test scenarios, not measured results. Record actual outputs before marking any case as passed.
