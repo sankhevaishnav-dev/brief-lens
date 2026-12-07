@@ -72,6 +72,6 @@ The generated report is a decision-support draft, not a contract or a guaranteed
 - Project-type detection is based on phrase matching and can misclassify ambiguous requests.
 - Vague-term and exclusion rules are pattern-based and do not cover every phrasing/context.
 - The application does not implement comprehensive contradiction resolution.
-- The reviewed Gemini call configures JSON MIME output; the separately defined response schema is not currently passed as a Gemini structured response schema.
+- Gemini generation now receives the Pydantic `BriefAnalysisResponse` model as its structured response schema, in addition to JSON MIME output. The dynamic `project_details` dictionary remains string-valued; the prompt supplies the project-specific checklist keys. This change requires a fresh local test run against the configured Gemini model.
 - Quote verification is performed in the analysis service before the response is returned; the route currently does not make a second verification call.
 - The reviewed implementation retries selected transient Gemini server/rate-limit errors, but provider fallback to a different model/provider is not evidenced.
