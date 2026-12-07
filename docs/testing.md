@@ -277,3 +277,14 @@ The project developer manually tested the local browser application with the req
 - Copy edited brief included the user-edit warning.
 
 These are developer-reported manual local-browser checks. Browser version, screenshots and automated browser-test output were not supplied. They verify the reported UI behaviour but do not establish production behaviour or semantic correctness of the generated analysis.
+
+
+## Independent Groq fallback implementation — 7 December 2026
+
+The backend now includes an optional Groq fallback after both the primary Gemini model and configured secondary Gemini model fail with an API error. The integration uses Groq's OpenAI-compatible `/chat/completions` endpoint in JSON-object mode, with a configurable model (`GROQ_MODEL`, default `openai/gpt-oss-20b`) and server-side key (`GROQ_API_KEY`). Groq output enters the existing Pydantic validation and deterministic post-processing pipeline.
+
+Two mocked regression tests were added:
+- Both Gemini models fail and configured Groq fallback returns a valid analysis.
+- Groq is not attempted when no Groq key is configured.
+
+**Verification status:** implementation and mocked tests are committed, but local test execution and a live Groq-provider smoke test are pending. Do not report independent-provider failover as live-verified until a real Groq key has been configured and the fallback path exercised. Free-tier access and limits are controlled by Groq and may change.
