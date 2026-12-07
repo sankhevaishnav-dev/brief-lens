@@ -1,6 +1,7 @@
 import re
 
 from fastapi import APIRouter, HTTPException
+from google.genai import errors
 
 from app.schemas.brief import BriefRequest, BriefAnalysisResponse
 from app.services.ai_service import analyze_with_ai
@@ -36,9 +37,27 @@ def analyze_brief(request: BriefRequest):
         result["original_request"] = original_text
         return result
 
+    except errors.APIError as error:
+        print(f"Brief analysis provider error: {type(error).__name__}: {error}")
+        status_code = getattr(error, "code", None)
+        if status_code in (408, 429, 500, 502, 503, 504):
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    "AI analysis is temporarily unavailable because the configured "
+                    "provider is busy. Your request is still in the input box; "
+                    "please try again shortly."
+                ),
+                headers={"Retry-After": "30"},
+            ) from error
+        raise HTTPException(
+            status_code=502,
+            detail="The AI provider could not complete this analysis. Please try again later.",
+        ) from error
+
     except Exception as error:
         print(f"Brief analysis error: {type(error).__name__}: {error}")
         raise HTTPException(
             status_code=502,
-            detail="Brief analysis failed. Please try again."
-        )
+            detail="Brief analysis failed unexpectedly. Please try again."
+        ) from error
