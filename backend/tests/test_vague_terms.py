@@ -111,3 +111,12 @@ def test_exact_calendar_date_is_not_treated_as_relative_deadline():
     result = detect_vague_terms(request)
 
     assert not any(item["term"] in {"next month", "next week", "soon"} for item in result)
+
+
+def test_quickly_is_detected_as_an_ambiguous_deadline():
+    from app.rules.vague_terms import has_ambiguous_deadline
+
+    request = "Build a modern website quickly."
+
+    assert has_ambiguous_deadline(request) is True
+    assert any(item["term"] == "quickly" for item in detect_vague_terms(request))
