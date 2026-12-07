@@ -2,7 +2,7 @@
 
 ## Automated backend tests
 
-The latest complete backend suite result recorded in this document is **90 passed, 1 warning**, reported by the project developer on 7 December 2026. The run duration, Python version and warning text were not supplied. Earlier 56-, 69-, 72-, 79- and 84-test counts are historical snapshots only; they are not the current result.
+The latest complete backend suite result recorded in this document is **95 passed, 1 warning**, reported by the project developer on 7 December 2026. The run duration, Python version and warning text were not supplied. Earlier 56-, 69-, 72-, 79- and 84-test counts are historical snapshots only; they are not the current result.
 
 **Environment:** Local Windows backend environment. The exact Python version and warning text for this latest run were not supplied.  
 **Command:**
@@ -33,7 +33,7 @@ Earlier local snapshots included 72 and 79 passing backend tests. These counts p
 
 ## Latest local verification (7 December 2026)
 
-The project developer subsequently reported the complete backend suite as **90 passed, 1 warning** on 7 December 2026, after pulling the expanded-brief changes and regression tests. The run duration, warning text and Python version were not included. This is a developer-reported local Windows test run, not independent CI verification. Earlier 56-, 69-, 72-, 79-, 84- and 87-test results are historical snapshots and must not be presented as the latest result.
+The project developer subsequently reported the complete backend suite as **95 passed, 1 warning** on 7 December 2026, after pulling the expanded-brief changes and regression tests. The run duration, warning text and Python version were not included. This is a developer-reported local Windows test run, not independent CI verification. Earlier 56-, 69-, 72-, 79-, 84- and 87-test results are historical snapshots and must not be presented as the latest result.
 
 The warning count is not a test failure. Passing unit tests do not replace live Gemini integration or production end-to-end verification.
 
@@ -234,3 +234,12 @@ This additional T04 output is **Partial**, despite the earlier T04 retest record
 ## Latest complete backend suite — 7 December 2026
 
 After pulling the expanded-brief implementation and its regression tests, the project developer ran the focused `tests/test_ai_service_retries.py` suite and reported **8 passed**, then ran the complete backend suite and reported **90 passed, 1 warning**. The warning text, elapsed time, Python version and full command output were not supplied. This supersedes the earlier 87-test complete-suite result. No deployment was performed or required for this verification.
+
+
+## Latest verification update — 7 December 2026
+
+After the readiness-score implementation, the project developer reported the complete backend suite as **95 passed, 1 warning**. The warning text and run duration were not supplied. The developer also reported that frontend lint and build completed with no errors. These are local developer-reported checks; the readiness score still requires a successful browser analysis to verify its rendered value and blocker display.
+
+A subsequent provider-outage handling improvement adds a distinct HTTP 503 response with a 30-second `Retry-After` header for retryable Gemini API errors. It keeps internal provider details out of the client response and tells users their request remains in the input box. The frontend now retains the last successful report if a later analysis attempt fails. The focused route-error regression tests and frontend lint/build must be run after pulling these changes; they are not yet verified.
+
+The configured fallback is a second Gemini model, not an independent AI provider. A Gemini-wide outage can therefore still prevent analysis. Independent providers remain a future improvement and must not be described as implemented.
