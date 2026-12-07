@@ -16,7 +16,7 @@ def test_readiness_score_uses_applicable_fields_and_keeps_critical_gaps_separate
     result = calculate_readiness_score(
         checklist,
         missing,
-        "Build a 4-page portfolio website with a gallery.",
+        "Build a 4-page e-commerce portfolio website with a gallery and online orders.",
     )
 
     assert result == {
