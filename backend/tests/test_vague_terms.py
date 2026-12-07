@@ -75,3 +75,39 @@ def test_vague_term_matching_is_case_insensitive_and_word_bounded():
 
     assert len(result) == 1
     assert result[0]["status"] == "Confirmed"
+
+
+def test_relative_deadline_is_detected_as_unclear():
+    request = "Need a bakery website by next month."
+
+    result = detect_vague_terms(request)
+
+    deadline_item = next(item for item in result if item["term"] == "next month")
+    assert deadline_item["source_quote"] == "next month"
+    assert deadline_item["status"] == "Unclear"
+    assert "exact calendar date" in deadline_item["reason"]
+
+
+def test_relative_deadline_downgrades_existing_requirement_without_duplicate():
+    requirements = [{
+        "text": "Project deadline",
+        "status": "Confirmed",
+        "source_quote": "by next month",
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+    vague_results = detect_vague_terms("Finish the website by next month.")
+
+    result = apply_vague_terms_to_requirements(requirements, vague_results)
+
+    assert len(result) == 1
+    assert result[0]["status"] == "Unclear"
+    assert result[0]["source_quote"] == "by next month"
+
+
+def test_exact_calendar_date_is_not_treated_as_relative_deadline():
+    request = "Launch the website by 15 December 2026."
+
+    result = detect_vague_terms(request)
+
+    assert not any(item["term"] in {"next month", "next week", "soon"} for item in result)
