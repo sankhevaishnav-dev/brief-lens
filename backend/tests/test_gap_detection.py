@@ -167,3 +167,38 @@ def test_explicitly_excluding_online_orders_suppresses_payment_and_delivery_gaps
     ]}
     result = detect_missing_fields({}, checklist, "Build a website with no online orders")
     assert result == []
+
+
+def test_fitness_class_fields_only_apply_to_class_booking_requests():
+    checklist = {"fields": [
+        {"field": "class_capacity", "label": "Fitness class capacity", "critical": False},
+        {"field": "booking_cancellation", "label": "Booking and cancellation rules", "critical": False},
+        {"field": "notification_channels", "label": "Booking notification channels", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a generic mobile banking app") == []
+    result = detect_missing_fields(
+        {}, checklist,
+        "Build an Android app for booking fitness classes",
+    )
+    assert {item["field"] for item in result} == {
+        "class_capacity", "booking_cancellation", "notification_channels"
+    }
+
+
+def test_inventory_fields_only_apply_to_inventory_software():
+    checklist = {"fields": [
+        {"field": "inventory_units", "label": "Inventory units", "critical": False},
+        {"field": "low_stock_thresholds", "label": "Low-stock thresholds", "critical": False},
+        {"field": "stock_adjustments", "label": "Stock adjustments", "critical": False},
+        {"field": "inventory_audit_history", "label": "Inventory audit history", "critical": False},
+        {"field": "inventory_reports", "label": "Inventory reports", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a generic CRM system") == []
+    result = detect_missing_fields(
+        {}, checklist,
+        "Build an inventory management system for a small warehouse",
+    )
+    assert {item["field"] for item in result} == {
+        "inventory_units", "low_stock_thresholds", "stock_adjustments",
+        "inventory_audit_history", "inventory_reports"
+    }
