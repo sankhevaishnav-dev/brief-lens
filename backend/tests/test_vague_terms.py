@@ -120,3 +120,32 @@ def test_quickly_is_detected_as_an_ambiguous_deadline():
 
     assert has_ambiguous_deadline(request) is True
     assert any(item["term"] == "quickly" for item in detect_vague_terms(request))
+
+
+
+def test_premium_is_detected_as_a_subjective_design_term():
+    request = "Create a website with a premium design."
+
+    result = detect_vague_terms(request)
+
+    premium = next(item for item in result if item["term"] == "premium")
+    assert premium["source_quote"] == "premium"
+    assert premium["status"] == "Unclear"
+    assert "subjective" in premium["reason"]
+
+
+def test_premium_term_downgrades_existing_design_requirement():
+    requirements = [{
+        "text": "Premium design",
+        "status": "Confirmed",
+        "source_quote": "premium design",
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+    vague_results = detect_vague_terms("Create a website with a premium design.")
+
+    result = apply_vague_terms_to_requirements(requirements, vague_results)
+
+    assert len(result) == 1
+    assert result[0]["status"] == "Unclear"
+    assert "subjective" in result[0]["reason"]
