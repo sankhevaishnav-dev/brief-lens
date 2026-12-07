@@ -1,3 +1,4 @@
+import re
 
 VAGUE_TERMS = {
     "modern": "The design style is not clearly defined.",
@@ -11,12 +12,7 @@ VAGUE_TERMS = {
 
 
 def detect_vague_terms(original_text: str) -> list:
-    """
-    Identify vague terms while preserving exact source wording.
-    """
-
-    import re
-
+    """Identify vague terms while preserving exact source wording."""
     detected_terms = []
 
     for term, reason in VAGUE_TERMS.items():
@@ -31,3 +27,33 @@ def detect_vague_terms(original_text: str) -> list:
             })
 
     return detected_terms
+
+
+def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -> list:
+    """Update an existing requirement when its source quote contains a vague term."""
+    for vague_item in vague_results:
+        quote = vague_item["source_quote"]
+        pattern = re.compile(rf"\\b{re.escape(quote)}\\b", re.IGNORECASE)
+
+        matching_requirement = next(
+            (
+                requirement
+                for requirement in requirements
+                if pattern.search(requirement.get("source_quote", ""))
+            ),
+            None,
+        )
+
+        if matching_requirement:
+            matching_requirement["status"] = "Unclear"
+            matching_requirement["reason"] = vague_item["reason"]
+        else:
+            requirements.append({
+                "text": f"Vague wording: {quote}",
+                "status": "Unclear",
+                "source_quote": quote,
+                "verification_status": "quote_found",
+                "reason": vague_item["reason"],
+            })
+
+    return requirements
