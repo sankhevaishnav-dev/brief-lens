@@ -100,3 +100,9 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 :root[data-theme="dark"] .saved-project-row{border-color:#393650}
 :root[data-theme="dark"] .saved-projects-head h3 span{background:#353052;color:#b4a9ff}
 @media(max-width:700px){.report-actions{justify-content:flex-start}.report-actions .report-chip{display:none}}
+
+
+/* Provenance label for manually edited brief fields */
+.brief-field>span{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.edit-provenance{display:inline-flex;padding:4px 8px;border:1px solid #e7d9b8;border-radius:20px;background:#fff7e8;color:#8b6428;font-size:8px;font-weight:700;letter-spacing:0;text-transform:none}
+:root[data-theme="dark"] .edit-provenance{border-color:#665337;background:#3a3022;color:#f0cb83}

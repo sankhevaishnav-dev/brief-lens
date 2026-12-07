@@ -52,6 +52,7 @@ function App() {
   const [request, setRequest] = useState(draft.request || '')
   const [result, setResult] = useState(draft.result || null)
   const [brief, setBrief] = useState(draft.brief || {})
+  const [briefEdits, setBriefEdits] = useState(draft.briefEdits || {})
   const [deliverables, setDeliverables] = useState(Array.isArray(draft.deliverables) ? draft.deliverables : [])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -66,6 +67,7 @@ function App() {
       request,
       result,
       brief,
+      briefEdits,
       deliverables,
       activeProjectId,
     }))
@@ -74,18 +76,18 @@ function App() {
     if (!result) return
     const id = activeProjectId || crypto.randomUUID()
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
-    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, deliverables }
+    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, briefEdits, deliverables }
     setProjects(current => [project, ...current.filter(item => item.id !== id)])
     setActiveProjectId(id)
     setNotice('Project saved in this browser.')
   }
   const openProject = (project) => {
     setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
-    setBrief(project.brief || {}); setDeliverables(project.deliverables || []); setNotice('')
+    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice('')
     setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
   const startNewProject = () => {
-    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setDeliverables([])
+    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
     setError(''); setNotice('')
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -132,6 +134,7 @@ function App() {
         client_questions: Array.isArray(data.client_questions) ? data.client_questions : [],
       })
       setBrief(data.brief && typeof data.brief === 'object' && !Array.isArray(data.brief) ? data.brief : {})
+      setBriefEdits({})
       setDeliverables((Array.isArray(data.deliverables) ? data.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
     } catch (err) {
       setError(err.message || 'Could not connect to the BriefLens API. Please try again.')
@@ -142,6 +145,7 @@ function App() {
 
   const updateBriefField = (key, value) => {
     setBrief(current => ({ ...current, [key]: value }))
+    setBriefEdits(current => ({ ...current, [key]: true }))
   }
 
   const syncEditedOverview = (key, value) => {
@@ -211,7 +215,7 @@ function App() {
       setNotice('Clipboard access was blocked. Please select and copy the text manually.')
     }
   }
-  const copyBrief = () => copyText(Object.entries(brief).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value || 'TBC'}`).join('\n\n'), 'Project brief')
+  const copyBrief = () => copyText(Object.entries(brief).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value || 'TBC'}${briefEdits[key] ? '\n[User-edited; not verified against the original request]' : ''}`).join('\n\n'), 'Project brief')
   const copyChecklist = () => {
     const requirements = (result.requirements || []).map(item => `${item.status}: ${item.text}\nSource: ${item.source_quote || 'Not provided'}${item.reason ? `\nReason: ${item.reason}` : ''}`)
     const missing = (result.missing_fields || []).map(item => `Missing: ${item.field} — ${item.value || 'TBC'} (${item.priority})`)
@@ -306,7 +310,7 @@ function App() {
             {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
           </section>
           <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
-            <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
+            <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions}>Copy questions</button></div>
             <p className="review-note">Review all generated content with the client. AI analysis is a starting point, not an agreed project specification.</p>
           </section>
