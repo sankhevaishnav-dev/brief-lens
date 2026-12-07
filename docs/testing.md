@@ -92,7 +92,7 @@ The following outcomes were observed by the project developer while exercising t
 | T20 | Six-page restaurant site with online menu and table booking; explicitly excludes online ordering and payment functionality | Menu and table booking were confirmed; online ordering and payment were retained as exclusions; deliverable described reservations without ordering/payments. | PASS with minor issue: delivery/pickup was still asked as a missing field although online ordering was explicitly excluded. |
 
 These manual checks do not replace the full labelled evaluation set. In particular, T16 (injected fabricated-quote verifier test), API failure handling, fresh production end-to-end verification, accessibility checks and quantitative quote/gap metrics remain to be evidenced.
- 
+
 ## Additional edge cases
 
 - Empty, whitespace-only, minimum-length and maximum-length input.
@@ -164,3 +164,20 @@ All ten required cases T01–T10 were run individually through the local evaluat
 **Run summary:** 10 cases; 9 completed Gemini analyses; 1 expected rejection; 0 runner errors. The model was `gemini-3.5-flash-lite`. Runs occurred on 7 December 2026. The runner metadata did not record branch/commit or browser, so those details are not claimed here. Only T01, T02, T03 and T10 durations are available in the recorded outputs; unrecorded durations are deliberately left blank rather than estimated.
 
 These are manually reviewed outcomes for this ten-case sample, not an independently audited accuracy score. Quote verification and gap coverage percentages have **not** been calculated: the full set must be annotated item-by-item with the numerator and denominator defined in [evaluation-set.md](evaluation-set.md). The T04 result is the successful retest; the earlier T04 output missed payment and delivery/pickup gaps and was treated as Partial, not counted as the final case result.
+
+
+## Browser-based frontend usability checks (7 December 2026)
+
+The project developer manually exercised the local frontend in a browser and reported the following results:
+
+| Check | Test method | Observed result | Status |
+|---|---|---|---|
+| Report generation | Analysed the bakery request and reviewed the generated report | Report displayed the brief, classifications, gaps, blockers, deliverable and linked questions | PASS |
+| Edit persistence | Edited Project Overview, refreshed the page | Edited value remained after refresh | PASS |
+| Saved project persistence | Used Save Project, refreshed the page | Saved project remained in the project list | PASS |
+| Copy brief | Used the brief Copy action and pasted into a text editor | Generated brief and analysis content pasted successfully | PASS |
+| Narrow viewport | Chrome device toolbar, 390 × 844 viewport | Developer reported layout remained readable and usable; no visible layout issue | PASS |
+| Keyboard navigation | Used Tab, Enter and Space without mouse interaction | Developer reported controls were reachable, operable and visibly focused | PASS |
+| Browser zoom | Increased browser zoom to 200% | Developer reported text and controls remained readable | PASS |
+
+These are developer-reported manual checks on the local browser build, not automated accessibility audits. Browser, operating system and exact browser version were not recorded. The narrow-viewport and zoom checks were visual checks; no formal WCAG conformance claim is made. The copy check specifically verified the brief output pasted successfully; separate checklist and questions copy actions should be recorded only if individually tested.
