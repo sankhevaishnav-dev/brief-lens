@@ -52,3 +52,37 @@ def test_unexpected_analysis_errors_keep_generic_502(monkeypatch):
 
     assert exc_info.value.status_code == 502
     assert "internal detail" not in exc_info.value.detail
+
+
+def test_provider_exception_details_are_redacted_from_logs(monkeypatch, capsys):
+    def fail_analysis(_):
+        raise provider_error(503)
+
+    monkeypatch.setattr(briefs, "analyze_with_ai", fail_analysis)
+
+    with pytest.raises(HTTPException):
+        briefs.analyze_brief(
+            BriefRequest(original_request="Build a website for a bakery.")
+        )
+
+    output = capsys.readouterr().out
+    assert "provider details redacted" in output
+    assert "temporary provider failure" not in output
+
+
+def test_unexpected_exception_details_are_redacted_from_logs(monkeypatch, capsys):
+    secret_detail = "SECRET_SENTINEL_DO_NOT_LOG"
+
+    def fail_analysis(_):
+        raise RuntimeError(secret_detail)
+
+    monkeypatch.setattr(briefs, "analyze_with_ai", fail_analysis)
+
+    with pytest.raises(HTTPException):
+        briefs.analyze_brief(
+            BriefRequest(original_request="Build a website for a bakery.")
+        )
+
+    output = capsys.readouterr().out
+    assert "exception details redacted" in output
+    assert secret_detail not in output
