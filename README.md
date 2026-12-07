@@ -129,7 +129,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project developer most recently reported **95 passed, 1 warning** for the full backend suite on 7 December 2026. The duration and warning text were not supplied. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The project developer most recently reported **104 passed, 1 warning in 0.75s** for the full backend suite on 7 December 2026 (Windows, Python 3.14.8, pytest 9.2.0). The warning is a FastAPI telemetry dependency deprecation warning for `opentelemetry._logs`. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
 
 ## Environment variables
 
