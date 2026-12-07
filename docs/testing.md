@@ -2,24 +2,30 @@
 
 ## Automated backend tests
 
-**Reported date:** 6 December 2026  
-**Reported result:** 31 passed  
-**Environment:** Local backend virtual environment, Python/pytest  
+**Reported date:** 7 December 2026  
+**Reported result:** 56 passed, 0 failed  
+**Commit:** `3302dda` on `fix/round2-evaluation-followups`  
+**Runtime:** 1.73 seconds; one third-party OpenTelemetry deprecation warning  
+**Environment:** Local Windows backend virtual environment, Python 3.12.10, pytest 9.2.0  
 **Command:**
 
 ```powershell
 .\venv\Scripts\python.exe -m pytest
 ```
 
-This result was reported by the project developer in the project conversation. The raw terminal output and exact commit/build identifier were not independently captured in this document. Do not interpret 31 passing unit tests as proof of production reliability or model accuracy.
+This result was reported by the project developer from the local terminal run. The captured output collected 56 tests and reported 56 passed, 0 failed. Do not interpret passing unit tests as proof of production reliability or model accuracy.
 
-Coverage added in the latest classification tests:
+Coverage represented in the current backend suite includes:
 - Website request classification.
 - Android app request classification.
 - iOS app request classification.
 - General software fallback.
 - Mobile-app precedence when a website is also mentioned.
 - Case-insensitive matching.
+- Explicit feature exclusions and contrastive clauses, including delivery, online ordering and table booking.
+- Project-specific gap applicability and conditional booking/payment/delivery fields.
+- Request-vocabulary validation for software systems and automation/workflow requests.
+- Quote verification, vague-term detection, question-to-gap linking and blocker filtering.
 
 Question-generation tests cover deadline clarification, deduplication, preserving existing questions, multiple blockers, empty labels, blockers absent from missing fields, and mobile-app-specific questions.
 
