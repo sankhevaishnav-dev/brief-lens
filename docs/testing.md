@@ -43,13 +43,9 @@ These are developer-reported local results. The full-suite run was reported as "
 
 ## Latest local verification (7 December 2026)
 
-The developer reported the following results from the local Windows PowerShell environment after pulling the latest branch changes:
+The project developer most recently reported **79 backend tests passed and 1 warning** after pulling the Round 2 changes. This is a developer-reported local Windows test run; the exact command output, runtime, Python version and warning text were not included in the latest report. Earlier 56-, 69- and 72-test results below are historical snapshots and must not be presented as the latest result.
 
-- **Backend:** 72 tests passed; 1 warning in 0.92 seconds. The warning is a third-party `DeprecationWarning` from `fastapi/telemetry/_api.py`: `opentelemetry._logs` is deprecated since OpenTelemetry 1.46.0 and will be removed in a future release. It is not a test failure or an application-code warning.
-- **Frontend lint:** `npm.cmd run lint` completed with no reported errors or warnings.
-- **Frontend production build:** `npm.cmd run build` completed successfully with Vite 8.4.1.
-
-These results are developer-reported. The backend warning should be reviewed from the full pytest output. A successful frontend build and passing backend unit tests do not replace live end-to-end verification of Gemini structured output and the deployed workflow.
+The warning count is not a test failure. Re-run the suite when code changes are made and record the exact terminal output before updating this result. Passing unit tests do not replace live Gemini integration or production end-to-end verification.
 
 ### Gemini transient-error retry regression tests
 
@@ -63,7 +59,7 @@ The tests are committed but still require a fresh local run before their results
 
 ## Manual evaluation protocol
 
-The ten manually labelled Round 2 cases and their expected observations are maintained in [evaluation-set.md](evaluation-set.md). This is a test specification only; no measured model-accuracy result is claimed until all cases are run against the real Gemini-backed application and the actual outputs are recorded. Use the per-case record and metric formulas in that file. Keep supplementary edge-case results separate from the ten-case set.
+The ten manually labelled Round 2 cases and their expected observations are maintained in [evaluation-set.md](evaluation-set.md). The team has now run and manually reviewed T01–T10; the observed outcomes are recorded below. Quote-verification and gap-coverage percentages remain unmeasured because field-level numerators and denominators have not been calculated. Keep supplementary edge-case results separate from the ten-case set.
 
 ## Required labelled evaluation set
 
@@ -143,21 +139,21 @@ Literal quote matching validates exact phrase presence, not whether a requiremen
 
 ## Labelled evaluation results — 7 December 2026
 
-All ten required cases T01–T10 were run individually through the local evaluation runner against `gemini-3.5-flash-lite`. The raw JSON outputs were manually reviewed against `docs/evaluation-set.md` in the project conversation. **All ten cases were judged Pass** against their stated expected observations. T10 was correctly rejected by the project-term validation before analysis.
+All ten required cases T01–T10 were run individually through the local evaluation runner against `gemini-3.5-flash-lite`. The raw JSON outputs were manually reviewed against [evaluation-set.md](evaluation-set.md). **All ten cases were judged Pass** against their expected observations. T10 was correctly rejected by the project-term validation before model analysis.
 
 | Case | Duration (seconds) | Manual result | Review note |
 |---|---:|---|---|
 | T01 | 12.714 | PASS | Explicit portfolio scope and client-provided content extracted with source quotes; unresolved fields surfaced. |
 | T02 | 10.789 | PASS | “Modern” and “quickly” flagged Unclear; missing scope decisions and linked questions surfaced. |
 | T03 | 5.645 | PASS | Broad small-business website request retained without inventing scope; gaps and questions generated. |
-| T04 | 12.403 | PASS (retest) | Bakery, online orders, subjective design and relative deadline handled; payment and delivery/pickup gaps and questions present on retest. |
-| T05 | 5.528 | PASS | Explicit no-online-payment exclusion preserved; no payment-provider question generated. |
-| T06 | 8.804 | PASS | Five pages, blog, contact form and “15 December” extracted with quotes; no year invented. |
-| T07 | 3.625 | PASS | “Simple” and “premium” flagged Unclear; design clarification requested. |
-| T08 | 2.604 | PASS | Restaurant website and table booking extracted; booking-specific details requested without assuming payments/delivery/takeaway. |
-| T09 | 1.958 | PASS | Only broad website request confirmed; substantial missing fields and linked questions surfaced. |
+| T04 | Not recorded | PASS (retest) | Bakery, online orders, subjective design and relative deadline handled; payment and delivery/pickup gaps and questions present on retest. The first attempt was Partial and is not counted as the final outcome. |
+| T05 | Not recorded | PASS | Explicit no-online-payment exclusion preserved; no payment-provider question generated. |
+| T06 | Not recorded | PASS | Five pages, blog, contact form and “15 December” extracted with quotes; no year invented. |
+| T07 | Not recorded | PASS, minor wording issue | “Simple” and “premium” flagged Unclear and design clarification requested. A deliverable description nevertheless said “simple and premium design as clarified”; the brief did not convert these terms into confirmed specifications. |
+| T08 | Not recorded | PASS | Restaurant website and table booking extracted; booking-specific details requested without assuming payments, delivery or takeaway. |
+| T09 | Not recorded | PASS | Only broad website request confirmed; substantial missing fields and linked questions surfaced. |
 | T10 | 0.000 | PASS — expected rejection | Greeting rejected by the same project-term check used by the analysis endpoint; no model analysis or fabricated brief. |
 
-**Run summary:** 10 cases; 9 completed Gemini analyses; 1 expected rejection; 0 runner errors. All nine valid project requests produced structured analysis outputs. The model was `gemini-3.5-flash-lite`. Runs occurred on 7 December 2026. The runner metadata did not record a branch/commit or browser, so those details are not claimed here.
+**Run summary:** 10 cases; 9 completed Gemini analyses; 1 expected rejection; 0 runner errors. The model was `gemini-3.5-flash-lite`. Runs occurred on 7 December 2026. The runner metadata did not record branch/commit or browser, so those details are not claimed here. Only T01, T02, T03 and T10 durations are available in the recorded outputs; unrecorded durations are deliberately left blank rather than estimated.
 
-These are manually reviewed outcomes for this ten-case sample, not an independently audited accuracy score. Quote verification and gap coverage percentages have **not** been calculated: the full set must be annotated item-by-item with the numerator and denominator defined in `docs/evaluation-set.md`. The T04 result is the successful retest; the earlier T04 output missed payment and delivery/pickup gaps and was treated as Partial, not counted as the final case result. T07 had a minor deliverable-description wording issue (“simple and premium design as clarified”) even though those terms remained Unclear; it was not treated as a failure because the brief did not convert them into confirmed specifications.
+These are manually reviewed outcomes for this ten-case sample, not an independently audited accuracy score. Quote verification and gap coverage percentages have **not** been calculated: the full set must be annotated item-by-item with the numerator and denominator defined in [evaluation-set.md](evaluation-set.md). The T04 result is the successful retest; the earlier T04 output missed payment and delivery/pickup gaps and was treated as Partial, not counted as the final case result.
