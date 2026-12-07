@@ -8,7 +8,7 @@ Run each input through the real application using the configured Gemini provider
 
 ## Run protocol
 
-A reproducible runner is available at [backend/scripts/run_evaluation.py](../backend/scripts/run_evaluation.py). From the `backend` directory, run `py scripts/run_evaluation.py` for all ten cases or `py scripts/run_evaluation.py --case T04` for one case. It sends real Gemini requests and may incur API usage charges. It writes raw outputs to `evaluation-results.json`; review them manually against this document. The runner does not claim that a case passed or calculate accuracy automatically.
+A reproducible runner is available at [backend/scripts/run_evaluation.py](../backend/scripts/run_evaluation.py). From the `backend` directory, run `py scripts/run_evaluation.py` for all ten cases or `py scripts/run_evaluation.py --case T04` for one case. It sends real Gemini requests and may incur API usage charges. It writes raw outputs to `evaluation-results.json` by default. If that path already exists, the runner preserves it and writes the new run to the next unused versioned filename (for example, `evaluation-results-2.json`). Review each run manually against this document. The runner does not claim that a case passed or calculate accuracy automatically.
 
 1. Record the date, branch/commit, deployed URL or local environment, browser, and configured model name (never record API keys).
 2. Start from a fresh analysis session for each case.
