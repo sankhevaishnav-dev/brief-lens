@@ -243,3 +243,16 @@ After the readiness-score implementation, the project developer reported the com
 A subsequent provider-outage handling improvement adds a distinct HTTP 503 response with a 30-second `Retry-After` header for retryable Gemini API errors. It keeps internal provider details out of the client response and tells users their request remains in the input box. The frontend now retains the last successful report if a later analysis attempt fails. The focused route-error regression tests and frontend lint/build must be run after pulling these changes; they are not yet verified.
 
 The configured fallback is a second Gemini model, not an independent AI provider. A Gemini-wide outage can therefore still prevent analysis. Independent providers remain a future improvement and must not be described as implemented.
+
+
+## Latest verification update — 7 December 2026 (API error handling)
+
+After pulling the API error-handling and report-preservation changes, the project developer reported:
+
+- `py -m pytest tests/test_brief_route_errors.py -v` — **7 passed, 1 warning**.
+- `npm.cmd run lint` — completed without errors.
+- `npm.cmd run build` — completed without errors.
+
+The backend result covers the six retryable upstream status cases (408, 429, 500, 502, 503 and 504) plus an unexpected exception case. The frontend result is a developer-reported local static check. The warning text, exact frontend output, run durations and environment versions were not supplied. These results supersede the earlier statement above that the route tests and latest frontend checks were still pending.
+
+The browser-level failure-state behaviour (showing a safe retry message and retaining the previous successful report after a subsequent failed analysis) has not yet been manually verified. The readiness-score display also still needs a successful browser analysis. No deployment was performed for these checks.
