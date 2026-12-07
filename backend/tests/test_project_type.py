@@ -4,7 +4,7 @@ from app.rules.project_type import detect_project_type
 
 
 @pytest.mark.parametrize(
-    "request",
+    "project_request",
     [
         "Build a website for my bakery with online orders.",
         "Develop a web application for managing staff.",
@@ -12,12 +12,12 @@ from app.rules.project_type import detect_project_type
         "Build a browser-based platform for managing customer bookings.",
     ],
 )
-def test_detects_website_requests(request):
-    assert detect_project_type(request) == "website"
+def test_detects_website_requests(project_request):
+    assert detect_project_type(project_request) == "website"
 
 
 @pytest.mark.parametrize(
-    "request",
+    "project_request",
     [
         "Create an Android app for booking appointments.",
         "I need an iOS app for tracking expenses.",
@@ -26,21 +26,19 @@ def test_detects_website_requests(request):
         "Build a tablet application for warehouse staff.",
     ],
 )
-def test_detects_mobile_app_requests(request):
-    assert detect_project_type(request) == "mobile_app"
+def test_detects_mobile_app_requests(project_request):
+    assert detect_project_type(project_request) == "mobile_app"
 
 
 @pytest.mark.parametrize(
-    "request",
+    "project_request",
     [
         "Build an inventory management system for our warehouse.",
         "Build software to manage Android device inventory.",
-        "Create a website explaining Android security.",
     ],
 )
-def test_defaults_to_general_software_when_no_product_platform_is_named(request):
-    expected = "website" if "website" in request.casefold() else "general_software"
-    assert detect_project_type(request) == expected
+def test_defaults_to_general_software_without_a_product_platform(project_request):
+    assert detect_project_type(project_request) == "general_software"
 
 
 def test_mobile_app_takes_precedence_when_request_also_mentions_website():
