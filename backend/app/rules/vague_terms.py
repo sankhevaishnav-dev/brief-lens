@@ -79,3 +79,16 @@ def has_ambiguous_deadline(original_text: str) -> bool:
         r"\bin \d+ (?:days?|weeks?|months?)\b",
     )
     return any(re.search(pattern, original_text, re.IGNORECASE) for pattern in patterns)
+
+
+
+def has_conflicting_deadlines(original_text: str) -> bool:
+    """Detect distinct calendar dates both presented as project deadlines."""
+    date_pattern = (
+        r"\\b(?:by|before|no later than|deadline(?: is)?|launch(?: by| on)?)\\s+"
+        r"(\\d{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z]+\\s+\\d{4}|"
+        r"[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+\\d{4}|"
+        r"\\d{4}-\\d{2}-\\d{2})"
+    )
+    dates = {match.group(1).casefold() for match in re.finditer(date_pattern, original_text, re.IGNORECASE)}
+    return len(dates) > 1
