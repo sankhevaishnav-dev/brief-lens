@@ -119,6 +119,44 @@ function App() {
     }
   }
 
+  const updateBriefField = (key, value) => {
+    setBrief(current => ({ ...current, [key]: value }))
+    if (!/^(project_overview|overview)$/i.test(key)) return
+
+    const updatedOverview = value.trim()
+    if (!updatedOverview) return
+
+    // Keep generated scope aligned with a user-edited project overview.
+    // The edited wording is not source-verified, so downgrade the replaced
+    // requirement instead of presenting it as confirmed evidence.
+    setResult(current => {
+      if (!current) return current
+      const oldWebsiteRequirement = (current.requirements || []).find(item =>
+        /\\b\\d+[- ]page\\s+business website\\b/i.test(item.text || '')
+      )
+      if (!oldWebsiteRequirement) return current
+      const pageMatch = updatedOverview.match(/\\b(\\d+)[- ]page\\b/i)
+      const pageCount = pageMatch?.[1]
+      const projectType = updatedOverview.match(/\\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\\b/i)?.[1]
+      if (!pageCount || !projectType) return current
+      const replacement = `${pageCount}-page ${projectType} website`
+      return {
+        ...current,
+        requirements: current.requirements.map(item => item === oldWebsiteRequirement
+          ? { ...item, text: replacement, status: 'Unclear', source_quote: '', verification_status: 'quote_not_found', reason: 'Updated in the editable brief; this change has not been verified against the original request.' }
+          : item),
+      }
+    })
+    setDeliverables(current => current.map(item => {
+      if (!/\\b\\d+[- ]page\\s+business website\\b/i.test(item.item || '')) return item
+      const pageMatch = updatedOverview.match(/\\b(\\d+)[- ]page\\b/i)
+      const projectType = updatedOverview.match(/\\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\\b/i)?.[1]
+      if (!pageMatch || !projectType) return item
+      const label = `${pageMatch[1]}-page ${projectType} website`
+      return { ...item, item: label, desc: `A ${label} as specified in the edited project overview.` }
+    }))
+  }
+
   const copyText = async (text, label) => {
     try {
       await navigator.clipboard.writeText(text)
@@ -222,7 +260,7 @@ function App() {
             {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
           </section>
           <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
-            <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => setBrief(current => ({ ...current, [key]: event.target.value }))} /></label>)}</div>
+            <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} /></label>)}</div>
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions}>Copy questions</button></div>
             <p className="review-note">Review all generated content with the client. AI analysis is a starting point, not an agreed project specification.</p>
           </section>
