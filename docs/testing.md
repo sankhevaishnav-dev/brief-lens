@@ -141,7 +141,7 @@ Literal quote matching validates exact phrase presence, not whether a requiremen
 
 On 7 December 2026, the project developer reported running `py -m pytest tests/test_evaluation_runner.py -v` from the backend directory after pulling the output-preservation change. Result: **2 passed, 1 warning in 0.78s**. This verifies the two new tests for retaining existing evaluation JSON files and selecting the next unused versioned output path. The warning text was not included in the report.
 
-A separate explicit Gemini timeout and its regression test have since been added. They have **not yet been run locally**. Run `py -m pytest tests/test_ai_service_retries.py -v`, then the full backend suite, and update this record with the exact output. The previously reported 79-pass full-suite result predates these latest changes.
+The explicit Gemini timeout regression suite was subsequently run locally after pulling the change. Result reported on 7 December 2026: **4 passed in 0.54s**. This covers retry behavior for transient 429/503 errors, no retry for a non-transient 400 error, and the explicit 45-second client timeout. The full backend suite still needs to be rerun because these tests and the evaluation-runner tests were added after the previously reported 79-pass result.
 
 ## Labelled evaluation results — 7 December 2026
 
