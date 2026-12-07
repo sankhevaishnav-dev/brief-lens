@@ -120,41 +120,73 @@ function App() {
   }
 
   const updateBriefField = (key, value) => {
-    setBrief(current => ({ ...current, [key]: value }))
-    if (!/^(project_overview|overview)$/i.test(key)) return
+    const isOverviewField = /overview/i.test(key)
+    const updatedOverview = String(value || '').trim()
 
-    const updatedOverview = value.trim()
-    if (!updatedOverview) return
+    setBrief(current => ({
+      ...current,
+      [key]: value,
+      ...(isOverviewField && updatedOverview ? { scope: updatedOverview } : {}),
+    }))
 
-    // Keep generated scope aligned with a user-edited project overview.
-    // The edited wording is not source-verified, so downgrade the replaced
-    // requirement instead of presenting it as confirmed evidence.
+    if (!isOverviewField || !updatedOverview) return
+
+    const pageMatch = updatedOverview.match(/\\b(\\d+)[- ]page\\b/i)
+    const projectType = updatedOverview.match(
+      /\\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\\b/i
+    )?.[1]
+
+    if (!pageMatch || !projectType) return
+
+    const replacementText = `${pageMatch[1]}-page ${projectType} website`
+    const editReason = 'Updated in the editable brief; this change has not been verified against the original request.'
+
     setResult(current => {
       if (!current) return current
-      const oldWebsiteRequirement = (current.requirements || []).find(item =>
-        /\b\d+[- ]page\s+business website\b/i.test(item.text || '')
+
+      const requirements = current.requirements || []
+      const oldRequirementIndex = requirements.findIndex(item =>
+        /\\b\\d+[- ]page\\s+business website\\b/i.test(item.text || '')
       )
-      if (!oldWebsiteRequirement) return current
-      const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
-      const pageCount = pageMatch?.[1]
-      const projectType = updatedOverview.match(/\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i)?.[1]
-      if (!pageCount || !projectType) return current
-      const replacement = `${pageCount}-page ${projectType} website`
-      return {
-        ...current,
-        requirements: current.requirements.map(item => item === oldWebsiteRequirement
-          ? { ...item, text: replacement, status: 'Unclear', source_quote: '', verification_status: 'quote_not_found', reason: 'Updated in the editable brief; this change has not been verified against the original request.' }
-          : item),
-      }
+      if (oldRequirementIndex < 0) return current
+
+      const updatedRequirements = requirements.map((item, index) =>
+        index === oldRequirementIndex
+          ? {
+              ...item,
+              text: replacementText,
+              status: 'Unclear',
+              source_quote: '',
+              verification_status: 'quote_not_found',
+              reason: editReason,
+            }
+          : item
+      )
+
+      // Avoid retaining a second copy of the same requirement after an edit.
+      const seen = new Set()
+      const deduplicatedRequirements = updatedRequirements.filter(item => {
+        const normalized = String(item.text || '').trim().toLowerCase()
+        if (normalized === replacementText.toLowerCase()) {
+          if (seen.has(normalized)) return false
+          seen.add(normalized)
+        }
+        return true
+      })
+
+      return { ...current, requirements: deduplicatedRequirements }
     })
-    setDeliverables(current => current.map(item => {
-      if (!/\b\d+[- ]page\s+business website\b/i.test(item.item || '')) return item
-      const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
-      const projectType = updatedOverview.match(/\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i)?.[1]
-      if (!pageMatch || !projectType) return item
-      const label = `${pageMatch[1]}-page ${projectType} website`
-      return { ...item, item: label, desc: `A ${label} as specified in the edited project overview.` }
-    }))
+
+    setDeliverables(current =>
+      current.map(item => {
+        if (!/\\b\\d+[- ]page\\s+business website\\b/i.test(item.item || '')) return item
+        return {
+          ...item,
+          item: replacementText,
+          desc: `A ${replacementText} as specified in the edited project overview.`,
+        }
+      })
+    )
   }
 
   const copyText = async (text, label) => {
