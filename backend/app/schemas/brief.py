@@ -57,6 +57,7 @@ class BriefAnalysisResponse(BaseModel):
     client_questions: list[ClientQuestion]
     project_details: dict[str, str]
     brief: dict[str, str]
+    readiness_score: dict
 
 GEMINI_RESPONSE_SCHEMA = {
     "type": "OBJECT",
