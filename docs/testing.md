@@ -2,20 +2,18 @@
 
 ## Automated backend tests
 
-**Reported date:** 7 December 2026  
-**Reported result:** 56 passed, 0 failed  
-**Commit:** `3302dda` on `fix/round2-evaluation-followups`  
-**Runtime:** 1.73 seconds; one third-party OpenTelemetry deprecation warning  
-**Environment:** Local Windows backend virtual environment, Python 3.12.10, pytest 9.2.0  
+The latest complete backend suite result recorded in this document is **84 passed, 1 warning in 0.88s**, reported by the project developer on 7 December 2026. Earlier 56-, 69-, 72- and 79-test counts are historical snapshots only; they are not the current result.
+
+**Environment:** Local Windows backend environment. The exact Python version and warning text for the 84-test run were not supplied.  
 **Command:**
 
 ```powershell
-.\venv\Scripts\python.exe -m pytest
+py -m pytest
 ```
 
-This result was reported by the project developer from the local terminal run. The latest captured output collected 69 tests and reported 69 passed, 0 failed. Do not interpret passing unit tests as proof of production reliability or model accuracy.
+This is a developer-reported local result, not independent CI or production verification. Passing unit tests do not prove production reliability or model accuracy.
 
-Coverage represented in the current backend suite includes:
+Coverage represented in the backend suite includes:
 - Website request classification.
 - Android app request classification.
 - iOS app request classification.
@@ -68,9 +66,9 @@ The Round 2 task plan calls for at least ten manually labelled requests. The fol
 
 | ID | Input scenario | Expected checks |
 |---|---|---|
-| T01 | 3-page portfolio website with contact form | Extract explicit page count and contact form with valid quotes |
+| T01 | 5-page portfolio website with gallery, contact form, launch date and client-provided content | Extract each explicit detail with valid source quotes; do not invent unspecified fields |
 | T02 | Modern website needed quickly | Flag vague wording; do not invent scope |
-| T03 | E-commerce website | Detect missing decisions using website checklist |
+| T03 | Small-business website request with no other detail | Keep scope unresolved; surface missing fields and questions without inventing details |
 | T04 | Bakery website, modern look, online orders, by next month | Preserve quoted facts; clarify style and relative date; identify relevant gaps |
 | T05 | Website with no online payment functionality | Preserve exclusion; do not ask for an unnecessary payment provider |
 | T06 | 5-page website, blog, contact form, by 15 December | Extract each explicit detail with exact quote |
@@ -120,12 +118,12 @@ Do not report targets as achieved results. For each manually labelled test, reco
 
 ## Production verification status
 
-The project team previously reported that the production frontend loaded and analysis completed. A fresh, unauthenticated browser test with captured request/response, editing, copy actions, CORS/console checks and screenshots has not been documented here.
+The developer-reported production checks below confirm homepage loading in Chrome Incognito and one successful portfolio analysis. Production edit/copy checks, captured request/response, CORS/network evidence, console output and screenshots remain undocumented.
 
 Vercel deployment inspection on 6 December 2026:
 - Existing production alias `brief-lens-nine.vercel.app` was associated with a READY production deployment.
 - New Git-connected preview deployments for the frontend redesign encountered `git_clone_failed` / "There was a permanent problem cloning the repo." This is a deployment-source/integration issue; it does not establish a frontend build failure.
-- Re-test deployment after the Git/Vercel connection issue is resolved or deploy using the team's verified CLI workflow.
+- The team preference is CLI-only deployment, and deployment should be attempted only when required. Revisit the Git/Vercel preview integration issue only if a new deployment is necessary.
 
 ## Test log template
 
