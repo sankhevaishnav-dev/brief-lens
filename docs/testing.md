@@ -2,7 +2,7 @@
 
 ## Automated backend tests
 
-The latest complete backend suite result recorded in this document is **84 passed, 1 warning in 0.88s**, reported by the project developer on 7 December 2026. Earlier 56-, 69-, 72- and 79-test counts are historical snapshots only; they are not the current result.
+The latest complete backend suite result recorded in this document is **87 passed, 1 warning**, reported by the project developer on 7 December 2026. The run duration, Python version and warning text were not supplied. Earlier 56-, 69-, 72-, 79- and 84-test counts are historical snapshots only; they are not the current result.
 
 **Environment:** Local Windows backend environment. The exact Python version and warning text for the 84-test run were not supplied.  
 **Command:**
@@ -33,7 +33,7 @@ Earlier local snapshots included 72 and 79 passing backend tests. These counts p
 
 ## Latest local verification (7 December 2026)
 
-The project developer subsequently reported the complete backend suite as **84 passed, 1 warning in 0.88s** on 7 December 2026, after pulling the evaluation-runner preservation and Gemini timeout changes. The exact warning text and Python version were not included. This is a developer-reported local Windows test run, not independent CI verification. Earlier 56-, 69-, 72- and 79-test results are historical snapshots and must not be presented as the latest result.
+The project developer subsequently reported the complete backend suite as **87 passed, 1 warning** on 7 December 2026, after pulling the latest T04 full-pipeline regression test. The run duration, warning text and Python version were not included. This is a developer-reported local Windows test run, not independent CI verification. Earlier 56-, 69-, 72-, 79- and 84-test results are historical snapshots and must not be presented as the latest result.
 
 The warning count is not a test failure. Passing unit tests do not replace live Gemini integration or production end-to-end verification.
 
@@ -229,3 +229,8 @@ A further set of raw single-case runner outputs was supplied for T02, T04, T07, 
 - **Editable output rate:** not calculated from these raw runner JSON objects; they do not establish successful field editing and copy actions for every run.
 
 This additional T04 output is **Partial**, despite the earlier T04 retest recorded above as Pass. The two records are separate executions; retain both rather than silently replacing one. The newly supplied T07 output is also Partial for the scope-carry-through issue described above. Re-test T04 and T07 after any relevant fix and preserve the raw outputs.
+
+
+## Latest complete backend suite — 7 December 2026
+
+After pulling the T04 integration regression test, the project developer ran the complete backend suite and reported **87 passed, 1 warning**. The warning text, elapsed time, Python version and exact command output were not supplied. This supersedes the earlier 84-test complete-suite result. No deployment was performed or required for this verification.
