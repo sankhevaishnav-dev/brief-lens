@@ -195,3 +195,15 @@ def generate_questions_for_blockers(
         )
     )
     return questions
+
+
+
+def sort_missing_fields_by_priority(missing_fields: list[dict]) -> list[dict]:
+    """Sort unresolved decisions high-to-low, preserving order within each tier."""
+    priority_order = {"high": 0, "medium": 1, "low": 2}
+    return sorted(
+        missing_fields or [],
+        key=lambda item: priority_order.get(
+            str(item.get("priority", "medium")).casefold(), 1
+        ),
+    )
