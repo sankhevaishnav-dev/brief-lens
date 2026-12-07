@@ -70,6 +70,7 @@ def has_ambiguous_deadline(original_text: str) -> bool:
     """Return True when the request uses relative rather than exact deadline wording."""
     patterns = (
         r"\bsoon\b",
+        r"\bquickly\b",
         r"\basap\b",
         r"\bas soon as possible\b",
         r"\bnext month\b",
