@@ -125,7 +125,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project developer most recently reported **79 passing backend tests and 1 warning** on 7 December 2026 after the Round 2 regression fixes. This result predates the newly added evaluation-runner output-preservation test, which still needs a local run. It is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The project developer most recently reported **84 passed, 1 warning in 0.88s** for the full backend suite on 7 December 2026, after the evaluation-runner preservation and Gemini timeout regression tests were added. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
 
 ## Environment variables
 
