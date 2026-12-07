@@ -47,7 +47,16 @@ Added automated tests for the Gemini retry policy:
 - HTTP 503 represented by the SDK's `ServerError` must retry.
 - Non-transient HTTP 400 must not retry.
 
-The tests are committed but still require a fresh local run before their results can be recorded as passing.
+These tests were run locally as part of the focused Gemini reliability suite; see the result below.
+
+## Frontend static verification (7 December 2026)
+
+The project developer reported that both frontend commands completed without errors after pulling the latest branch:
+
+- `npm.cmd run lint` — completed without errors.
+- `npm.cmd run build` — completed without errors.
+
+This is a developer-reported local result. Exact command output, build duration and generated bundle details were not supplied. It verifies lint/build only; it does not replace browser-based functional, accessibility or production smoke testing.
 
 ## Manual evaluation protocol
 
