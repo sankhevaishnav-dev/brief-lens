@@ -132,3 +132,47 @@ def test_online_orders_create_payment_and_delivery_gaps_in_full_analysis(monkeyp
 
     assert missing == {"Payment method", "Delivery or pickup options"}
     assert questions == {"Payment method", "Delivery or pickup options"}
+
+
+
+def test_expanded_brief_sections_default_to_tbc(monkeypatch):
+    client = FakeClient([SimpleNamespace(text=VALID_RESPONSE)])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    for field in ("exclusions", "assumptions", "dependencies", "risks", "acceptance_criteria"):
+        assert result["brief"][field] == "TBC"
+
+
+def test_unstated_acceptance_criteria_cannot_be_invented(monkeypatch):
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["brief"] = {"acceptance_criteria": "The website launches successfully."}
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["brief"]["acceptance_criteria"] == "TBC"
+
+
+def test_explicit_acceptance_criteria_are_preserved(monkeypatch):
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["brief"] = {"acceptance_criteria": "All five pages must pass client review."}
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai(
+        "Build a website for a bakery. Acceptance criteria: all five pages must pass client review."
+    )
+
+    assert result["brief"]["acceptance_criteria"] == "All five pages must pass client review."
