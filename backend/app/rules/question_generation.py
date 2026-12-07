@@ -186,4 +186,12 @@ def generate_questions_for_blockers(
             "priority": item.get("priority", "medium"),
             "linked_gap": field,
         })
+    # Keep critical decisions first while preserving the original order within
+    # each priority level for a predictable, readable client review.
+    priority_order = {"high": 0, "medium": 1, "low": 2}
+    questions.sort(
+        key=lambda item: priority_order.get(
+            str(item.get("priority", "medium")).casefold(), 1
+        )
+    )
     return questions
