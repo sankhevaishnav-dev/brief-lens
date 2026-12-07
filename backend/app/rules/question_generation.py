@@ -42,6 +42,31 @@ def canonical_gap(value: str) -> str:
     return label
 
 
+def _question_mentions_gap(question: str, gap: str) -> bool:
+    """Check whether question wording explicitly covers a gap category."""
+    text = _normalize(question)
+    markers = {
+        "deadline": ("deadline", "timeline", "launch date", "ready by", "what date", "when should", "when is"),
+        "pages": ("page", "pages", "site structure"),
+        "features": ("feature", "functionality", "capabilities", "should the website include"),
+        "budget": ("budget", "cost", "spend"),
+        "payment": ("payment", "checkout", "pay"),
+        "delivery": ("delivery", "pickup", "shipping"),
+        "content": ("content", "copy", "text", "who will provide"),
+        "acceptance": ("approve", "approval", "acceptance", "completion criteria"),
+        "booking_details": ("booking", "reservation", "party size", "time slot"),
+        "design_preferences": ("design", "visual style", "colours", "colors", "typography", "reference website"),
+        "target_audience": ("target audience", "intended audience", "who is the audience"),
+        "platform": ("platform", "ios", "android", "web, desktop"),
+        "user_roles": ("user role", "permissions", "types of users"),
+        "authentication": ("authentication", "sign in", "login"),
+        "integrations": ("integration", "external service", "external system"),
+        "data_requirements": ("data", "storage", "store", "process"),
+        "software_purpose": ("problem", "purpose", "solve"),
+    }
+    return any(marker in text for marker in markers.get(gap, (gap.replace("_", " "),)))
+
+
 def _build_question(gap: str, project_type: str = "website") -> str:
     label = canonical_gap(gap)
     common_templates = {
@@ -86,7 +111,7 @@ def generate_questions_for_blockers(
     existing_questions: list[dict],
     project_type: str = "website",
 ) -> list[dict]:
-    """Return one question per distinct unresolved field, preserving valid AI wording."""
+    """Return one focused question per distinct unresolved field."""
     del critical_blockers  # Priority is sourced from the final, authoritative missing-field list.
     missing_by_gap = {}
     for item in missing_fields or []:
@@ -95,18 +120,27 @@ def generate_questions_for_blockers(
         if field and gap and gap not in missing_by_gap:
             missing_by_gap[gap] = item
 
-    # Retain a useful AI question only when it links to a real unresolved field.
     questions_by_gap = {}
     for item in existing_questions or []:
         linked_gap = str(item.get("linked_gap", "")).strip()
         question_text = str(item.get("question", "")).strip()
         gap = canonical_gap(linked_gap)
-        if gap in missing_by_gap and question_text and gap not in questions_by_gap:
-            questions_by_gap[gap] = {
-                "question": question_text,
-                "priority": missing_by_gap[gap].get("priority", "medium"),
-                "linked_gap": missing_by_gap[gap].get("field", linked_gap),
-            }
+        if gap not in missing_by_gap or not question_text or gap in questions_by_gap:
+            continue
+
+        # Reject compound AI questions that ask about multiple unresolved topics.
+        mentioned_gaps = {
+            candidate for candidate in missing_by_gap
+            if _question_mentions_gap(question_text, candidate)
+        }
+        if mentioned_gaps - {gap}:
+            continue
+
+        questions_by_gap[gap] = {
+            "question": question_text,
+            "priority": missing_by_gap[gap].get("priority", "medium"),
+            "linked_gap": missing_by_gap[gap].get("field", linked_gap),
+        }
 
     questions = []
     for gap, item in missing_by_gap.items():
