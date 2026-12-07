@@ -134,7 +134,7 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "low_stock_thresholds": "Who sets low-stock or reorder thresholds, and should alerts be generated when stock reaches them?",
             "stock_adjustments": "Who can adjust stock counts, and how should damaged, lost or corrected stock be recorded?",
             "inventory_audit_history": "Should the system keep a history of every stock movement and identify who made each change?",
-            "inventory_reports": "Which inventory reports are required, and should they be viewable, downloadable or scheduled?",
+            "inventory_reports": "Which formats (PDF, CSV, Excel or dashboard) should low-stock reports use, how often should they be generated (daily, weekly, monthly or on demand), and should they be downloadable or scheduled?",
         },
     }
     templates = {**common_templates, **project_templates.get(project_type, {})}
