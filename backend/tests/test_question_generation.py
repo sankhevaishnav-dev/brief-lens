@@ -199,3 +199,17 @@ def test_does_not_retain_question_linked_to_wrong_topic():
         project_type="website",
     )
     assert result[0]["question"] == "How many pages should the website include?"
+
+
+def test_payment_conflict_question_resolves_launch_policy():
+    result = generate_questions_for_blockers(
+        [{"field": "Payment method", "value": "TBC", "priority": "high"}],
+        ["Conflicting online-payment instructions"],
+        [],
+        project_type="website",
+    )
+    assert result == [{
+        "question": "Should online payments be enabled at launch, or should customers place orders and pay on delivery? Please confirm the launch payment policy.",
+        "priority": "high",
+        "linked_gap": "Payment method",
+    }]
