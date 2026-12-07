@@ -8,6 +8,8 @@ def is_explicitly_excluded(field_name: str, original_text: str) -> bool:
         "payment": r"payments?|online payment|checkout",
         "ordering": r"online ordering|ordering",
         "delivery": r"delivery|pickup",
+        "booking": r"table booking|table reservation|restaurant reservation|book a table|reserve a table|booking system",
+        "reservation": r"table booking|table reservation|restaurant reservation|book a table|reserve a table|booking system",
     }
 
     terms = next(
