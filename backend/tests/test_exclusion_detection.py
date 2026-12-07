@@ -23,3 +23,14 @@ def test_detects_negation_after_feature():
 
 def test_unrelated_fields_are_not_marked_excluded():
     assert is_explicitly_excluded("Project deadline", "No delivery is needed.") is False
+
+
+def test_explicitly_excluded_table_booking_is_not_requested_again():
+    request = "Build a restaurant website, but no table booking is needed."
+    assert is_explicitly_excluded("Table booking details", request) is True
+
+
+def test_booking_exclusion_does_not_hide_online_ordering():
+    request = "No table booking, but online ordering is required."
+    assert is_explicitly_excluded("Table booking details", request) is True
+    assert is_explicitly_excluded("Online ordering", request) is False
