@@ -137,6 +137,12 @@ Vercel deployment inspection on 6 December 2026:
 Literal quote matching validates exact phrase presence, not whether a requirement is correctly inferred. Phrase-based classification and deterministic language rules can miss paraphrases, negation scope and context. Conflicts require human review. A passing unit-test suite does not replace the labelled evaluation set or live deployment verification.
 
 
+## Focused regression verification after documentation and reliability updates
+
+On 7 December 2026, the project developer reported running `py -m pytest tests/test_evaluation_runner.py -v` from the backend directory after pulling the output-preservation change. Result: **2 passed, 1 warning in 0.78s**. This verifies the two new tests for retaining existing evaluation JSON files and selecting the next unused versioned output path. The warning text was not included in the report.
+
+A separate explicit Gemini timeout and its regression test have since been added. They have **not yet been run locally**. Run `py -m pytest tests/test_ai_service_retries.py -v`, then the full backend suite, and update this record with the exact output. The previously reported 79-pass full-suite result predates these latest changes.
+
 ## Labelled evaluation results — 7 December 2026
 
 All ten required cases T01–T10 were run individually through the local evaluation runner against `gemini-3.5-flash-lite`. The raw JSON outputs were manually reviewed against [evaluation-set.md](evaluation-set.md). **All ten cases were judged Pass** against their expected observations. T10 was correctly rejected by the project-term validation before model analysis.
