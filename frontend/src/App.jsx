@@ -128,9 +128,9 @@ function App() {
     const updatedOverview = String(value || '').trim()
     if (!updatedOverview) return
 
-    const pageMatch = updatedOverview.match(/\\b(\\d+)[- ]page\\b/i)
+    const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
     const projectType = updatedOverview.match(
-      /\\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\\b/i
+      /\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i
     )?.[1]
 
     if (!pageMatch || !projectType) return
@@ -142,7 +142,7 @@ function App() {
       if (!current) return current
 
       const isOldBusinessWebsite = text =>
-        /\\b\\d+[- ]page\\s+business\\s+website\\b/i.test(String(text || ''))
+        /\b\d+[- ]page\s+business\s+website\b/i.test(String(text || ''))
 
       const updatedRequirements = (current.requirements || []).map(item =>
         isOldBusinessWebsite(item.text)
@@ -172,7 +172,7 @@ function App() {
 
     setDeliverables(current =>
       current.map(item => {
-        if (!/\\b\\d+[- ]page\\s+business\\s+website\\b/i.test(String(item.item || ''))) return item
+        if (!/\b\d+[- ]page\s+business\s+website\b/i.test(String(item.item || ''))) return item
         return {
           ...item,
           item: replacementText,
