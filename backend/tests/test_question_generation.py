@@ -279,3 +279,21 @@ def test_sorts_questions_by_priority_and_preserves_order_within_priority():
         "Required integrations",
         "Data and storage requirements",
     ]
+
+
+def test_sorts_open_decisions_by_priority_and_preserves_ties():
+    from app.rules.question_generation import sort_missing_fields_by_priority
+
+    fields = [
+        {"field": "Budget", "priority": "medium"},
+        {"field": "Platform", "priority": "high"},
+        {"field": "Integrations", "priority": "medium"},
+        {"field": "Completion criteria", "priority": "high"},
+        {"field": "Optional detail", "priority": "low"},
+    ]
+
+    result = sort_missing_fields_by_priority(fields)
+
+    assert [item["field"] for item in result] == [
+        "Platform", "Completion criteria", "Budget", "Integrations", "Optional detail"
+    ]
