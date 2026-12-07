@@ -213,3 +213,43 @@ def test_payment_conflict_question_resolves_launch_policy():
         "priority": "high",
         "linked_gap": "Payment method",
     }]
+
+
+def test_generates_fitness_class_domain_questions():
+    fields = [
+        "Fitness class capacity and booking limits",
+        "Booking and cancellation rules",
+        "Class schedule and time-zone details",
+        "Booking notification channels",
+    ]
+    result = generate_questions_for_blockers(
+        [{"field": field, "priority": "medium"} for field in fields],
+        [], [], project_type="mobile_app",
+    )
+    questions = [item["question"].casefold() for item in result]
+    assert len(questions) == 4
+    assert any("participants" in question and "waitlist" in question for question in questions)
+    assert any("cancellation" in question and "no-show" in question for question in questions)
+    assert any("time zone" in question and "schedules" in question for question in questions)
+    assert any("push notification" in question and "sms" in question for question in questions)
+
+
+def test_generates_warehouse_inventory_domain_questions():
+    fields = [
+        "Inventory units and item identifiers",
+        "Low-stock thresholds and alert rules",
+        "Stock adjustment and correction rules",
+        "Inventory movement and audit history",
+        "Inventory report formats and frequency",
+    ]
+    result = generate_questions_for_blockers(
+        [{"field": field, "priority": "medium"} for field in fields],
+        [], [], project_type="general_software",
+    )
+    questions = [item["question"].casefold() for item in result]
+    assert len(questions) == 5
+    assert any("sku" in question and "unit of measure" in question for question in questions)
+    assert any("reorder thresholds" in question and "alerts" in question for question in questions)
+    assert any("damaged" in question and "adjust stock" in question for question in questions)
+    assert any("stock movement" in question and "who made" in question for question in questions)
+    assert any("downloadable" in question and "scheduled" in question for question in questions)

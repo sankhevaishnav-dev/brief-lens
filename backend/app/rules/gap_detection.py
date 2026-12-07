@@ -8,6 +8,26 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
     field = str(field_name).casefold()
     text = str(original_text).casefold()
 
+    if field in {
+        "class_capacity", "booking_cancellation", "class_schedule_details",
+        "notification_channels",
+    }:
+        return bool(re.search(
+            r"\b(fitness class(?:es)?|class booking|book(?:ing)? (?:a )?class(?:es)?|"
+            r"reserve (?:a )?class(?:es)?)\b",
+            text,
+        ))
+
+    if field in {
+        "inventory_units", "low_stock_thresholds", "stock_adjustments",
+        "inventory_audit_history", "inventory_reports",
+    }:
+        return bool(re.search(
+            r"\b(inventory|warehouse|stock levels?|stock management|stock tracking|"
+            r"low[- ]stock|incoming and outgoing items)\b",
+            text,
+        ))
+
     if "booking" in field or "reservation" in field:
         return bool(re.search(r"\b(table booking|table reservation|restaurant reservation|book a table|reserve a table)\b", text))
 
