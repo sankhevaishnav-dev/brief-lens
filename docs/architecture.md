@@ -62,6 +62,23 @@ The backend uses the Google `google-genai` SDK and the configured `GEMINI_MODEL`
 
 The production frontend is configured through `VITE_API_URL`. The backend uses `FRONTEND_ORIGINS` to configure CORS. Keep Gemini credentials on the backend only.
 
+## Data handling, privacy and security
+
+The Round 1 plan calls for data minimisation, disclosure when an external AI service processes request text, server-side API keys, validated inputs/outputs, a defined retention/deletion approach and human control over what is shared. The current implementation and evidence support the following status:
+
+| Area | Current implementation / evidence | Limitation or user guidance |
+|---|---|---|
+| Primary data source | The user's pasted project request is the source text for extraction. Project-type checklists and question templates are local repository files; the core flow does not require an external project dataset or model training. | Do not add unnecessary personal or confidential details to a request. |
+| External AI processing | The backend sends request text to Google Gemini through the `google-genai` SDK. The frontend displays a notice that Gemini processes the text. | The application does not establish or guarantee Google's provider-side retention, review or training policy. Consult the applicable Google service terms and settings; do not make a zero-retention claim. |
+| API credentials | `GEMINI_API_KEY` is read by the backend; the frontend uses only the public API base URL. | Keep the key in the backend hosting environment and out of source control, browser code and screenshots. |
+| Input/output validation | The API enforces request-length validation; the response is parsed and validated against the Pydantic response model before downstream verification/rules. | Validation improves structure and bounds but does not guarantee correct interpretation. Human review remains required. |
+| Browser workspace storage | The current draft, analysis, edited brief, deliverable state and saved projects are stored in the current browser profile's `localStorage`. | There is no server-side project database or cross-device sync. Shared browser profiles may expose stored content to other users of that profile. The application does not document an automatic expiry/retention period. Clear the browser site's local storage to remove locally retained workspace data. |
+| Server-side retention | The inspected application flow has no project retrieval/update/export database endpoints; the optional persistence endpoints in the Round 1 plan are not part of this implementation. | Do not imply that a server-side retention/deletion workflow exists. Provider-side handling is separate and governed by provider terms. |
+| Transport and access | Production frontend/backend are hosted on Vercel and Render, and the user-reported production site is reached over HTTPS. CORS origins are configured through the backend's `FRONTEND_ORIGINS` environment variable. | Production CORS/network configuration has not been independently captured in the current test evidence. CORS is not authentication or authorization; the API does not provide per-user access control for saved briefs because briefs are not stored server-side. |
+| Human oversight | Generated output remains reviewable and the brief can be edited before copying or sharing. | An edit is not new source evidence or a client agreement. Review all extracted requirements, quotes, gaps and blockers. |
+
+This table distinguishes implemented controls from planned controls and evidence gaps. It is not a security certification or legal privacy notice.
+
 ## Human review
 
 The generated report is a decision-support draft, not a contract or a guaranteed interpretation. Review every requirement and source quote, resolve TBC fields, inspect blockers and edit the brief before sharing it. Pasted text is sent to Gemini for analysis and the frontend also retains workspace data in browser `localStorage`; users should avoid unnecessary sensitive or confidential content, especially on shared devices.
