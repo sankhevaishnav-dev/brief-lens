@@ -4,7 +4,6 @@ from fastapi import APIRouter, HTTPException
 
 from app.schemas.brief import BriefRequest, BriefAnalysisResponse
 from app.services.ai_service import analyze_with_ai
-from app.validator.quote_verifier import verify_requirement_quotes
 
 router = APIRouter(
     prefix="/api/briefs",
@@ -34,10 +33,6 @@ def analyze_brief(request: BriefRequest):
 
     try:
         result = analyze_with_ai(original_text)
-        result["requirements"] = verify_requirement_quotes(
-            original_text,
-            result.get("requirements", [])
-        )
         result["original_request"] = original_text
         return result
 
