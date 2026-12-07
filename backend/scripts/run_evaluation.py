@@ -23,6 +23,19 @@ from app.services.ai_service import analyze_with_ai  # noqa: E402
 from app.routes.briefs import PROJECT_TERMS  # noqa: E402
 
 
+def non_overwriting_output_path(path: Path) -> Path:
+    """Return an unused path so a new run never destroys earlier evidence."""
+    if not path.exists():
+        return path
+
+    version = 2
+    while True:
+        candidate = path.with_name(f"{path.stem}-{version}{path.suffix}")
+        if not candidate.exists():
+            return candidate
+        version += 1
+
+
 CASES = [
     ("T01", "Build a 5-page portfolio website with a gallery and contact form. Launch by 20 December 2026. The client will provide all text and images."),
     ("T02", "Build a modern website quickly."),
@@ -94,7 +107,10 @@ def main():
         "results": results,
         "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred.",
     }
-    output_path = Path(args.output)
+    requested_output_path = Path(args.output)
+    output_path = non_overwriting_output_path(requested_output_path)
+    if output_path != requested_output_path:
+        print(f"Output already exists; preserving it and writing this run to: {output_path}")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nSaved raw evaluation results to: {output_path.resolve()}")
