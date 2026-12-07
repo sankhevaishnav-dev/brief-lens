@@ -202,3 +202,29 @@ def test_inventory_fields_only_apply_to_inventory_software():
         "inventory_units", "low_stock_thresholds", "stock_adjustments",
         "inventory_audit_history", "inventory_reports"
     }
+
+
+
+def test_explicit_inventory_management_purpose_is_not_reported_missing():
+    checklist = {"fields": [
+        {"field": "software_purpose", "label": "Purpose of the software", "critical": True},
+        {"field": "platform", "label": "Target platform or environment", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {"software_purpose": ""},
+        checklist,
+        "Build an inventory management system for a small warehouse.",
+    )
+    assert [item["field"] for item in result] == ["platform"]
+
+
+def test_software_purpose_remains_missing_when_request_is_generic():
+    checklist = {"fields": [
+        {"field": "software_purpose", "label": "Purpose of the software", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {"software_purpose": ""},
+        checklist,
+        "Build a software system.",
+    )
+    assert [item["field"] for item in result] == ["software_purpose"]
