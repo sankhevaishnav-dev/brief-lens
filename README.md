@@ -125,7 +125,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project team reported **69 passing backend tests** on 7 December 2026 after the Round 2 regression fixes (`6715848`; one third-party OpenTelemetry deprecation warning). This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The project team reported **69 passing backend tests** on 7 December 2026 after the Round 2 regression fixes (`6715848`; one third-party OpenTelemetry deprecation warning). This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
 
 ## Environment variables
 
