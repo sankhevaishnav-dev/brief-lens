@@ -228,3 +228,27 @@ def test_software_purpose_remains_missing_when_request_is_generic():
         "Build a software system.",
     )
     assert [item["field"] for item in result] == ["software_purpose"]
+
+
+def test_inventory_reports_remain_missing_without_format_and_frequency():
+    checklist = {"fields": [
+        {"field": "inventory_reports", "label": "Inventory report formats and frequency"},
+    ]}
+    result = detect_missing_fields(
+        {"inventory_reports": "Generate low-stock reports"},
+        checklist,
+        "Build an inventory system that generates low-stock reports.",
+    )
+    assert [item["field"] for item in result] == ["inventory_reports"]
+
+
+def test_inventory_reports_are_resolved_when_format_and_frequency_are_explicit():
+    checklist = {"fields": [
+        {"field": "inventory_reports", "label": "Inventory report formats and frequency"},
+    ]}
+    result = detect_missing_fields(
+        {"inventory_reports": "Daily PDF reports"},
+        checklist,
+        "Generate daily PDF low-stock reports.",
+    )
+    assert result == []
