@@ -108,12 +108,12 @@ def detect_missing_fields(
             # A generic request to generate reports does not specify how
             # reports should be formatted or how often they should run.
             report_format_defined = bool(re.search(
-                r"\b(pdf|csv|excel|spreadsheet|dashboard|json)\\b",
+                r"\b(pdf|csv|excel|spreadsheet|dashboard|json)\b",
                 str(original_text).casefold(),
             ))
             report_frequency_defined = bool(re.search(
                 r"\b(daily|weekly|monthly|quarterly|annually|real[- ]time|"
-                r"every day|every week|every month|scheduled)\\b",
+                r"every day|every week|every month|scheduled)\b",
                 str(original_text).casefold(),
             ))
             if not (report_format_defined and report_frequency_defined):
