@@ -22,7 +22,8 @@ def is_explicitly_excluded(field_name: str, original_text: str) -> bool:
 
     negative = (
         r"no|without|exclude|excluding|not required|not needed|"
-        r"do not need|don't need|does not need|doesn't need"
+        r"do not need|don't need|does not need|doesn't need|"
+        r"do not include|don't include|does not include|doesn't include|not include"
     )
 
     # Evaluate contrastive clauses independently so one feature's negation
