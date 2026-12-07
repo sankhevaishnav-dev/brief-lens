@@ -29,7 +29,7 @@ The deployed frontend and backend must be tested together before relying on the 
 - Frontend hosting: Vercel
 - Backend hosting: Render (configured separately)
 
-The current implementation uses Gemini. Earlier planning documents mentioned other providers; the implementation and disclosures should reflect the provider actually configured.
+The current implementation uses Gemini as primary, a second Gemini model as a same-provider fallback, and optional Groq as an independent fallback. The Groq fallback has been exercised successfully through the local BriefLens workflow when both Gemini models were unavailable; production Render configuration and deployment of the latest branch still need separate verification.
 
 ## Repository structure
 
