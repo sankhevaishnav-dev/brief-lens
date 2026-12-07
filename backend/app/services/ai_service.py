@@ -11,7 +11,10 @@ from google.genai import types, errors
 from app.schemas.brief import BriefAnalysisResponse
 from app.validator.quote_verifier import verify_requirement_quotes
 from app.rules.gap_detection import detect_missing_fields, is_field_applicable
-from app.rules.vague_terms import (\n    detect_vague_terms,\n    apply_vague_terms_to_requirements,\n)
+from app.rules.vague_terms import (
+    detect_vague_terms,
+    apply_vague_terms_to_requirements,
+)
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers, canonical_gap
 from app.rules.exclusion_detection import is_explicitly_excluded
