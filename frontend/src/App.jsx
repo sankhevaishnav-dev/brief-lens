@@ -144,14 +144,11 @@ function App() {
     setResult(current => {
       if (!current) return current
 
-      const requirements = current.requirements || []
-      const oldRequirementIndex = requirements.findIndex(item =>
-        /\b\d+[- ]page\s+business website\b/i.test(item.text || '')
-      )
-      if (oldRequirementIndex < 0) return current
+      const isOldBusinessWebsite = text =>
+        /\b\d+[- ]page\s+business\s+website\b/i.test(String(text || ''))
 
-      const updatedRequirements = requirements.map((item, index) =>
-        index === oldRequirementIndex
+      const updatedRequirements = (current.requirements || []).map(item =>
+        isOldBusinessWebsite(item.text)
           ? {
               ...item,
               text: replacementText,
@@ -178,7 +175,7 @@ function App() {
 
     setDeliverables(current =>
       current.map(item => {
-        if (!/\b\d+[- ]page\s+business website\b/i.test(item.item || '')) return item
+        if (!/\b\d+[- ]page\s+business\s+website\b/i.test(String(item.item || ''))) return item
         return {
           ...item,
           item: replacementText,
