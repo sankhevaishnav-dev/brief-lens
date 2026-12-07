@@ -287,4 +287,19 @@ Two mocked regression tests were added:
 - Both Gemini models fail and configured Groq fallback returns a valid analysis.
 - Groq is not attempted when no Groq key is configured.
 
-**Verification status:** implementation and mocked tests are committed, but local test execution and a live Groq-provider smoke test are pending. Do not report independent-provider failover as live-verified until a real Groq key has been configured and the fallback path exercised. Free-tier access and limits are controlled by Groq and may change.
+**Verification status:** implementation and mocked regression tests are committed. The project developer reported the focused `tests/test_ai_service_retries.py -v` run as **12 passed**. A direct live Groq API smoke test using the configured account/key returned a successful response. The developer then restarted the backend and exercised the actual BriefLens analysis flow while both Gemini models were unavailable: the terminal showed primary Gemini retries, secondary Gemini failure, `Trying independent Groq provider`, and `POST /api/briefs/analyze ... 200 OK`. The developer also confirmed that the frontend displayed the complete analysis report. **Result: live end-to-end Groq fallback PASS**, developer-reported local verification on 7 December 2026. The request text was successfully processed through the fallback chain. This does not establish production/Render configuration or uptime. Free-tier access and limits are controlled by Groq and may change.
+
+
+## Live independent-provider fallback verification (7 December 2026)
+
+The project developer configured `GROQ_API_KEY` and `GROQ_MODEL=openai/gpt-oss-20b` in the local backend environment (the secret value was not shared or committed). A direct helper smoke test returned a successful Groq response.
+
+The developer then restarted the local backend and submitted a real analysis through the local frontend while both Gemini models were unavailable. The backend log showed:
+- Primary `gemini-3.5-flash-lite` unavailable after retries (2-second and 4-second retry delays).
+- Secondary `gemini-3.8-flash` attempted and failed.
+- `Trying independent Groq provider.`
+- `POST /api/briefs/analyze HTTP/1.1` returned `200 OK`.
+
+The developer confirmed that the frontend displayed the complete analysis report.
+
+**Result: PASS — live local end-to-end failover from Gemini to Groq.** This is stronger evidence than the mocked fallback tests because the real configured Groq provider was reached through the BriefLens analysis endpoint. It is a developer-reported local test; it does not verify that the production Render environment has the Groq variables configured or that the production deployment contains this branch's code. No API key or secret value is recorded here.
