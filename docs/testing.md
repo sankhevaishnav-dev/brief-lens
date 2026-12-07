@@ -256,3 +256,24 @@ After pulling the API error-handling and report-preservation changes, the projec
 The backend result covers the six retryable upstream status cases (408, 429, 500, 502, 503 and 504) plus an unexpected exception case. The frontend result is a developer-reported local static check. The warning text, exact frontend output, run durations and environment versions were not supplied. These results supersede the earlier statement above that the route tests and latest frontend checks were still pending.
 
 The browser-level failure-state behaviour (showing a safe retry message and retaining the previous successful report after a subsequent failed analysis) has not yet been manually verified. The readiness-score display also still needs a successful browser analysis. No deployment was performed for these checks.
+
+
+## Browser verification — readiness score and edited-brief provenance (7 December 2026)
+
+The project developer manually tested the local browser application with the request:
+
+> Build a 4-page portfolio website with a gallery and contact form. Launch by 20 December 2026.
+
+**Readiness-score display — PASS**
+- Readiness score displayed: **50%**.
+- Resolved applicable required fields: **3 of 6**.
+- Critical unresolved blocker displayed separately: **Definition of project completion**.
+- Other open decisions shown: project budget and website content ownership.
+- The interface displayed the disclaimer that the score measures checklist information completeness, not project success or interpretation correctness.
+
+**Edited-brief provenance — PASS**
+- Editing Project Overview displayed the label `User-edited · not source-verified`.
+- The label remained after refreshing the page.
+- Copy edited brief included the user-edit warning.
+
+These are developer-reported manual local-browser checks. Browser version, screenshots and automated browser-test output were not supplied. They verify the reported UI behaviour but do not establish production behaviour or semantic correctness of the generated analysis.
