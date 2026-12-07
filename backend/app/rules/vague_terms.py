@@ -3,6 +3,7 @@ import re
 VAGUE_TERMS = {
     "modern": "The design style is not clearly defined.",
     "simple": "The expected level of simplicity is unclear.",
+    "premium": "The intended premium design direction is subjective and needs concrete examples or criteria.",
     "asap": "No exact deadline has been provided.",
     "quickly": "The required completion date is unclear.",
     "soon": "No exact deadline has been provided.",
