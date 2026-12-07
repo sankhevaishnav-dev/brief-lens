@@ -108,3 +108,27 @@ def test_configures_explicit_gemini_request_timeout(monkeypatch):
     ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert client_kwargs["http_options"].timeout == 45000
+
+
+def test_online_orders_create_payment_and_delivery_gaps_in_full_analysis(monkeypatch):
+    client = FakeClient([SimpleNamespace(text=VALID_RESPONSE)])
+    checklist = {
+        "fields": [
+            {"field": "payment_method", "label": "Payment method", "critical": True},
+            {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+        ]
+    }
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: checklist)
+
+    result = ai_service.analyze_with_ai(
+        "Need a website for my bakery, modern look, online orders, by next month."
+    )
+
+    missing = {item["field"] for item in result["missing_fields"]}
+    questions = {item["linked_gap"] for item in result["client_questions"]}
+
+    assert missing == {"Payment method", "Delivery or pickup options"}
+    assert questions == {"Payment method", "Delivery or pickup options"}
