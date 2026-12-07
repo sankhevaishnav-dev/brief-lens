@@ -5,6 +5,13 @@ VAGUE_TERMS = {
     "simple": "The expected level of simplicity is unclear.",
     "asap": "No exact deadline has been provided.",
     "quickly": "The required completion date is unclear.",
+    "soon": "No exact deadline has been provided.",
+    "next month": "This is a relative deadline; an exact calendar date is required.",
+    "next week": "This is a relative deadline; an exact calendar date is required.",
+    "this month": "This is a relative deadline; an exact calendar date is required.",
+    "end of the month": "This is a relative deadline; an exact calendar date is required.",
+    "end of month": "This is a relative deadline; an exact calendar date is required.",
+    "as soon as possible": "No exact deadline has been provided.",
     "user-friendly": "The expected usability requirements are unclear.",
     "attractive": "The visual preferences are not specified.",
     "professional": "The expected professional style is not defined."
@@ -16,7 +23,7 @@ def detect_vague_terms(original_text: str) -> list:
     detected_terms = []
 
     for term, reason in VAGUE_TERMS.items():
-        pattern = re.compile(rf"\b{re.escape(term)}\b", re.IGNORECASE)
+        pattern = re.compile(rf"\\b{re.escape(term)}\\b", re.IGNORECASE)
 
         for match in pattern.finditer(original_text):
             detected_terms.append({
@@ -33,7 +40,7 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
     """Update an existing requirement when its source quote contains a vague term."""
     for vague_item in vague_results:
         quote = vague_item["source_quote"]
-        pattern = re.compile(rf"\b{re.escape(quote)}\b", re.IGNORECASE)
+        pattern = re.compile(rf"\\b{re.escape(quote)}\\b", re.IGNORECASE)
 
         matching_requirement = next(
             (
@@ -57,3 +64,18 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
             })
 
     return requirements
+
+
+def has_ambiguous_deadline(original_text: str) -> bool:
+    """Return True when the request uses relative rather than exact deadline wording."""
+    patterns = (
+        r"\\bsoon\\b",
+        r"\\basap\\b",
+        r"\\bas soon as possible\\b",
+        r"\\bnext month\\b",
+        r"\\bnext week\\b",
+        r"\\bthis month\\b",
+        r"\\b(?:by )?the end of (?:the )?month\\b",
+        r"\\bin \\d+ (?:days?|weeks?|months?)\\b",
+    )
+    return any(re.search(pattern, original_text, re.IGNORECASE) for pattern in patterns)
