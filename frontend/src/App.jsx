@@ -71,7 +71,7 @@ function App() {
       deliverables,
       activeProjectId,
     }))
-  }, [request, result, brief, deliverables, activeProjectId])
+  }, [request, result, brief, briefEdits, deliverables, activeProjectId])
   const saveProject = () => {
     if (!result) return
     const id = activeProjectId || crypto.randomUUID()
