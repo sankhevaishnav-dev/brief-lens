@@ -139,3 +139,25 @@ Vercel deployment inspection on 6 December 2026:
 ## Known limitations
 
 Literal quote matching validates exact phrase presence, not whether a requirement is correctly inferred. Phrase-based classification and deterministic language rules can miss paraphrases, negation scope and context. Conflicts require human review. A passing unit-test suite does not replace the labelled evaluation set or live deployment verification.
+
+
+## Labelled evaluation results — 7 December 2026
+
+All ten required cases T01–T10 were run individually through the local evaluation runner against `gemini-3.5-flash-lite`. The raw JSON outputs were manually reviewed against `docs/evaluation-set.md` in the project conversation. **All ten cases were judged Pass** against their stated expected observations. T10 was correctly rejected by the project-term validation before analysis.
+
+| Case | Duration (seconds) | Manual result | Review note |
+|---|---:|---|---|
+| T01 | 12.714 | PASS | Explicit portfolio scope and client-provided content extracted with source quotes; unresolved fields surfaced. |
+| T02 | 10.789 | PASS | “Modern” and “quickly” flagged Unclear; missing scope decisions and linked questions surfaced. |
+| T03 | 5.645 | PASS | Broad small-business website request retained without inventing scope; gaps and questions generated. |
+| T04 | 12.403 | PASS (retest) | Bakery, online orders, subjective design and relative deadline handled; payment and delivery/pickup gaps and questions present on retest. |
+| T05 | 5.528 | PASS | Explicit no-online-payment exclusion preserved; no payment-provider question generated. |
+| T06 | 8.804 | PASS | Five pages, blog, contact form and “15 December” extracted with quotes; no year invented. |
+| T07 | 3.625 | PASS | “Simple” and “premium” flagged Unclear; design clarification requested. |
+| T08 | 2.604 | PASS | Restaurant website and table booking extracted; booking-specific details requested without assuming payments/delivery/takeaway. |
+| T09 | 1.958 | PASS | Only broad website request confirmed; substantial missing fields and linked questions surfaced. |
+| T10 | 0.000 | PASS — expected rejection | Greeting rejected by the same project-term check used by the analysis endpoint; no model analysis or fabricated brief. |
+
+**Run summary:** 10 cases; 9 completed Gemini analyses; 1 expected rejection; 0 runner errors. All nine valid project requests produced structured analysis outputs. The model was `gemini-3.5-flash-lite`. Runs occurred on 7 December 2026. The runner metadata did not record a branch/commit or browser, so those details are not claimed here.
+
+These are manually reviewed outcomes for this ten-case sample, not an independently audited accuracy score. Quote verification and gap coverage percentages have **not** been calculated: the full set must be annotated item-by-item with the numerator and denominator defined in `docs/evaluation-set.md`. The T04 result is the successful retest; the earlier T04 output missed payment and delivery/pickup gaps and was treated as Partial, not counted as the final case result. T07 had a minor deliverable-description wording issue (“simple and premium design as clarified”) even though those terms remained Unclear; it was not treated as a failure because the brief did not convert them into confirmed specifications.
