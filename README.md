@@ -125,7 +125,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project team reported **69 passing backend tests** on 7 December 2026 after the Round 2 regression fixes (`6715848`; one third-party OpenTelemetry deprecation warning). This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The project developer most recently reported **79 passing backend tests and 1 warning** on 7 December 2026 after the Round 2 regression fixes. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
 
 ## Environment variables
 
@@ -140,7 +140,7 @@ Never commit actual API keys or environment files. Variables prefixed with `VITE
 
 ## Privacy and responsible use
 
-Pasted request text is sent to the configured external AI provider (Gemini) for analysis. Do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review the generated output with the client before sharing or treating it as an agreed specification.
+Pasted request text is sent to the configured external AI provider (Gemini) for analysis. The frontend also saves the current draft, generated result, edited brief, deliverable checkboxes, theme and saved projects in this browser's `localStorage`; this is browser-local persistence, not a server-side account or cloud-sync feature. Anyone with access to the same browser profile may be able to view that stored workspace. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review the generated output with the client before sharing or treating it as an agreed specification.
 
 ## Known limitations
 
