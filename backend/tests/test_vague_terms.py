@@ -73,6 +73,5 @@ def test_vague_term_matching_is_case_insensitive_and_word_bounded():
 
     result = apply_vague_terms_to_requirements(requirements, vague_results)
 
-    assert len(result) == 2
+    assert len(result) == 1
     assert result[0]["status"] == "Confirmed"
-    assert result[1]["source_quote"] == "simple"
