@@ -154,3 +154,48 @@ def test_generates_general_software_data_question():
     )
     assert len(result) == 1
     assert "store, process, or manage" in result[0]["question"]
+
+
+def test_replaces_compound_ai_question_with_one_question_per_gap():
+    result = generate_questions_for_blockers(
+        [
+            {"field": "Number of pages", "priority": "high"},
+            {"field": "Required website features", "priority": "high"},
+        ],
+        [],
+        [{
+            "question": "How many pages and what features should the website include?",
+            "priority": "high",
+            "linked_gap": "Number of pages",
+        }],
+        project_type="website",
+    )
+    assert result == [
+        {
+            "question": "How many pages should the website include?",
+            "priority": "high",
+            "linked_gap": "Number of pages",
+        },
+        {
+            "question": "Which features should the website include?",
+            "priority": "high",
+            "linked_gap": "Required website features",
+        },
+    ]
+
+
+def test_does_not_retain_question_linked_to_wrong_topic():
+    result = generate_questions_for_blockers(
+        [
+            {"field": "Number of pages", "priority": "high"},
+            {"field": "Required website features", "priority": "high"},
+        ],
+        [],
+        [{
+            "question": "Which features should the website include?",
+            "priority": "high",
+            "linked_gap": "Number of pages",
+        }],
+        project_type="website",
+    )
+    assert result[0]["question"] == "How many pages should the website include?"
