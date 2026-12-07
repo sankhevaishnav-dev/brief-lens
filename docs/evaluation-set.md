@@ -185,3 +185,20 @@ These are supplementary checks and must be recorded separately from T01–T10:
 ## Integrity note
 
 This document defines expected behaviour only. No accuracy, coverage, usability, or user-satisfaction score is claimed until the cases have actually been executed and their outputs reviewed. Quote presence confirms that a phrase occurs in the source; it does not by itself prove that the model understood the phrase correctly. Human review remains necessary.
+
+
+## Additional reviewed run subset — 7 December 2026
+
+A later raw-output subset was reviewed for T02, T04, T07, T08 and T10. It is separate from the earlier T01–T10 evaluation record.
+
+| Case | Duration (seconds) | Result | Notes |
+|---|---:|---|---|
+| T02 | 2.828 | PASS | Both vague terms were marked Unclear with source quotes; seven missing fields and linked questions were returned. |
+| T04 | 3.773 | PARTIAL | Bakery and online orders were confirmed; design and relative deadline were unclear. Payment method and delivery/pickup were absent from the missing-field list despite being expected unresolved decisions where applicable. |
+| T07 | 2.816 | PARTIAL | Subjective terms were marked Unclear, but the unresolved terms remained in `project_details.design_preferences` and in the deliverable wording. |
+| T08 | 3.472 | PASS | Restaurant and table booking were confirmed; booking details were left unresolved and queried. |
+| T10 | 0.000 | PASS — expected rejection | Unrelated greeting rejected before model analysis. |
+
+For this subset only, all five Confirmed items across the four model-analysis outputs had source quotes marked `quote_found` (5/5, 100%). The four model-analysis durations had a median of 3.150 seconds; T10 is excluded because it did not invoke the model. These figures must not be represented as the full ten-case metrics. Gap coverage and editable-output rate remain unmeasured.
+
+The T04 and T07 outcomes are Partial in this additional run. They do not overwrite earlier executions recorded elsewhere in the testing log. Preserve the separate run results and retest after fixes.
