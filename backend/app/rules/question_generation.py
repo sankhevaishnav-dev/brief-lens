@@ -3,7 +3,7 @@ def _normalize(value: str) -> str:
 
 
 def canonical_gap(value: str) -> str:
-    """Map alternate AI labels to one stable requirement key."""
+    """Map alternate AI/checklist labels to one stable requirement key."""
     label = _normalize(value).replace("_", " ")
     if any(word in label for word in ("deadline", "timeline", "launch date")):
         return "deadline"
@@ -86,19 +86,34 @@ def generate_questions_for_blockers(
     existing_questions: list[dict],
     project_type: str = "website",
 ) -> list[dict]:
-    """Generate exactly one correctly linked question for each distinct missing field."""
-    del existing_questions  # Deterministic questions prevent mismatched AI gap labels.
-    questions = []
-    seen_gaps = set()
+    """Return one question per distinct unresolved field, preserving valid AI wording."""
+    del critical_blockers  # Priority is sourced from the final, authoritative missing-field list.
+    missing_by_gap = {}
     for item in missing_fields or []:
         field = str(item.get("field", "")).strip()
         gap = canonical_gap(field)
-        if not field or not gap or gap in seen_gaps:
-            continue
-        questions.append({
+        if field and gap and gap not in missing_by_gap:
+            missing_by_gap[gap] = item
+
+    # Retain a useful AI question only when it links to a real unresolved field.
+    questions_by_gap = {}
+    for item in existing_questions or []:
+        linked_gap = str(item.get("linked_gap", "")).strip()
+        question_text = str(item.get("question", "")).strip()
+        gap = canonical_gap(linked_gap)
+        if gap in missing_by_gap and question_text and gap not in questions_by_gap:
+            questions_by_gap[gap] = {
+                "question": question_text,
+                "priority": missing_by_gap[gap].get("priority", "medium"),
+                "linked_gap": missing_by_gap[gap].get("field", linked_gap),
+            }
+
+    questions = []
+    for gap, item in missing_by_gap.items():
+        field = str(item.get("field", "")).strip()
+        questions.append(questions_by_gap.get(gap) or {
             "question": _build_question(field, project_type),
             "priority": item.get("priority", "medium"),
             "linked_gap": field,
         })
-        seen_gaps.add(gap)
     return questions
