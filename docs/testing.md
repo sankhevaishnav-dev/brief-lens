@@ -51,6 +51,16 @@ The developer reported the following results from the local Windows PowerShell e
 
 These results are developer-reported. The backend warning should be reviewed from the full pytest output. A successful frontend build and passing backend unit tests do not replace live end-to-end verification of Gemini structured output and the deployed workflow.
 
+### Gemini transient-error retry regression tests
+
+Added automated tests for the Gemini retry policy:
+
+- HTTP 429 represented by the SDK's `ClientError` must retry.
+- HTTP 503 represented by the SDK's `ServerError` must retry.
+- Non-transient HTTP 400 must not retry.
+
+The tests are committed but still require a fresh local run before their results can be recorded as passing.
+
 ## Required labelled evaluation set
 
 The Round 2 task plan calls for at least ten manually labelled requests. The following are test scenarios, not measured results. Record actual outputs before marking any case as passed.
