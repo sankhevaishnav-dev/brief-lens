@@ -2,7 +2,7 @@
 
 ## Automated backend tests
 
-The latest complete backend suite result recorded in this document is **104 passed, 1 warning in 0.75s**, reported by the project developer on 7 December 2026 using Python 3.14.8 and pytest 9.2.0. The warning is a FastAPI telemetry dependency deprecation warning for `opentelemetry._logs`. Earlier 56-, 69-, 72-, 79- and 84-test counts are historical snapshots only; they are not the current result.
+The latest complete backend suite result was **109 passed, 1 warning**, reported by the project developer after adding the payment-conflict clarification regression test on 7 December 2026. The exact duration, Python/pytest versions and warning text for this latest run were not supplied. Earlier counts are historical snapshots only; they are not the current result.
 
 **Environment:** Local Windows backend environment. The exact Python version and warning text for this latest run were not supplied.  
 **Command:**
@@ -312,3 +312,11 @@ After pulling the latest documentation commit, the project developer ran `py -m 
 **Result: 104 passed, 1 warning in 0.75s.** Environment: Windows, Python 3.14.8, pytest 9.2.0. The single warning was a dependency deprecation warning from FastAPI telemetry: `opentelemetry._logs` is deprecated since version 1.46.0 and the dependency recommends `opentelemetry.logs`. No tests failed.
 
 This is a developer-reported local full-suite result. It does not represent CI or production verification.
+
+
+## Latest regression and deployment update — 7 December 2026
+
+- The project developer reported **109 passed, 1 warning** for the complete local backend suite after adding the explicit online-payment launch-policy question regression test. Exact run duration, Python/pytest versions and warning text were not supplied.
+- PR #9, `Clarify conflicting online-payment launch decision`, was merged into `fix/round2-evaluation-followups` at commit `92813b5ca80b3a49c002ba22bba4a08b75bb1777f355a326a285d07f34e4af5f`.
+- Render deployment `dep-dcbftbuc6qcc73c67rl0` reached status `live` for that commit.
+- Production UI retest of the restaurant conflict scenario is still required. Do not mark the new wording as production-verified until the result is observed in the live application.
