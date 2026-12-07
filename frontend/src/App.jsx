@@ -111,7 +111,7 @@ function App() {
     setLoading(true)
     setError('')
     setNotice('')
-    setResult(null)
+    // Keep the previous report visible if a retry fails during a provider outage.
     try {
       const response = await fetch(`${API_BASE_URL}/api/briefs/analyze`, {
         method: 'POST',
