@@ -1,5 +1,7 @@
 import re
 
+from app.rules.exclusion_detection import is_explicitly_excluded
+
 
 def is_field_applicable(field_name: str, original_text: str) -> bool:
     """Return whether a conditional checklist field is relevant to this request."""
@@ -17,6 +19,10 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         ))
 
     if "payment" in field or "checkout" in field:
+        if is_explicitly_excluded("online ordering", original_text) and not re.search(
+            r"\b(payment|payments|checkout)\b", text
+        ):
+            return False
         return bool(re.search(
             r"\b(e[ -]?commerce|online store|web ?shop|checkout|"
             r"online payments?|payment processing|online ordering|"
@@ -25,6 +31,10 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         ))
 
     if "delivery" in field or "pickup" in field or "shipping" in field:
+        if is_explicitly_excluded("online ordering", original_text) and not re.search(
+            r"\b(delivery|pickup|pick up|shipping|fulfilment|fulfillment)\b", text
+        ):
+            return False
         return bool(re.search(
             r"\b(e[ -]?commerce|online store|web ?shop|online ordering|"
             r"order online|delivery|pickup|pick up|shipping|fulfilment|fulfillment)\b",
