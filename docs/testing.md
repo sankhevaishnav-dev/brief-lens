@@ -13,7 +13,7 @@
 .\venv\Scripts\python.exe -m pytest
 ```
 
-This result was reported by the project developer from the local terminal run. The captured output collected 56 tests and reported 56 passed, 0 failed. Do not interpret passing unit tests as proof of production reliability or model accuracy.
+This result was reported by the project developer from the local terminal run. The latest captured output collected 69 tests and reported 69 passed, 0 failed. Do not interpret passing unit tests as proof of production reliability or model accuracy.
 
 Coverage represented in the current backend suite includes:
 - Website request classification.
@@ -46,6 +46,20 @@ The Round 2 task plan calls for at least ten manually labelled requests. The fol
 | T09 | Website for a business | Identify substantial gaps without fabrication |
 | T10 | Greeting or unrelated text | Return helpful input validation rather than performing analysis |
 
+## Manual regression results (7 December 2026)
+
+The following outcomes were observed by the project developer while exercising the local BriefLens interface. These are qualitative manual checks, not a statistically representative accuracy evaluation. The test identifiers below extend the original T01–T10 scenario list.
+
+| ID | Scenario | Observed result | Status / notes |
+|---|---|---|---|
+| T14 | Repeated e-commerce requirements (blog, cart, contact form each repeated) | Each requirement appeared once under Confirmed; no duplicate requirement rows were shown. | PASS |
+| T15 | Conflicting launch dates (15 and 30 December 2026) | Both date statements were extracted, and an Unclear Project deadline entry explained the conflict. Deadline remained TBC and a critical blocker. | PASS with minor issue: the two conflicting date statements still appear individually as Confirmed; the interface should make their disputed status clearer. |
+| T18 | Edit brief description and copy updated brief | Page count remained 3 after editing the description. Copy action produced the edited overview and retained the original scope/contact-form detail. | PARTIAL: copied scope still described a 3-page business website rather than consistently reflecting the photography portfolio wording. |
+| T19 | Four-page photography portfolio with gallery, booking form, explicit no-payments exclusion and deadline | Page count, gallery, booking form, payment exclusion and 20 December 2026 deadline were extracted; only unresolved content, budget and completion criteria remained missing. | PASS |
+| T20 | Six-page restaurant site with online menu and table booking; explicitly excludes online ordering and payment functionality | Menu and table booking were confirmed; online ordering and payment were retained as exclusions; deliverable described reservations without ordering/payments. | PASS with minor issue: delivery/pickup was still asked as a missing field although online ordering was explicitly excluded. |
+
+These manual checks do not replace the full labelled evaluation set. In particular, T16 (injected fabricated-quote verifier test), API failure handling, fresh production end-to-end verification, accessibility checks and quantitative quote/gap metrics remain to be evidenced.
+ 
 ## Additional edge cases
 
 - Empty, whitespace-only, minimum-length and maximum-length input.
