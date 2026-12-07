@@ -64,6 +64,7 @@ Create `backend/.env` and set the Gemini API key:
 ```dotenv
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODEL=gemini-3.8-flash
 FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
@@ -125,14 +126,15 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project developer most recently reported **84 passed, 1 warning in 0.88s** for the full backend suite on 7 December 2026, after the evaluation-runner preservation and Gemini timeout regression tests were added. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The project developer most recently reported **95 passed, 1 warning** for the full backend suite on 7 December 2026. The duration and warning text were not supplied. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
 
 ## Environment variables
 
 | Variable | Used by | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | Backend | Secret key for Gemini; keep server-side |
-| `GEMINI_MODEL` | Backend | Gemini model name; defaults in the service if omitted |
+| `GEMINI_MODEL` | Backend | Primary Gemini model; defaults in the service if omitted |
+| `GEMINI_FALLBACK_MODEL` | Backend | Alternate Gemini model attempted after repeated primary-model 503 responses |
 | `FRONTEND_ORIGINS` | Backend | Comma-separated allowed browser origins |
 | `VITE_API_URL` | Frontend | Base URL of the FastAPI backend |
 
