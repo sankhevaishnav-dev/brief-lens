@@ -16,7 +16,7 @@ def detect_vague_terms(original_text: str) -> list:
     detected_terms = []
 
     for term, reason in VAGUE_TERMS.items():
-        pattern = re.compile(rf"\\b{re.escape(term)}\\b", re.IGNORECASE)
+        pattern = re.compile(rf"\b{re.escape(term)}\b", re.IGNORECASE)
 
         for match in pattern.finditer(original_text):
             detected_terms.append({
