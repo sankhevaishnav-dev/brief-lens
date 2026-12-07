@@ -77,7 +77,7 @@ function App() {
 
   useEffect(() => {
     if (result) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [result])
+  }, [result?.original_request])
 
   const analyzeBrief = async (event) => {
     event.preventDefault()
@@ -120,20 +120,17 @@ function App() {
   }
 
   const updateBriefField = (key, value) => {
-    const isOverviewField = /overview/i.test(key)
+    setBrief(current => ({ ...current, [key]: value }))
+  }
+
+  const syncEditedOverview = (key, value) => {
+    if (!/overview/i.test(key)) return
     const updatedOverview = String(value || '').trim()
+    if (!updatedOverview) return
 
-    setBrief(current => ({
-      ...current,
-      [key]: value,
-      ...(isOverviewField && updatedOverview ? { scope: updatedOverview } : {}),
-    }))
-
-    if (!isOverviewField || !updatedOverview) return
-
-    const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
+    const pageMatch = updatedOverview.match(/\\b(\\d+)[- ]page\\b/i)
     const projectType = updatedOverview.match(
-      /\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i
+      /\\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\\b/i
     )?.[1]
 
     if (!pageMatch || !projectType) return
@@ -145,7 +142,7 @@ function App() {
       if (!current) return current
 
       const isOldBusinessWebsite = text =>
-        /\b\d+[- ]page\s+business\s+website\b/i.test(String(text || ''))
+        /\\b\\d+[- ]page\\s+business\\s+website\\b/i.test(String(text || ''))
 
       const updatedRequirements = (current.requirements || []).map(item =>
         isOldBusinessWebsite(item.text)
@@ -175,7 +172,7 @@ function App() {
 
     setDeliverables(current =>
       current.map(item => {
-        if (!/\b\d+[- ]page\s+business\s+website\b/i.test(String(item.item || ''))) return item
+        if (!/\\b\\d+[- ]page\\s+business\\s+website\\b/i.test(String(item.item || ''))) return item
         return {
           ...item,
           item: replacementText,
@@ -288,7 +285,7 @@ function App() {
             {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
           </section>
           <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
-            <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} /></label>)}</div>
+            <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions}>Copy questions</button></div>
             <p className="review-note">Review all generated content with the client. AI analysis is a starting point, not an agreed project specification.</p>
           </section>
