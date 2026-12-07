@@ -61,6 +61,10 @@ Added automated tests for the Gemini retry policy:
 
 The tests are committed but still require a fresh local run before their results can be recorded as passing.
 
+## Manual evaluation protocol
+
+The ten manually labelled Round 2 cases and their expected observations are maintained in [evaluation-set.md](evaluation-set.md). This is a test specification only; no measured model-accuracy result is claimed until all cases are run against the real Gemini-backed application and the actual outputs are recorded. Use the per-case record and metric formulas in that file. Keep supplementary edge-case results separate from the ten-case set.
+
 ## Required labelled evaluation set
 
 The Round 2 task plan calls for at least ten manually labelled requests. The following are test scenarios, not measured results. Record actual outputs before marking any case as passed.
