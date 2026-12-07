@@ -44,7 +44,7 @@ backend/
     validator/  Source quote verification
     checklists/ Project-type checklist JSON files
   tests/        Backend automated tests
-docs/           Architecture, testing and known limitations
+docs/           Architecture, testing, evaluation, demo and issue log
 ```
 
 ## Local setup
@@ -125,7 +125,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project developer most recently reported **79 passing backend tests and 1 warning** on 7 December 2026 after the Round 2 regression fixes. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The project developer most recently reported **79 passing backend tests and 1 warning** on 7 December 2026 after the Round 2 regression fixes. This result predates the newly added evaluation-runner output-preservation test, which still needs a local run. It is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
 
 ## Environment variables
 
@@ -150,6 +150,14 @@ Pasted request text is sent to the configured external AI provider (Gemini) for 
 - Contradiction detection is not a complete semantic capability; ambiguous or conflicting requests require human review.
 - AI output can be incomplete or incorrect. Missing information should remain TBC until confirmed.
 - Live end-to-end verification, labelled evaluation metrics and judge-accessible deployment checks must be recorded separately; passing unit tests alone do not establish these.
+
+## Project documentation
+
+- [Architecture](docs/architecture.md)
+- [Testing record and labelled evaluation results](docs/testing.md)
+- [Evaluation case definitions and metric formulas](docs/evaluation-set.md)
+- [Demo script](docs/demo-script.md)
+- [Issue and submission-evidence log](docs/bug-log.md)
 
 ## Contribution and disclosure
 
