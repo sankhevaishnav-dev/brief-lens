@@ -77,7 +77,7 @@ def _build_question(gap: str, project_type: str = "website") -> str:
     project_templates = {
         "website": {
             "pages": "How many pages should the website include?",
-            "payment": "Which payment methods should the website support?",
+            "payment": "Should online payments be enabled at launch, or should customers place orders and pay on delivery? Please confirm the launch payment policy.",
             "delivery": "Should the website support delivery, pickup, or both?",
             "content": "Who will provide the website content?",
             "features": "Which features should the website include?",
