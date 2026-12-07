@@ -26,7 +26,7 @@ flowchart TD
 
 The React application accepts the original client request and calls the FastAPI analysis endpoint. The report presents source wording, requirement status, quote-verification status, missing fields, blockers, deliverables and client questions. The brief is editable in the browser; copy actions format the current edited values.
 
-The frontend reads `VITE_API_URL`. This is a public endpoint configuration value, not a secret.
+The frontend reads `VITE_API_URL`. This is a public endpoint configuration value, not a secret. It persists the current draft and saved projects in browser `localStorage` (including the original request, generated analysis, edited brief and deliverable completion state). This is local to the browser profile; there is no server-side project database or cross-device sync in this implementation. Users of a shared browser profile may be able to access that stored content.
 
 ### API and validation
 
@@ -64,7 +64,7 @@ The production frontend is configured through `VITE_API_URL`. The backend uses `
 
 ## Human review
 
-The generated report is a decision-support draft, not a contract or a guaranteed interpretation. Review every requirement and source quote, resolve TBC fields, inspect blockers and edit the brief before sharing it.
+The generated report is a decision-support draft, not a contract or a guaranteed interpretation. Review every requirement and source quote, resolve TBC fields, inspect blockers and edit the brief before sharing it. Pasted text is sent to Gemini for analysis and the frontend also retains workspace data in browser `localStorage`; users should avoid unnecessary sensitive or confidential content, especially on shared devices.
 
 ## Known architecture limitations
 
