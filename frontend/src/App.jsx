@@ -22,6 +22,15 @@ const readStoredProjects = () => {
   }
 }
 
+const readStoredDraft = () => {
+  try {
+    const value = JSON.parse(readStoredValue('brief-lens-current-draft', 'null'))
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  } catch {
+    return {}
+  }
+}
+
 const writeStoredValue = (key, value) => {
   try {
     localStorage.setItem(key, value)
@@ -39,10 +48,11 @@ function App() {
     document.documentElement.dataset.theme = theme
     writeStoredValue('brief-lens-theme', theme)
   }, [theme])
-  const [request, setRequest] = useState('')
-  const [result, setResult] = useState(null)
-  const [brief, setBrief] = useState({})
-  const [deliverables, setDeliverables] = useState([])
+  const [draft] = useState(readStoredDraft)
+  const [request, setRequest] = useState(draft.request || '')
+  const [result, setResult] = useState(draft.result || null)
+  const [brief, setBrief] = useState(draft.brief || {})
+  const [deliverables, setDeliverables] = useState(Array.isArray(draft.deliverables) ? draft.deliverables : [])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -51,6 +61,15 @@ function App() {
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
   useEffect(() => { writeStoredValue('brief-lens-projects', JSON.stringify(projects)) }, [projects])
+  useEffect(() => {
+    writeStoredValue('brief-lens-current-draft', JSON.stringify({
+      request,
+      result,
+      brief,
+      deliverables,
+      activeProjectId,
+    }))
+  }, [request, result, brief, deliverables, activeProjectId])
   const saveProject = () => {
     if (!result) return
     const id = activeProjectId || crypto.randomUUID()
