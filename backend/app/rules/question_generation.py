@@ -5,6 +5,24 @@ def _normalize(value: str) -> str:
 def canonical_gap(value: str) -> str:
     """Map alternate AI/checklist labels to one stable requirement key."""
     label = _normalize(value).replace("_", " ")
+    if "class capacity" in label or "booking limit" in label:
+        return "class_capacity"
+    if "cancellation" in label or "booking rule" in label:
+        return "booking_cancellation"
+    if "class schedule" in label or "schedule and time" in label or "time zone" in label or "timezone" in label:
+        return "class_schedule_details"
+    if "notification channel" in label or "booking notification" in label:
+        return "notification_channels"
+    if "low stock" in label or "reorder threshold" in label or "stock threshold" in label:
+        return "low_stock_thresholds"
+    if "stock adjustment" in label or "inventory correction" in label:
+        return "stock_adjustments"
+    if "audit history" in label or "stock movement history" in label or "inventory history" in label:
+        return "inventory_audit_history"
+    if "inventory report" in label or "report format" in label or "report frequency" in label:
+        return "inventory_reports"
+    if "inventory unit" in label or "item identifier" in label or "sku" in label:
+        return "inventory_units"
     if any(word in label for word in ("deadline", "timeline", "launch date")):
         return "deadline"
     if "platform" in label:
@@ -63,6 +81,15 @@ def _question_mentions_gap(question: str, gap: str) -> bool:
         "integrations": ("integration", "external service", "external system"),
         "data_requirements": ("data", "storage", "store", "process"),
         "software_purpose": ("problem", "purpose", "solve"),
+        "class_capacity": ("class capacity", "maximum participants", "booking limit", "waitlist"),
+        "booking_cancellation": ("cancel", "cancellation", "late cancellation", "no-show"),
+        "class_schedule_details": ("class schedule", "time zone", "timezone", "recurring schedule", "class duration"),
+        "notification_channels": ("notification", "push", "email", "sms"),
+        "low_stock_thresholds": ("low-stock", "low stock", "reorder threshold", "alert threshold"),
+        "stock_adjustments": ("stock adjustment", "correct stock", "damaged", "write-off"),
+        "inventory_audit_history": ("audit history", "stock movement", "inventory history", "who changed"),
+        "inventory_reports": ("report format", "report frequency", "export", "inventory report"),
+        "inventory_units": ("unit of measure", "units", "sku", "item identifier", "barcode"),
     }
     return any(marker in text for marker in markers.get(gap, (gap.replace("_", " "),)))
 
@@ -91,6 +118,10 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "user_roles": "Which types of users will use the app, and what can each do?",
             "authentication": "How should users sign in to the app?",
             "integrations": "Which external services or systems must the app integrate with?",
+            "class_capacity": "How many participants can book each fitness class, and should the app support a waitlist?",
+            "booking_cancellation": "What are the booking, cancellation and no-show rules, including any cutoff times?",
+            "class_schedule_details": "Who manages class schedules, what class durations or recurring times apply, and which time zone should be used?",
+            "notification_channels": "Should booking notifications be sent by push notification, email, SMS, or a combination?",
         },
         "general_software": {
             "software_purpose": "What problem should the software solve?",
@@ -99,6 +130,11 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "platform": "Where should the software run (web, desktop, mobile, or another environment)?",
             "integrations": "Which external systems must the software integrate with?",
             "data_requirements": "What data must the software store, process, or manage?",
+            "inventory_units": "How should stock items be identified and measured (for example, SKU or barcode, and unit of measure)?",
+            "low_stock_thresholds": "Who sets low-stock or reorder thresholds, and should alerts be generated when stock reaches them?",
+            "stock_adjustments": "Who can adjust stock counts, and how should damaged, lost or corrected stock be recorded?",
+            "inventory_audit_history": "Should the system keep a history of every stock movement and identify who made each change?",
+            "inventory_reports": "Which inventory reports are required, and should they be viewable, downloadable or scheduled?",
         },
     }
     templates = {**common_templates, **project_templates.get(project_type, {})}
