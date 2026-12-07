@@ -20,6 +20,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.services.ai_service import analyze_with_ai  # noqa: E402
+from app.routes.briefs import PROJECT_TERMS  # noqa: E402
 
 
 CASES = [
@@ -61,9 +62,18 @@ def main():
             "started_at": datetime.now(timezone.utc).isoformat(),
         }
         try:
-            output = analyze_with_ai(request_text)
-            record["status"] = "completed"
-            record["output"] = output
+            if case_id == "T10":
+                # Match the route-level preflight check without spending a Gemini request.
+                record["status"] = "expected_rejection" if not PROJECT_TERMS.search(request_text) else "unexpected_acceptance"
+                record["validation_detail"] = (
+                    "Input rejected by the same project-term check used by POST /api/briefs/analyze."
+                    if record["status"] == "expected_rejection"
+                    else "Input unexpectedly matched a project term."
+                )
+            else:
+                output = analyze_with_ai(request_text)
+                record["status"] = "completed"
+                record["output"] = output
         except Exception as exc:  # Preserve provider and validation failures as evidence.
             record["status"] = "error"
             record["error_type"] = type(exc).__name__
@@ -79,7 +89,8 @@ def main():
         "model": os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "case_count": len(results),
         "completed_count": sum(item["status"] == "completed" for item in results),
-        "error_count": sum(item["status"] == "error" for item in results),
+        "expected_rejection_count": sum(item["status"] == "expected_rejection" for item in results),
+        "error_count": sum(item["status"] in ("error", "unexpected_acceptance") for item in results),
         "results": results,
         "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred.",
     }
