@@ -91,3 +91,20 @@ def test_does_not_retry_non_transient_gemini_errors(monkeypatch):
 
     assert client.models.calls == 1
     assert sleeps == []
+
+
+def test_configures_explicit_gemini_request_timeout(monkeypatch):
+    client = FakeClient([SimpleNamespace(text=VALID_RESPONSE)])
+    client_kwargs = {}
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(
+        ai_service.genai,
+        "Client",
+        lambda **kwargs: client_kwargs.update(kwargs) or client,
+    )
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert client_kwargs["http_options"].timeout == 45000
