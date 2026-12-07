@@ -75,9 +75,11 @@ function App() {
     if (activeProjectId === id) setActiveProjectId(null)
   }
 
+  const originalRequest = result?.original_request
+
   useEffect(() => {
-    if (result) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [result?.original_request])
+    if (originalRequest) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [originalRequest])
 
   const analyzeBrief = async (event) => {
     event.preventDefault()
