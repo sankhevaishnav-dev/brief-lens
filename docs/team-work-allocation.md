@@ -17,7 +17,7 @@ Polish the workflow, accessibility and reliability; document testing, limitation
 
 ## Current evidence and remaining work
 
-- Backend automated suite: developer-reported **84 passed, 1 warning** on 7 December 2026.
+- Backend automated suite: developer-reported **109 passed, 1 warning** after the payment-conflict clarification regression test on 7 December 2026; exact duration and runtime versions were not supplied.
 - Frontend lint and build: developer-reported completed without errors.
 - T01–T10: manually reviewed; all ten final outcomes recorded as Pass, with the T04 successful retest used as the final result and the T07 wording issue disclosed.
 - Local browser checks: report generation, edit persistence, saved-project persistence, brief copy, keyboard navigation, 200% zoom and a 390 × 844 viewport were reported as working.
