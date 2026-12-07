@@ -2,7 +2,7 @@
 
 ## Automated backend tests
 
-The latest complete backend suite result recorded in this document is **95 passed, 1 warning**, reported by the project developer on 7 December 2026. The run duration, Python version and warning text were not supplied. Earlier 56-, 69-, 72-, 79- and 84-test counts are historical snapshots only; they are not the current result.
+The latest complete backend suite result recorded in this document is **104 passed, 1 warning in 0.75s**, reported by the project developer on 7 December 2026 using Python 3.14.8 and pytest 9.2.0. The warning is a FastAPI telemetry dependency deprecation warning for `opentelemetry._logs`. Earlier 56-, 69-, 72-, 79- and 84-test counts are historical snapshots only; they are not the current result.
 
 **Environment:** Local Windows backend environment. The exact Python version and warning text for this latest run were not supplied.  
 **Command:**
@@ -33,7 +33,7 @@ Earlier local snapshots included 72 and 79 passing backend tests. These counts p
 
 ## Latest local verification (7 December 2026)
 
-The project developer subsequently reported the complete backend suite as **95 passed, 1 warning** on 7 December 2026, after pulling the expanded-brief changes and regression tests. The run duration, warning text and Python version were not included. This is a developer-reported local Windows test run, not independent CI verification. Earlier 56-, 69-, 72-, 79-, 84- and 87-test results are historical snapshots and must not be presented as the latest result.
+The project developer subsequently reported the complete backend suite as **104 passed, 1 warning in 0.75s** on 7 December 2026, after pulling the live Groq fallback documentation. The environment was Windows, Python 3.14.8 and pytest 9.2.0. The warning was a FastAPI telemetry dependency deprecation warning for `opentelemetry._logs`. This is a developer-reported local Windows test run, not independent CI verification. Earlier 56-, 69-, 72-, 79-, 84- and 87-test results are historical snapshots and must not be presented as the latest result.
 
 The warning count is not a test failure. Passing unit tests do not replace live Gemini integration or production end-to-end verification.
 
@@ -242,7 +242,7 @@ After the readiness-score implementation, the project developer reported the com
 
 A subsequent provider-outage handling improvement adds a distinct HTTP 503 response with a 30-second `Retry-After` header for retryable Gemini API errors. It keeps internal provider details out of the client response and tells users their request remains in the input box. The frontend now retains the last successful report if a later analysis attempt fails. The focused route-error regression tests and frontend lint/build must be run after pulling these changes; they are not yet verified.
 
-The configured fallback is a second Gemini model, not an independent AI provider. A Gemini-wide outage can therefore still prevent analysis. Independent providers remain a future improvement and must not be described as implemented.
+The configured chain now includes an independent Groq provider after both Gemini models fail, when `GROQ_API_KEY` is configured. The live local fallback test is recorded below. Production configuration and deployment remain separate verification tasks.
 
 
 ## Latest verification update — 7 December 2026 (API error handling)
@@ -303,3 +303,12 @@ The developer then restarted the local backend and submitted a real analysis thr
 The developer confirmed that the frontend displayed the complete analysis report.
 
 **Result: PASS — live local end-to-end failover from Gemini to Groq.** This is stronger evidence than the mocked fallback tests because the real configured Groq provider was reached through the BriefLens analysis endpoint. It is a developer-reported local test; it does not verify that the production Render environment has the Groq variables configured or that the production deployment contains this branch's code. No API key or secret value is recorded here.
+
+
+## Full backend suite after Groq integration — 7 December 2026
+
+After pulling the latest documentation commit, the project developer ran `py -m pytest` from `C:\Users\crist\brief-lens\backend`.
+
+**Result: 104 passed, 1 warning in 0.75s.** Environment: Windows, Python 3.14.8, pytest 9.2.0. The single warning was a dependency deprecation warning from FastAPI telemetry: `opentelemetry._logs` is deprecated since version 1.46.0 and the dependency recommends `opentelemetry.logs`. No tests failed.
+
+This is a developer-reported local full-suite result. It does not represent CI or production verification.
