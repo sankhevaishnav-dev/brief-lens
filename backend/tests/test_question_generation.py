@@ -253,3 +253,29 @@ def test_generates_warehouse_inventory_domain_questions():
     assert any("damaged" in question and "adjust stock" in question for question in questions)
     assert any("stock movement" in question and "who made" in question for question in questions)
     assert any("downloadable" in question and "scheduled" in question for question in questions)
+
+
+def test_sorts_questions_by_priority_and_preserves_order_within_priority():
+    result = generate_questions_for_blockers(
+        [
+            {"field": "Project budget", "priority": "medium"},
+            {"field": "Target platform", "priority": "high"},
+            {"field": "Required integrations", "priority": "medium"},
+            {"field": "Definition of project completion", "priority": "high"},
+            {"field": "Data and storage requirements", "priority": "low"},
+        ],
+        [],
+        [],
+        project_type="general_software",
+    )
+
+    assert [item["priority"] for item in result] == [
+        "high", "high", "medium", "medium", "low"
+    ]
+    assert [item["linked_gap"] for item in result] == [
+        "Target platform",
+        "Definition of project completion",
+        "Project budget",
+        "Required integrations",
+        "Data and storage requirements",
+    ]
