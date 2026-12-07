@@ -46,7 +46,7 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
             r"class booking|appointment scheduling|booking management|"
             r"restaurant ordering|order management|customer relationship management|"
             r"project management|accounting|payroll|school management|clinic management)\b|"
-            r"\b(?:system|software|application|app|platform|tool)\s+for\\b",
+            r"\b(?:system|software|application|app|platform|tool)\s+for\b",
             text,
         ))
 
