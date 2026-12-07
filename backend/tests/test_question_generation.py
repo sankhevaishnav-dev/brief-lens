@@ -21,13 +21,13 @@ def test_does_not_duplicate_existing_linked_gap():
     assert result[0]["priority"] == "high"
 
 
-def test_preserves_existing_questions_for_missing_fields():
+def test_preserves_valid_existing_question_for_missing_field():
     questions = [{"question": "Who is the target audience?", "priority": "medium", "linked_gap": "Target audience"}]
     result = generate_questions_for_blockers(
         [{"field": "Target audience", "value": "TBC", "priority": "medium"}], [], questions,
     )
     assert len(result) == 1
-    assert result[0]["question"] == "Who is the intended target audience for the website?"
+    assert result[0]["question"] == "Who is the target audience?"
 
 
 def test_generates_questions_for_multiple_blockers():
