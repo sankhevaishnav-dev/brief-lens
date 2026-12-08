@@ -16,7 +16,7 @@ This inventory combines the Round 1 PDF, Round 2 task plan, improvement roadmap 
 | Attach exact source quote to requirements | Present | Measure quote correctness, not only substring presence |
 | Verify source quotes and downgrade unsupported claims | Present | Expand punctuation, paraphrase and fabricated-quote tests |
 | Detect vague/subjective wording | Present | Broaden vocabulary and context-aware handling |
-| Detect relative and incomplete deadlines | Partial | Handle missing year, relative dates and conflicting dates |
+| Detect relative and incomplete deadlines | Added yearless day/month detection; relative, yearless and conflicting dates clear extracted deadline and retain Unclear evidence | Pending regression/evaluation verification |
 | Detect missing checklist fields | Present for three templates | Expand templates and audit applicability |
 | Detect critical blockers | Present | Validate blockers against final unresolved decisions |
 | Detect contradictions | Partial: explicit payment conflict and conflicting deadlines | Generalise across scope, features, dates, platforms and exclusions |
@@ -202,3 +202,5 @@ This section records actual Round 3 branch changes separately from the baseline 
 | Follow-up conflict reconciliation | Added `POST /api/briefs/reconcile` and regression tests for payment/deadline contradictions | Pending test execution; does not detect every semantic contradiction |
 
 | Private project backup/import | Added export/import of the project ID and bearer token for user-controlled cross-device transfer | Pending two-device verification; backup must be kept secret |
+
+| Yearless explicit deadline regression | Added deterministic downgrade for day/month dates without a year and tests for year-qualified versus yearless dates | Pending CI execution |
