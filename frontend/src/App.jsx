@@ -491,7 +491,7 @@ function App() {
     ]
     const csv = rows.map(row => row.map(value => {
       const raw = String(value || '')
-      const safe = /^[\\s]*[=+\\-@]/.test(raw) ? "'" + raw : raw
+      const safe = /^[\s]*[=+@-]/.test(raw) ? "'" + raw : raw
       return '"' + safe.replaceAll('"', '""') + '"'
     }).join(',')).join('\r\n')
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
