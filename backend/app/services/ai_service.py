@@ -115,7 +115,7 @@ def sanitize_unresolved_requirement_outputs(result_data: dict) -> dict:
         term = str(requirement.get("text", "")).strip()
         # Requirement labels are short capability names; avoid using whole quoted clauses.
         term = re.sub(r"^(?:the )?(?:requested )?", "", term, flags=re.IGNORECASE)
-        term = re.sub(r"\\s+(?:is|are|must|should|was|were)\\b.*$", "", term, flags=re.IGNORECASE)
+        term = re.sub(r"\s+(?:is|are|must|should|was|were)\b.*$", "", term, flags=re.IGNORECASE)
         term = term.strip(" .,:;")
         if 2 <= len(term) <= 100:
             unresolved_terms.append(term)
@@ -128,11 +128,11 @@ def sanitize_unresolved_requirement_outputs(result_data: dict) -> dict:
         for term in sorted(set(unresolved_terms), key=len, reverse=True):
             escaped = re.escape(term)
             # Remove a list item together with its joining comma/conjunction.
-            value = re.sub(rf",?\\s+(?:(?:and|or)\\s+)?{escaped}(?=\\s*[,.;]|\\s*$)", "", value, flags=re.IGNORECASE)
-            value = re.sub(rf"\\b{escaped}\\b", "", value, flags=re.IGNORECASE)
-        value = re.sub(r"\\s+", " ", value)
-        value = re.sub(r"\\s+([,.;])", r"\\1", value)
-        value = re.sub(r",\\s*,+", ",", value)
+            value = re.sub(rf",?\s+(?:(?:and|or)\s+)?{escaped}(?=\s*[,.;]|\s*$)", "", value, flags=re.IGNORECASE)
+            value = re.sub(rf"\b{escaped}\b", "", value, flags=re.IGNORECASE)
+        value = re.sub(r"\s+", " ", value)
+        value = re.sub(r"\s+([,.;])", r"\1", value)
+        value = re.sub(r",\s*,+", ",", value)
         return value.strip(" ,.;")
 
     for deliverable in result_data.get("deliverables", []):
