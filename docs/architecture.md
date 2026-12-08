@@ -143,3 +143,8 @@ The workspace can export a small JSON access backup and import it on another dev
 ### Deadline evidence safeguards
 
 Relative deadlines (for example, "next month"), conflicting explicit dates, and explicit day/month dates without a year are kept unresolved. The backend clears the extracted deadline so the selected checklist returns it as TBC; yearless date requirements are downgraded to Unclear with the original source phrase retained. Calendar export independently requires a Confirmed requirement with a verified source quote containing a year-qualified date.
+
+
+### Conflict detection improvements
+
+The deterministic rules now cover explicit payment-policy contradictions, explicit deadline conflicts, and a bounded vocabulary of feature-scope reversals (contact form, blog, search, login/authentication, notifications, booking, delivery, pickup, admin dashboard and multiple languages). Same-request contradictions are downgraded to Unclear with both exact source sentences retained; follow-up reversals are returned by the reconciliation API and the UI keeps the affected requirement unresolved. This is deliberately not described as general semantic contradiction detection: ambiguous wording outside the supported patterns still requires human review.
