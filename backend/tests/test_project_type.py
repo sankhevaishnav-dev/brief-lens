@@ -57,3 +57,18 @@ def test_detection_is_case_insensitive():
     assert detect_project_type(
         "CREATE A MOBILE APPLICATION FOR ANDROID"
     ) == "mobile_app"
+
+
+@pytest.mark.parametrize(
+    "project_request, expected",
+    [
+        ("Create a logo design and brand identity for a bakery.", "graphic_design"),
+        ("We need graphic design for a new visual identity.", "graphic_design"),
+        ("Write five blog articles and website copy.", "content_writing"),
+        ("Prepare technical writing and product documentation.", "content_writing"),
+        ("Plan a social media campaign for our launch.", "marketing_campaign"),
+        ("Create an SEO campaign for a local business.", "marketing_campaign"),
+    ],
+)
+def test_detects_additional_project_types(project_request, expected):
+    assert detect_project_type(project_request) == expected
