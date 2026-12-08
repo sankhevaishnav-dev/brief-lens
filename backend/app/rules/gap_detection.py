@@ -97,7 +97,7 @@ def detect_missing_fields(
         # the corresponding project_details value blank. This prevents a long
         # feature list or a named content owner from being reported as missing.
         if field_name in {"features", "required_features"} and re.search(
-            r"\\b(homepage|product listing|product detail|shopping cart|wishlist|"
+            r"\b(homepage|product listing|product detail|shopping cart|wishlist|"
             r"product search|filters?|reviews?|order tracking|admin dashboard|"
             r"registration|secure login|payment gateway|notifications?|analytics|"
             r"inventory management|sales reports|task assignment|progress tracking)\\b",
@@ -106,8 +106,8 @@ def detect_missing_fields(
             value = "Explicit features stated in the original request"
 
         if field_name in {"content_owner", "content_provider", "content_responsibility"} and re.search(
-            r"\\b(?:the )?(?:business|client|customer|we|i)\\s+will\\s+provide\\b.{0,160}\\b(content|images?|descriptions?|branding|copy|text|materials?)\\b|"
-            r"\\b(content|images?|descriptions?|branding|copy|text|materials?)\\b.{0,100}\\bprovided by\\s+(?:the )?(?:business|client|customer)\\b",
+            r"\b(?:the )?(?:business|client|customer|we|i)\\s+will\\s+provide\\b.{0,160}\\b(content|images?|descriptions?|branding|copy|text|materials?)\\b|"
+            r"\b(content|images?|descriptions?|branding|copy|text|materials?)\\b.{0,100}\\bprovided by\\s+(?:the )?(?:business|client|customer)\\b",
             str(original_text),
             re.IGNORECASE | re.DOTALL,
         ):
