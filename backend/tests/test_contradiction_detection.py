@@ -128,3 +128,37 @@ def test_sanitizer_removes_direct_and_auxiliary_disabled_at_launch_wording():
     ):
         assert "payment policy TBC" in value
         assert "disabled at launch" not in value
+
+
+
+def test_sanitizer_removes_payment_launch_qualifiers_and_does_not_mark_them_excluded():
+    from app.services.ai_service import sanitize_payment_conflict_outputs
+
+    result = {
+        "brief": {
+            "scope": (
+                "Ecommerce website development featuring clothing store catalog, "
+                "delivery and pickup support, and payment policy TBC (disabled at launch)."
+            ),
+            "exclusions": "payment policy TBC enabled at launch",
+        },
+        "deliverables": [
+            {
+                "item": "Ecommerce Website",
+                "desc": "Clothing store with payment policy TBC (disabled at launch).",
+            }
+        ],
+    }
+
+    sanitized = sanitize_payment_conflict_outputs(result)
+
+    assert sanitized["brief"]["scope"].endswith("payment policy TBC.")
+    assert sanitized["brief"]["exclusions"] == "TBC"
+    assert sanitized["deliverables"][0]["desc"].endswith("payment policy TBC.")
+    for value in (
+        sanitized["brief"]["scope"],
+        sanitized["brief"]["exclusions"],
+        sanitized["deliverables"][0]["desc"],
+    ):
+        assert "enabled at launch" not in value
+        assert "disabled at launch" not in value
