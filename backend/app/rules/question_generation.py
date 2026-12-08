@@ -136,9 +136,87 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "inventory_audit_history": "Should the system keep a history of every stock movement and identify who made each change?",
             "inventory_reports": "Which inventory reports are required, and should they be viewable, downloadable or scheduled?",
         },
+        "ecommerce": {
+            "product_catalog": "What products, variants and catalogue attributes must customers be able to browse?",
+            "payment_method": "Which payment methods should be available at launch, and should guest checkout be supported?",
+            "fulfillment": "Will orders be delivered, shipped, collected in store, or handled through more than one method?",
+            "tax_rules": "Which tax jurisdictions, rates and invoice rules must checkout support?",
+            "inventory_sync": "Should stock levels sync with an existing inventory, POS or warehouse system?",
+            "customer_accounts": "Should customers check out as guests, create accounts, or both?",
+            "returns_policy": "What return, refund and cancellation rules should the store apply?",
+            "shipping_regions": "Which delivery regions and shipping charges should be supported?",
+        },
+        "restaurant_booking": {
+            "reservation_slots": "What opening hours, booking durations and reservation slots should be available?",
+            "party_size": "What minimum and maximum party sizes can a customer reserve?",
+            "availability_rules": "How should tables, capacity, overlapping bookings and unavailable dates be handled?",
+            "booking_details": "What customer details are required, and how should a reservation be confirmed?",
+            "cancellation_policy": "What are the cancellation, late-arrival and no-show rules?",
+            "notifications": "Should confirmations and reminders be sent by email, SMS or another channel?",
+            "deposit_policy": "Are deposits or prepayments required for any reservation types?",
+            "staff_controls": "Which staff roles can create, change, confirm or cancel bookings?",
+        },
+        "fitness_booking": {
+            "class_schedule_details": "Who manages the class timetable, recurrence, duration and time zone?",
+            "class_capacity": "How many participants can join each class, and should waitlists be supported?",
+            "booking_window": "When should bookings open and close relative to each class?",
+            "booking_cancellation": "What are the cancellation cutoff, late-cancellation and no-show rules?",
+            "membership_rules": "Do members use subscriptions, class credits, passes or pay-per-class bookings?",
+            "instructor_roles": "What can instructors and administrators manage?",
+            "notification_channels": "Should members receive push, email or SMS booking reminders?",
+        },
+        "inventory_management": {
+            "product_identifiers": "Should items use SKUs, barcodes, serial numbers or another identifier?",
+            "inventory_units": "Which units of measure and product variants must be supported?",
+            "warehouse_locations": "How many warehouses, storage locations and bins should be tracked?",
+            "stock_levels": "How are opening stock, incoming stock and outgoing stock recorded?",
+            "low_stock_thresholds": "Who sets reorder thresholds and who receives low-stock alerts?",
+            "stock_adjustments": "Who can correct stock counts and how are reasons recorded?",
+            "inventory_audit_history": "Which stock movements must be auditable, and which user details are retained?",
+            "inventory_reports": "Which stock reports are required and how often should they be generated?",
+        },
+        "dashboard": {
+            "kpis": "Which business metrics and KPIs should appear, and how are they calculated?",
+            "data_sources": "Which source systems provide the data, and who owns access to them?",
+            "refresh_frequency": "How frequently must dashboard data refresh, and what delay is acceptable?",
+            "filters": "Which date ranges, segments and drill-down filters are required?",
+            "visualizations": "Which charts or visual formats best represent each metric?",
+            "exports": "Should users export reports, and which formats are required?",
+            "data_quality": "How should missing, delayed or inconsistent source data be displayed?",
+        },
+        "api": {
+            "api_consumers": "Which applications or teams will consume this API and for what use cases?",
+            "endpoints": "Which resources, endpoints and operations must the API expose?",
+            "data_contracts": "What request and response schemas, validation rules and examples are required?",
+            "authentication": "How will API consumers authenticate and what permissions apply?",
+            "rate_limits": "What rate limits, quotas and burst behaviour should be enforced?",
+            "error_handling": "Which error codes and retry behaviour should clients expect?",
+            "versioning": "How should API versions and breaking changes be managed?",
+            "documentation": "What API reference, examples and onboarding documentation are required?",
+            "hosting": "Which environments and hosting constraints must the API support?",
+        },
+        "portal": {
+            "user_roles": "Which user groups will access the portal and what can each role do?",
+            "permissions": "Which records and actions should each role be allowed to view or change?",
+            "workflows": "What end-to-end tasks should each user group complete in the portal?",
+            "authentication": "How should users sign in, recover accounts and manage sessions?",
+            "data_requirements": "Which records, files and documents must the portal store?",
+            "notifications": "Which events should trigger email or in-app notifications?",
+            "audit_history": "Which user actions must be recorded for audit and support?",
+            "platform": "Which browsers, devices and accessibility requirements must be supported?",
+        },
+        "desktop_app": {
+            "operating_systems": "Which operating systems and minimum versions must be supported?",
+            "distribution": "How should the application be installed, signed and distributed?",
+            "offline_support": "Which features must work offline and how should data synchronise later?",
+            "data_storage": "Which data stays on the device and which data syncs to a server?",
+            "updates": "How should application updates, rollback and release notifications work?",
+            "security": "What local data protection, permissions and device restrictions are required?",
+        },
     }
     templates = {**common_templates, **project_templates.get(project_type, {})}
-    return templates.get(label, f"Could you clarify {gap}?")
+    fallback_label = str(gap).replace("_", " ")
+    return templates.get(label, f"What are the requirements for {fallback_label}? Please provide the expected details.")
 
 
 def generate_questions_for_blockers(
