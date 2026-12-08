@@ -1,12 +1,12 @@
-"""Run the labelled Round 2 evaluation set against the configured Gemini model.
+"""Run the labelled BriefLens evaluation set against the configured Gemini model.
 
 From the backend directory:
     py scripts/run_evaluation.py
     py scripts/run_evaluation.py --case T04
     py scripts/run_evaluation.py --output evaluation-results.json
 
-This makes real model requests and may incur provider usage charges. Results are
-raw observations for human review; this script does not assign pass/fail scores.
+This makes real model requests and may incur provider usage charges. The runner checks category selection, exact source quotes and selected high-risk regressions.
+Structural checks do not score semantic quality or replace human review.
 """
 import argparse
 import json
@@ -84,7 +84,7 @@ EXPECTED_TEMPLATE_FIELDS = {
     "T19": ["api_consumers", "endpoints", "data_contracts", "authentication", "rate_limits"],
     "T20": ["user_roles", "permissions", "workflows", "authentication"],
     "T21": ["operating_systems", "distribution", "offline_support", "data_storage"],
-    "T22": ["supported_platforms", "features"],
+    "T22": ["platforms", "features"],
 }
 
 
