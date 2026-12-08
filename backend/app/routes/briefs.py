@@ -17,7 +17,7 @@ PROJECT_TERMS = re.compile(
     r"software|app|e-commerce|ecommerce|portfolio|landing page|"
     r"online store|storefront|project|build|create|develop|design|"
     r"feature|deliverable|client|business site|business website|"
-    r"mobile app|dashboard|api|platform|booking system|system|tool|automation|automate|workflow)\b",
+    r"mobile app|dashboard|api|platform|booking system|system|tool|automation|automate|workflow|campaign|copywriting|content writing|logo design|graphic design|brand identity)\b",
     re.IGNORECASE,
 )
 
