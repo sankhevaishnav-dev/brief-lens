@@ -200,6 +200,7 @@ def main():
                     if record["status"] == "expected_rejection"
                     else "Input unexpectedly matched a project term."
                 )
+                record["case_passed"] = record["status"] == "expected_rejection"
             else:
                 output = analyze_with_ai(request_text)
                 record["status"] = "completed"
@@ -241,7 +242,7 @@ def main():
     print(f"\nSaved raw evaluation results to: {output_path.resolve()}")
     print(f"Structural checks: {report['structural_checks_passed']} passed, {report['structural_checks_failed']} failed.")
     print("Review every output against docs/evaluation-set.md; structural checks do not replace human evaluation.")
-    return 1 if report["error_count"] else 0
+    return 1 if report["error_count"] or report["case_fail_count"] else 0
 
 
 if __name__ == "__main__":
