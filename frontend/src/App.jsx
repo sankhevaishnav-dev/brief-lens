@@ -327,6 +327,72 @@ function App() {
     )
   }
 
+  const downloadProjectBackup = () => {
+    if (!activeProjectId || !activeProjectToken) {
+      setNotice('Save this project to the server before creating a cross-device backup.')
+      return
+    }
+    const backup = {
+      format: 'brief-lens-project-access',
+      version: 1,
+      project_id: activeProjectId,
+      access_token: activeProjectToken,
+      exported_at: new Date().toISOString(),
+    }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'brief-lens-private-project-access.json'
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+    setNotice('Private access backup downloaded. It contains a bearer token: store it securely and never share it publicly.')
+  }
+
+  const importProjectBackup = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const backup = JSON.parse(await file.text())
+      if (backup.format !== 'brief-lens-project-access' || backup.version !== 1
+        || typeof backup.project_id !== 'string' || typeof backup.access_token !== 'string') {
+        throw new Error('This is not a supported BriefLens project access backup.')
+      }
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${encodeURIComponent(backup.project_id)}`, {
+        headers: { 'X-Project-Token': backup.access_token },
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'The project could not be retrieved.')
+      const saved = data.data || {}
+      const project = {
+        id: data.id,
+        accessToken: backup.access_token,
+        title: String(saved.brief?.project_name || saved.brief?.project_title || saved.request || 'Imported project').slice(0, 55),
+        savedAt: data.created_at,
+        updatedAt: data.updated_at,
+        ...saved,
+      }
+      setProjects(current => [project, ...current.filter(item => item.id !== project.id)])
+      setActiveProjectId(data.id)
+      setActiveProjectToken(backup.access_token)
+      setRequest(saved.request || '')
+      setResult(saved.result || null)
+      setBrief(saved.brief || {})
+      setBriefEdits(saved.briefEdits || {})
+      setDeliverables(saved.deliverables || [])
+      setClientReply(saved.clientReply || '')
+      setClientAnswers(saved.clientAnswers || {})
+      setNotice('Project imported from the private access backup.')
+      setReviewConfirmed(false)
+      setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+    } catch (err) {
+      setNotice(`Could not import project backup: ${err.message}`)
+    } finally {
+      event.target.value = ''
+    }
+  }
+
   const loadVersionHistory = async () => {
     if (!activeProjectId || !activeProjectToken) {
       setNotice('Save this project to the server before viewing version history.')
@@ -658,6 +724,11 @@ function App() {
           <div className="saved-projects-head"><div><span className="field-label">YOUR LIBRARY</span><h3>Saved projects <span>{projects.length}</span></h3></div><button className="secondary-button" type="button" onClick={startNewProject}>＋ New project</button></div>
           <div className="saved-project-list">{syncedProjects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)}><strong>{project.title}</strong><small>Updated {new Date(project.updatedAt || project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
         </section>}
+        <div className="backup-import panel">
+          <label className="field-label" htmlFor="project-backup-import">IMPORT A PRIVATE PROJECT BACKUP</label>
+          <input id="project-backup-import" type="file" accept="application/json,.json" onChange={importProjectBackup} />
+          <p className="privacy-note">The backup contains a project access token. Only import files you trust, and keep the file private.</p>
+        </div>
         <div className="input-panel panel">
           <div className="panel-heading"><div><span className="field-label">PROJECT REQUEST</span><h3>What does the client need?</h3></div><button className="sample-button" type="button" onClick={() => { setRequest(SAMPLE_REQUEST); setError('') }}>Try a sample <span>↗</span></button></div>
           <form onSubmit={analyzeBrief}>
@@ -674,7 +745,7 @@ function App() {
 
       {result && (
         <div className="report" aria-live="polite" ref={reportRef}>
-          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={loadVersionHistory}>Version history</button><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={exportTasksCsv}>Export tasks CSV</button><button className="secondary-button" type="button" onClick={exportCalendarEvent}>Add deadline to calendar</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={loadVersionHistory}>Version history</button><button className="secondary-button" type="button" onClick={downloadProjectBackup}>Download private backup</button><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={exportTasksCsv}>Export tasks CSV</button><button className="secondary-button" type="button" onClick={exportCalendarEvent}>Add deadline to calendar</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           {historyOpen && <section className="panel report-section" aria-label="Project version history">
             <div className="card-title"><div><h3>Version history</h3><p>Restoring a snapshot creates a new version; it does not erase later history.</p></div><button className="secondary-button" type="button" onClick={() => setHistoryOpen(false)}>Close</button></div>
             {versionHistory.length === 0 ? <p className="empty-state">No saved versions were found.</p> : versionHistory.map(item => (
