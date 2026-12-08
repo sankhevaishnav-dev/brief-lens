@@ -781,7 +781,7 @@ def test_groq_retries_once_after_rate_limit_cooldown(monkeypatch):
             return self._payload
 
         def raise_for_status(self):
-            raise requests.HTTPError(response=self)
+            raise AssertionError("Unexpected provider failure")
 
     responses = iter([
         FakeResponse(429, {"error": {
