@@ -1,0 +1,60 @@
+{
+  "project_type": "restaurant_booking",
+  "fields": [
+    {
+      "field": "reservation_slots",
+      "label": "Reservation slots and operating hours",
+      "critical": true
+    },
+    {
+      "field": "party_size",
+      "label": "Minimum and maximum party size",
+      "critical": true
+    },
+    {
+      "field": "availability_rules",
+      "label": "Table availability and allocation rules",
+      "critical": true
+    },
+    {
+      "field": "booking_details",
+      "label": "Booking confirmation and customer details",
+      "critical": true
+    },
+    {
+      "field": "cancellation_policy",
+      "label": "Cancellation and no-show policy",
+      "critical": false
+    },
+    {
+      "field": "notifications",
+      "label": "Booking confirmation and reminder channels",
+      "critical": false
+    },
+    {
+      "field": "deposit_policy",
+      "label": "Deposit or prepayment requirements",
+      "critical": false
+    },
+    {
+      "field": "staff_controls",
+      "label": "Staff access and booking management",
+      "critical": false
+    },
+    {
+      "field": "integrations",
+      "label": "Required calendar, POS or messaging integrations",
+      "critical": false
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
