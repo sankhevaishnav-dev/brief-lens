@@ -418,14 +418,18 @@ IMPORTANT RULES:
                 break
 
             except errors.APIError as e:
-                # Retry transient provider errors before considering a model fallback.
+                # A 503 means the primary model is unavailable: fail over immediately
+                # instead of spending extra time retrying the same unavailable model.
+                # Retry other transient errors once before returning the error.
                 status_code = getattr(e, "code", None)
-                if status_code not in (408, 429, 500, 502, 503, 504):
+                if status_code == 503:
                     raise
-                if attempt == 2:
+                if status_code not in (408, 429, 500, 502, 504):
+                    raise
+                if attempt >= 1:
                     raise
 
-                wait_time = 2 ** (attempt + 1)
+                wait_time = 1
                 print(
                     f"Gemini model {primary_model} temporarily unavailable. "
                     f"Retrying in {wait_time} seconds..."
