@@ -111,7 +111,7 @@ The working branch adds `backend/app/services/project_store.py`, using Python's 
 | POST `/api/briefs/{id}/restore` | Restore a snapshot as a new version; prior history is retained |
 | DELETE `/api/briefs/{id}` | Delete the project and cascade-delete its version history |
 
-Set `BRIEFLENS_DB_PATH` to an explicit writable SQLite file path in each deployment environment. The default is `brief_lens.db` relative to the backend process working directory. A host's ephemeral filesystem is not durable across redeployments; configure a persistent disk/volume before describing production server-side persistence as durable. The server API unit tests and frontend-to-server workflow have been added but have not yet been run in the project environment. Cross-device access requires transferring both the project ID and bearer token through a secure user-controlled mechanism; there is no account system or shareable link. Backup/retention policy and production persistence have not yet been verified. The token is a bearer credential: anyone who obtains it can access that project. The user must retain it securely; the API does not currently provide account login or token rotation.
+Set `BRIEFLENS_DB_PATH` to an explicit writable SQLite file path in each deployment environment. The default is `brief_lens.db` relative to the backend process working directory. A host's ephemeral filesystem is not durable across redeployments; configure a persistent disk/volume before describing production server-side persistence as durable. The server API unit tests and frontend-to-server workflow have been added but have not yet been run in the project environment. Cross-device access is supported through a user-downloaded private access backup containing the project ID and bearer token, which can be imported on another device. There is no account system or public shareable link; anyone with the backup can access the project. Backup/retention policy and production persistence have not yet been verified. The token is a bearer credential: anyone who obtains it can access that project. The user must retain it securely; the API does not currently provide account login or token rotation.
 
 
 ### Browser token handling
@@ -133,3 +133,8 @@ These workflows are newly added on the working branch and require local lint/bui
 ### Domain-specific templates
 
 The Round 3 branch adds dedicated JSON templates for e-commerce, restaurant reservations, fitness/class booking, inventory management, analytics dashboards, APIs, client/customer portals and desktop applications. Mobile apps and ordinary websites retain their existing templates. Each template supplies its own project-detail fields to the structured AI response schema; deterministic applicability checks prevent fitness and inventory-specific questions from appearing for unrelated projects. The selected category is returned in the analysis response and shown in the report. The template files and classification rules have tests added, but those tests still require execution.
+
+
+### Cross-device transfer
+
+The workspace can export a small JSON access backup and import it on another device. The backup contains the project ID and bearer token, not a public URL. Treat the file like a password: send it only through a secure channel, delete unneeded copies and do not attach it to public issues or submissions. Import requires the backend database to be reachable and durable. There is no account recovery if the user loses the token.
