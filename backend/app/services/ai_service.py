@@ -776,6 +776,18 @@ IMPORTANT RULES:
                 "priority": priority,
             }
     result_data["missing_fields"] = sort_missing_fields_by_priority(list(merged_missing.values()))
+    # A contradiction remains an unresolved decision even if one side resembles
+    # an explicit exclusion; do not let generic exclusion filtering erase it.
+    for conflict in feature_conflicts:
+        if not any(
+            canonical_gap(item.get("field", "")) == canonical_gap(conflict["field"])
+            for item in result_data["missing_fields"]
+        ):
+            result_data["missing_fields"].append({
+                "field": conflict["field"],
+                "value": "TBC",
+                "priority": "high",
+            })
 
     result_data["requirements"] = apply_vague_terms_to_requirements(
         result_data["requirements"],
