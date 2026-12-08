@@ -50,15 +50,38 @@ def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
     brief = result_data.get("brief", {})
     if isinstance(brief, dict):
         for field, value in brief.items():
-            if isinstance(value, str) and payment_phrase.search(value):
-                brief[field] = payment_phrase.sub("payment policy TBC", value)
+            if not isinstance(value, str) or not payment_phrase.search(value):
+                continue
+
+            # A disputed payment policy is not an exclusion. Do not let the
+            # model turn either side of the conflict into an out-of-scope item.
+            if field == "exclusions":
+                brief[field] = "TBC"
+                continue
+
+            sanitized_value = payment_phrase.sub("payment policy TBC", value)
+            # Remove model-generated qualifiers left around the replaced phrase,
+            # including parenthetical or trailing "enabled/disabled at launch".
+            sanitized_value = re.sub(
+                r"(payment policy TBC)\\s*(?:\\([^)]*\\))?(?:\\s+(?:enabled|disabled)(?:\\s+at\\s+launch)?)?",
+                r"\\1",
+                sanitized_value,
+                flags=re.IGNORECASE,
+            )
+            brief[field] = sanitized_value
 
     for deliverable in result_data.get("deliverables", []):
         if not isinstance(deliverable, dict):
             continue
         description = deliverable.get("desc", "")
         if isinstance(description, str) and payment_phrase.search(description):
-            deliverable["desc"] = payment_phrase.sub("payment policy TBC", description)
+            sanitized_description = payment_phrase.sub("payment policy TBC", description)
+            deliverable["desc"] = re.sub(
+                r"(payment policy TBC)\\s*(?:\\([^)]*\\))?(?:\\s+(?:enabled|disabled)(?:\\s+at\\s+launch)?)?",
+                r"\\1",
+                sanitized_description,
+                flags=re.IGNORECASE,
+            )
 
     return result_data
 
