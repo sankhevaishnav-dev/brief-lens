@@ -39,7 +39,7 @@ def test_device_inventory_software_without_inventory_management_domain_uses_gene
 
 
 @pytest.mark.parametrize(
-    ("request", "expected"),
+    ("project_request", "expected"),
     [
         ("Create an e-commerce website for selling handmade products.", "ecommerce"),
         ("Build a bakery website with online orders.", "ecommerce"),
@@ -51,8 +51,8 @@ def test_device_inventory_software_without_inventory_management_domain_uses_gene
         ("Build a Windows desktop application for invoicing.", "desktop_app"),
     ],
 )
-def test_detects_domain_specific_templates(request, expected):
-    assert detect_project_type(request) == expected
+def test_detects_domain_specific_templates(project_request, expected):
+    assert detect_project_type(project_request) == expected
 
 
 def test_mobile_app_takes_precedence_when_request_also_mentions_website():
