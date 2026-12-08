@@ -32,6 +32,37 @@ from app.rules.contradiction_detection import detect_payment_policy_conflict
 load_dotenv()
 
 
+
+def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
+    """Prevent either side of a detected payment contradiction becoming settled scope."""
+    payment_phrase = re.compile(
+        r"\\b(?:(?:online|card|credit|debit)\\s+)?payments?\\b"
+        r"(?:\\s+(?:gateway|integration|functionality|capability|processing))?"
+        r"(?:\\s+(?:that\\s+)?(?:remains?|is|will\\s+remain|will\\s+be)"
+        r"\\s+disabled\\s+at\\s+launch)?",
+        re.IGNORECASE,
+    )
+
+    project_details = result_data.get("project_details", {})
+    if isinstance(project_details, dict) and "payment_method" in project_details:
+        project_details["payment_method"] = ""
+
+    brief = result_data.get("brief", {})
+    if isinstance(brief, dict):
+        for field, value in brief.items():
+            if isinstance(value, str) and payment_phrase.search(value):
+                brief[field] = payment_phrase.sub("payment policy TBC", value)
+
+    for deliverable in result_data.get("deliverables", []):
+        if not isinstance(deliverable, dict):
+            continue
+        description = deliverable.get("desc", "")
+        if isinstance(description, str) and payment_phrase.search(description):
+            deliverable["desc"] = payment_phrase.sub("payment policy TBC", description)
+
+    return result_data
+
+
 def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -> list:
     """Avoid presenting subjective style words as settled deliverable specifications."""
     subjective_terms = {
@@ -486,6 +517,8 @@ IMPORTANT RULES:
     # Deterministically detect opposing payment instructions instead of trusting
     # the model to select one side of a contradiction.
     payment_conflict = detect_payment_policy_conflict(original_text)
+    if payment_conflict:
+        result_data = sanitize_payment_conflict_outputs(result_data)
     if payment_conflict:
         conflict_reason = payment_conflict["reason"]
         for quote in (payment_conflict["positive_quote"], payment_conflict["negative_quote"]):
