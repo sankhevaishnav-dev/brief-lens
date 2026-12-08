@@ -2,6 +2,10 @@ from app.rules.vague_terms import (
     apply_vague_terms_to_requirements,
     detect_vague_terms,
 )
+from app.services.ai_service import (
+    sanitize_deliverable_descriptions,
+    sanitize_subjective_design_preferences,
+)
 
 
 def test_detects_modern_and_quickly():
@@ -149,3 +153,47 @@ def test_premium_term_downgrades_existing_design_requirement():
     assert len(result) == 1
     assert result[0]["status"] == "Unclear"
     assert "subjective" in result[0]["reason"]
+
+
+def test_subjective_style_word_does_not_become_project_design_specification():
+    request = "Create a premium, modern website."
+    vague_results = detect_vague_terms(request)
+    project_details = {"design_preferences": "Luxury minimalist design"}
+
+    result = sanitize_subjective_design_preferences(project_details, vague_results)
+
+    assert result["design_preferences"] == ""
+
+
+def test_subjective_style_word_in_deliverable_is_replaced_with_clarification():
+    request = "Create a premium website."
+    vague_results = detect_vague_terms(request)
+    deliverables = [{
+        "item": "Website design",
+        "desc": "A premium, modern visual design",
+    }]
+
+    result = sanitize_deliverable_descriptions(deliverables, vague_results)
+
+    assert result[0]["desc"] == "Design specifications need client clarification."
+
+
+def test_unrelated_deliverables_are_preserved_when_no_subjective_term_is_present():
+    vague_results = detect_vague_terms("Create a premium website.")
+    deliverables = [{
+        "item": "Contact form",
+        "desc": "A contact form with name, email, and message fields",
+    }]
+
+    result = sanitize_deliverable_descriptions(deliverables, vague_results)
+
+    assert result[0]["desc"] == "A contact form with name, email, and message fields"
+
+
+def test_design_preferences_are_preserved_when_request_has_no_subjective_style_word():
+    vague_results = detect_vague_terms("Create a 5-page website with a contact form.")
+    project_details = {"design_preferences": "Blue and white colour palette"}
+
+    result = sanitize_subjective_design_preferences(project_details, vague_results)
+
+    assert result["design_preferences"] == "Blue and white colour palette"
