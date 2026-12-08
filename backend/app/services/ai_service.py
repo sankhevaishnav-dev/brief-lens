@@ -509,7 +509,7 @@ IMPORTANT RULES:
             )
             response = _generate_with_groq(prompt, response_json_schema)
             active_provider = "Groq"
-            active_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+            active_model = getattr(response, "model", os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"))
 
     if not response or not response.text:
         raise ValueError(f"{active_provider} model {active_model} returned an empty response.")
