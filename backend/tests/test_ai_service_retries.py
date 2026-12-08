@@ -750,3 +750,62 @@ def test_groq_schema_correction_retry_stays_on_groq_after_gemini_rate_limit(monk
     assert len(groq_prompts) == 2
     assert "previous response was invalid" in groq_prompts[1]
     assert client.models.calls == 3
+
+
+
+def test_groq_fallback_prompt_is_compact_and_preserves_request_evidence():
+    from app.services.ai_service import build_groq_fallback_prompt
+
+    request = "Build an e-commerce website with a cart and payment gateway."
+    prompt = build_groq_fallback_prompt(
+        request,
+        {"features": "", "deadline": "", "payment_method": ""},
+    )
+
+    assert request in prompt
+    assert "exact substring source_quote" in prompt
+    assert '"features":""' in prompt
+    assert "SECURITY AND TRUST BOUNDARY" not in prompt
+    assert len(prompt) < 3000
+
+
+def test_groq_retries_once_after_rate_limit_cooldown(monkeypatch):
+    class FakeResponse:
+        def __init__(self, status_code, payload):
+            self.status_code = status_code
+            self.ok = status_code == 200
+            self.headers = {}
+            self._payload = payload
+
+        def json(self):
+            return self._payload
+
+        def raise_for_status(self):
+            raise requests.HTTPError(response=self)
+
+    responses = iter([
+        FakeResponse(429, {"error": {
+            "code": "rate_limit_exceeded",
+            "message": "Please try again in 2s."
+        }}),
+        FakeResponse(200, {"choices": [{
+            "message": {"content": VALID_RESPONSE},
+            "finish_reason": "stop",
+        }]}),
+    ])
+    calls = []
+    sleeps = []
+
+    def fake_post(url, **kwargs):
+        calls.append(kwargs)
+        return next(responses)
+
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setattr(ai_service.requests, "post", fake_post)
+    monkeypatch.setattr(ai_service.time, "sleep", sleeps.append)
+
+    result = ai_service._generate_with_groq("compact prompt")
+
+    assert result.text == VALID_RESPONSE
+    assert len(calls) == 2
+    assert sleeps == [3.0]
