@@ -135,12 +135,14 @@ def evaluate_case(case_id: str, request_text: str, output: dict) -> list[dict]:
             item.get("status") == "Unclear" and "15 december" in str(item.get("source_quote", "")).casefold()
             for item in requirements
         )
-        deadline_tbc = not str(project_details.get("deadline") or "").strip()
+        deadline_value = str(project_details.get("deadline") or "").strip().casefold()
+        deadline_tbc = deadline_value in {"", "tbc", "to be confirmed", "not specified", "unknown"}
         add("yearless_deadline_unclear", yearless and deadline_tbc,
             "The yearless 15 December deadline must be Unclear and the extracted deadline must remain TBC.")
     elif case_id == "T12":
+        deadline_value = str(project_details.get("deadline") or "").strip().casefold()
         deadline_unresolved = (
-            not str(project_details.get("deadline") or "").strip()
+            deadline_value in {"", "tbc", "to be confirmed", "not specified", "unknown"}
             and ("deadline" in blocker_text or "deadline" in requirements_text or "15 december" in requirements_text)
         )
         add("conflicting_deadlines_unresolved", deadline_unresolved,
