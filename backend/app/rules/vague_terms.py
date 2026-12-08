@@ -94,3 +94,16 @@ def has_conflicting_deadlines(original_text: str) -> bool:
     )
     dates = {match.group(1).casefold() for match in re.finditer(date_pattern, original_text, re.IGNORECASE)}
     return len(dates) > 1
+
+
+
+def has_incomplete_deadline(original_text: str) -> bool:
+    """Detect an explicit day/month deadline that omits its year."""
+    pattern = (
+        r"\b(?:by|before|no later than|deadline(?: is)?(?: now)?|"
+        r"launch(?: by| on)?)\s+"
+        r"(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+|"
+        r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?)\b"
+        r"(?!\s*,?\s+\d{4})"
+    )
+    return bool(re.search(pattern, str(original_text or ""), re.IGNORECASE))
