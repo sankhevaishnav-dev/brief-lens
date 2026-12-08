@@ -41,7 +41,7 @@ class ClientQuestion(BaseModel):
 
 class BriefAnalysisResponse(BaseModel):
     original_request: str
-    project_type: Literal["website", "mobile_app", "general_software"] = "general_software"
+    project_type: Literal["website", "mobile_app", "general_software", "ecommerce", "restaurant_booking", "fitness_booking", "inventory_management", "dashboard", "api", "portal", "desktop_app"] = "general_software"
     requirements: list[Requirement]
     missing_fields: list[MissingField]
     critical_blockers: list[str]
