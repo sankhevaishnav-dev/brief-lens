@@ -43,3 +43,30 @@ def has_conflicting_deadlines(original_text: str) -> bool:
     date_pattern = r"\b(?:by|before|no later than|deadline(?: is)?|launch(?: by| on)?)\s+(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|\d{4}-\d{2}-\d{2})"
     dates = {m.group(1).casefold() for m in re.finditer(date_pattern, original_text, re.IGNORECASE)}
     return len(dates) > 1
+
+
+
+def extract_explicit_mobile_app_features(original_text: str) -> list:
+    """Extract a small set of clearly stated mobile-app capabilities with exact quotes."""
+    patterns = (
+        (r"\\btrack attendance\\b", "Attendance tracking"),
+        (r"\\battendance tracking\\b", "Attendance tracking"),
+        (r"\\btrack (?:the )?exam schedules?\\b", "Exam schedule tracking"),
+        (r"\\bexam schedule tracking\\b", "Exam schedule tracking"),
+        (r"\\btrack (?:the )?class schedules?\\b", "Class schedule tracking"),
+        (r"\\btrack (?:the )?grades?\\b", "Grade tracking"),
+    )
+    found = []
+    seen = set()
+    for pattern, label in patterns:
+        match = re.search(pattern, original_text, re.IGNORECASE)
+        if match and label not in seen:
+            found.append({
+                "text": label,
+                "status": "Confirmed",
+                "source_quote": match.group(0),
+                "verification_status": "quote_found",
+                "reason": "",
+            })
+            seen.add(label)
+    return found
