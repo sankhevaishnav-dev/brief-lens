@@ -482,7 +482,7 @@ function App() {
     }
   }
 
-  const applyClientResponses = () => {
+  const applyClientResponses = async () => {
     if (!result) return
     const entries = Object.entries(clientAnswers).map(([field, answer]) => [field, { ...answer, status: answer.status || 'resolved' }]).filter(([, answer]) =>
       (answer.status === 'resolved' && String(answer.text || '').trim()) || answer.status === 'unclear' || answer.status === 'not_applicable'
@@ -491,17 +491,45 @@ function App() {
       setNotice('Add an answer and choose its resolution status for at least one open decision.')
       return
     }
+    let conflicts = []
+    let reconciliationWarning = ''
+    if (clientReply.trim()) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/briefs/reconcile`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ original_request: result.original_request, client_reply: clientReply.trim() }),
+        })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data.detail || 'Conflict check failed.')
+        conflicts = Array.isArray(data.conflicts) ? data.conflicts : []
+      } catch (err) {
+        reconciliationWarning = ` Conflict check unavailable: ${err.message}`
+      }
+    }
+    const conflictFields = new Set(conflicts.map(item => item.field))
     const answerMap = new Map(entries)
     const updatedMissing = (result.missing_fields || []).map(item => {
       const answer = answerMap.get(item.field)
-      if (!answer) return item
+      const matchingConflict = conflicts.find(conflict =>
+        conflict.field.toLowerCase() === String(item.label || item.field).toLowerCase()
+        || conflict.field.toLowerCase() === String(item.field).replaceAll('_', ' ').toLowerCase()
+      )
+      if (!answer && !matchingConflict) return item
       return {
         ...item,
-        resolution_status: answer.status,
-        client_answer: String(answer.text || '').trim(),
+        resolution_status: matchingConflict ? 'unclear' : answer.status,
+        client_answer: answer ? String(answer.text || '').trim() : item.client_answer || '',
         answer_provenance: 'Client follow-up manually entered by the project owner',
+        ...(matchingConflict ? { conflict_reason: matchingConflict.reason } : {}),
       }
     })
+    if (conflictFields.size) {
+      setClientAnswers(current => Object.fromEntries(Object.entries(current).map(([field, answer]) => [
+        field,
+        conflictFields.has(field) ? { ...answer, status: 'unclear' } : answer,
+      ])))
+    }
     const resolvedCount = updatedMissing.filter(item => item.resolution_status === 'resolved' && item.client_answer).length
     const notApplicableCount = updatedMissing.filter(item => item.resolution_status === 'not_applicable').length
     const base = result.base_readiness_score || result.readiness_score || {}
@@ -511,6 +539,9 @@ function App() {
       ...result,
       missing_fields: updatedMissing,
       base_readiness_score: base,
+      critical_blockers: [...new Set([...(result.critical_blockers || []), ...conflicts.map(item => item.reason)])],
+      followup_conflicts: [...(result.followup_conflicts || []), ...conflicts],
+      client_questions: [...(result.client_questions || []), ...conflicts.map(item => ({ question: item.question, priority: 'high', linked_gap: item.field }))],
       client_responses: [
         ...(result.client_responses || []),
         {
@@ -521,6 +552,7 @@ function App() {
             status: answer.status,
             provenance: 'Client follow-up manually entered by the project owner',
           })),
+          conflicts,
           recorded_at: new Date().toISOString(),
         },
       ],
@@ -533,7 +565,7 @@ function App() {
     }
     setResult(updatedResult)
     setReviewConfirmed(false)
-    setNotice('Client answers recorded separately from the original request. Review the updated decisions, then save the project to create a version snapshot.')
+    setNotice(`Client answers recorded separately from the original request. ${conflicts.length ? conflicts.length + ' conflict(s) detected; affected decisions remain unresolved.' : 'No supported payment/deadline conflict was detected.'}${reconciliationWarning} Review the updated decisions, then save the project to create a version snapshot.`)
   }
 
   const copyText = async (text, label) => {
