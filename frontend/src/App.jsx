@@ -164,6 +164,36 @@ function App() {
     }
   }
 
+  const exportApprovedPdf = async () => {
+    if (!activeProjectId || !reviewConfirmed) return
+    try {
+      const update = await fetch(`${API_BASE_URL}/api/briefs/${activeProjectId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          original_request: result.original_request, result, brief,
+          brief_edits: briefEdits, deliverables, client_responses: clientResponses,
+          review_confirmed: true,
+        }),
+      })
+      if (!update.ok) throw new Error('Save before export failed')
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${activeProjectId}/export`)
+      if (!response.ok) throw new Error('PDF export failed')
+      const file = await response.blob()
+      const url = URL.createObjectURL(file)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `brief-lens-${activeProjectId}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      setNotice('Approved PDF exported.')
+    } catch {
+      setNotice('Could not export the PDF. Check that the project is saved and the backend is running.')
+    }
+  }
+
   const saveClientResponses = async (event) => {
     event.preventDefault()
     if (!result) return
@@ -464,7 +494,7 @@ function App() {
             <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
             <div className="review-confirmation"><label htmlFor="review-confirmation"><input id="review-confirmation" type="checkbox" checked={reviewConfirmed} onChange={event => setReviewConfirmed(event.target.checked)} /> <span>I have reviewed the original request, source quotes, unresolved decisions, deliverables and client questions. I understand that edits are not verified against the source.</span></label></div>
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief} disabled={!reviewConfirmed}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist} disabled={!reviewConfirmed}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions} disabled={!reviewConfirmed}>Copy questions</button></div>
-            {activeProjectId && projects.some(project => project.id === activeProjectId && project.persisted) && reviewConfirmed && <a className="secondary-button" href={`${API_BASE_URL}/api/briefs/${activeProjectId}/export`} target="_blank" rel="noreferrer">Export approved PDF ↗</a>}
+            {activeProjectId && projects.some(project => project.id === activeProjectId && project.persisted) && reviewConfirmed && <button type="button" className="secondary-button" onClick={exportApprovedPdf}>Export approved PDF ↗</button>}
             <p className="review-note">Confirming review enables copying; it does not make AI output an agreed project specification. Obtain client agreement separately.</p>
           </section>
           <div className="report-end"><span>BRIEFLENS · PROJECT CLARITY WORKSPACE</span><button className="text-button" type="button" onClick={startNewProject}>＋ Start a new project</button></div>
