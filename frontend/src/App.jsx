@@ -247,6 +247,8 @@ function App() {
       setBrief(data.brief && typeof data.brief === 'object' && !Array.isArray(data.brief) ? data.brief : {})
       setBriefEdits({})
       setDeliverables((Array.isArray(data.deliverables) ? data.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
+      setClientReply('')
+      setClientAnswers({})
     } catch (err) {
       setError(err.message || 'Could not connect to the BriefLens API. Please try again.')
     } finally {
@@ -321,8 +323,8 @@ function App() {
 
   const applyClientResponses = () => {
     if (!result) return
-    const entries = Object.entries(clientAnswers).filter(([, answer]) =>
-      answer && (answer.status === 'resolved' || answer.status === 'unclear' || answer.status === 'not_applicable')
+    const entries = Object.entries(clientAnswers).map(([field, answer]) => [field, { ...answer, status: answer.status || 'resolved' }]).filter(([, answer]) =>
+      (answer.status === 'resolved' && String(answer.text || '').trim()) || answer.status === 'unclear' || answer.status === 'not_applicable'
     )
     if (!entries.length) {
       setNotice('Add an answer and choose its resolution status for at least one open decision.')
@@ -341,12 +343,13 @@ function App() {
     })
     const resolvedCount = updatedMissing.filter(item => item.resolution_status === 'resolved' && item.client_answer).length
     const notApplicableCount = updatedMissing.filter(item => item.resolution_status === 'not_applicable').length
-    const base = result.readiness_score || {}
+    const base = result.base_readiness_score || result.readiness_score || {}
     const total = Math.max(0, Number(base.total_fields || 0) - notApplicableCount)
     const resolved = Math.min(total, Number(base.resolved_fields || 0) + resolvedCount)
     const updatedResult = {
       ...result,
       missing_fields: updatedMissing,
+      base_readiness_score: base,
       client_responses: [
         ...(result.client_responses || []),
         {
@@ -504,7 +507,7 @@ function App() {
             <button type="button" className="primary-button" onClick={applyClientResponses}>Apply client answers <span>→</span></button>
             {(result.client_responses || []).length > 0 && <p className="review-note">{result.client_responses.length} client response update(s) recorded. Original request quotes have not been changed.</p>}
           </section>
-          <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
+          <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">07</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
             <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
             <div className="review-confirmation"><label htmlFor="review-confirmation"><input id="review-confirmation" type="checkbox" checked={reviewConfirmed} onChange={event => setReviewConfirmed(event.target.checked)} /> <span>I have reviewed the original request, source quotes, unresolved decisions, deliverables and client questions. I understand that edits are not verified against the source.</span></label></div>
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief} disabled={!reviewConfirmed}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist} disabled={!reviewConfirmed}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions} disabled={!reviewConfirmed}>Copy questions</button></div>
