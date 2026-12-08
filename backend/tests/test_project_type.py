@@ -6,7 +6,7 @@ from app.rules.project_type import detect_project_type
 @pytest.mark.parametrize(
     "project_request",
     [
-        "Build a website for my bakery with online orders.",
+        "Build a website for my bakery with a contact form.",
         "Develop a web application for managing staff.",
         "Build a browser-based platform for managing customer bookings.",
     ],
@@ -41,6 +41,7 @@ def test_device_inventory_software_without_inventory_management_domain_uses_gene
     ("request", "expected"),
     [
         ("Create an e-commerce website for selling handmade products.", "ecommerce"),
+        ("Build a bakery website with online orders.", "ecommerce"),
         ("Build a restaurant table booking and reservation website.", "restaurant_booking"),
         ("Create a fitness class booking platform.", "fitness_booking"),
         ("Build an analytics dashboard for sales KPIs.", "dashboard"),
