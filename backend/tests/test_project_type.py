@@ -7,7 +7,6 @@ from app.rules.project_type import detect_project_type
     "project_request",
     [
         "Build a website for my bakery with online orders.",
-        "Develop a web application for managing staff.",
         "Create an e-commerce website for selling handmade products.",
         "Build a browser-based platform for managing customer bookings.",
     ],
@@ -72,3 +71,15 @@ def test_detection_is_case_insensitive():
 )
 def test_detects_additional_project_types(project_request, expected):
     assert detect_project_type(project_request) == expected
+
+
+def test_web_application_for_task_management_uses_general_software_checklist():
+    assert detect_project_type(
+        "Build a task management web application with task creation and assignment."
+    ) == "general_software"
+
+
+def test_explicit_website_word_still_uses_website_checklist():
+    assert detect_project_type(
+        "Build a website for a task management product."
+    ) == "website"
