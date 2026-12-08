@@ -678,7 +678,7 @@ def test_groq_fallback_avoids_provider_json_mode_for_nested_brief_response(monke
     assert response.text == VALID_RESPONSE
     assert captured["url"].endswith("/chat/completions")
     assert "response_format" not in captured["json"]
-    assert captured["json"]["max_tokens"] == 8192
+    assert captured["json"]["max_tokens"] == 4096
     assert "Return only the JSON object requested" in captured["json"]["messages"][0]["content"]
 
 
