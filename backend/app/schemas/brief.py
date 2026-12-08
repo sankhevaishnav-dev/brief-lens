@@ -1,5 +1,4 @@
-import json
-from typing import Any, Literal
+from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 
@@ -41,7 +40,7 @@ class ClientQuestion(BaseModel):
 
 class BriefAnalysisResponse(BaseModel):
     original_request: str
-    project_type: Literal["website", "mobile_app", "general_software", "ecommerce", "restaurant_booking", "fitness_booking", "inventory_management", "dashboard", "api", "portal", "desktop_app"] = "general_software"
+    project_type: Literal["website", "mobile_app", "general_software"] = "general_software"
     requirements: list[Requirement]
     missing_fields: list[MissingField]
     critical_blockers: list[str]
@@ -49,35 +48,6 @@ class BriefAnalysisResponse(BaseModel):
     client_questions: list[ClientQuestion]
     project_details: dict[str, str]
     brief: dict[str, str]
-    readiness_score: dict = Field(default_factory=dict)
-
-
-class ProjectSaveRequest(BaseModel):
-    data: dict[str, Any]
-
-    @field_validator("data")
-    @classmethod
-    def validate_payload_size(cls, value):
-        try:
-            serialized = json.dumps(value, ensure_ascii=False)
-        except (TypeError, ValueError) as error:
-            raise ValueError("Project data must be JSON serializable.") from error
-        if len(serialized.encode("utf-8")) > 500_000:
-            raise ValueError("Project data must be smaller than 500 KB.")
-        return value
-
-
-class ProjectUpdateRequest(ProjectSaveRequest):
-    pass
-
-
-class RestoreVersionRequest(BaseModel):
-    version: int = Field(ge=1)
-
-
-class FollowUpReconciliationRequest(BaseModel):
-    original_request: str = Field(min_length=1, max_length=10000)
-    client_reply: str = Field(min_length=1, max_length=10000)
 
 
 GEMINI_RESPONSE_SCHEMA = {
