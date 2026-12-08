@@ -586,7 +586,7 @@ function App() {
     }
     const conflictFields = new Set((result.missing_fields || []).filter(item =>
       conflicts.some(conflict =>
-        conflict.field.toLowerCase() === String(item.label || item.field).toLowerCase()
+        conflict.field.toLowerCase() === String(item.label || item.field).replaceAll('_', ' ').toLowerCase()
         || conflict.field.toLowerCase() === String(item.field).replaceAll('_', ' ').toLowerCase()
       )
     ).map(item => item.field))
@@ -619,7 +619,7 @@ function App() {
     const resolved = Math.min(total, Number(base.resolved_fields || 0) + resolvedCount)
     const resolvedLabels = updatedMissing
       .filter(item => item.resolution_status === 'resolved' || item.resolution_status === 'not_applicable')
-      .map(item => String(item.label || item.field).toLowerCase())
+      .map(item => String(item.label || item.field).replaceAll('_', ' ').toLowerCase())
     const remainingBlockers = (result.critical_blockers || []).filter(blocker =>
       !resolvedLabels.some(label => String(blocker).toLowerCase().includes(label))
     )
@@ -690,7 +690,7 @@ function App() {
     const outputs = deliverables.map(item => `Deliverable: [${item.done ? 'x' : ' '}] ${item.item} — ${item.desc}`)
     copyText([...requirements, ...missing, ...blockers, ...outputs].join('\n\n'), 'Checklist')
   }
-  const copyQuestions = () => copyText((result.client_questions || []).filter(item => !(result.missing_fields || []).some(field => ['resolved', 'not_applicable'].includes(field.resolution_status) && String(item.linked_gap || '').toLowerCase().includes(String(field.label || field.field).toLowerCase()))).map((item, index) => `${index + 1}. [${item.priority}] ${item.question}\nLinked gap: ${item.linked_gap}`).join('\n\n'), 'Client questions')
+  const copyQuestions = () => copyText((result.client_questions || []).filter(item => !(result.missing_fields || []).some(field => ['resolved', 'not_applicable'].includes(field.resolution_status) && String(item.linked_gap || '').toLowerCase().includes(String(field.label || field.field).replaceAll('_', ' ').toLowerCase()))).map((item, index) => `${index + 1}. [${item.priority}] ${item.question}\nLinked gap: ${item.linked_gap}`).join('\n\n'), 'Client questions')
 
   const requirements = result?.requirements || []
   const confirmed = requirements.filter(item => item.status === 'Confirmed')
