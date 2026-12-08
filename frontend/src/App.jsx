@@ -59,6 +59,8 @@ function App() {
   const [notice, setNotice] = useState('')
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [projects, setProjects] = useState(readStoredProjects)
+  const [clientResponses, setClientResponses] = useState({})
+  const [responseSaving, setResponseSaving] = useState(false)
   const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
@@ -97,22 +99,82 @@ function App() {
       activeProjectId,
     }))
   }, [request, result, brief, briefEdits, deliverables, activeProjectId])
-  const saveProject = () => {
+  const saveProject = async () => {
     if (!result) return
-    const id = activeProjectId || crypto.randomUUID()
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
-    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, briefEdits, deliverables }
-    setProjects(current => [project, ...current.filter(item => item.id !== id)])
-    setActiveProjectId(id)
-    setNotice('Project saved in this browser.')
+    const payload = {
+      title,
+      original_request: result.original_request,
+      result,
+      brief,
+      brief_edits: briefEdits,
+      deliverables,
+      client_responses: clientResponses,
+      review_confirmed: reviewConfirmed,
+    }
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/briefs`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      if (!response.ok) throw new Error('The API could not save this brief.')
+      const saved = await response.json()
+      const project = {
+        id: saved.id, title, savedAt: saved.created_at, updatedAt: saved.updated_at,
+        request: result.original_request, result, brief, briefEdits, deliverables,
+        clientResponses, persisted: true,
+      }
+      setProjects(current => [project, ...current.filter(item => item.id !== saved.id)])
+      setActiveProjectId(saved.id)
+      setNotice('Project saved to the BriefLens SQLite library.')
+    } catch {
+      setNotice('Could not save to SQLite. Your current browser draft is still available; check the API connection.')
+    }
+  }
+
+  const saveClientResponses = async (event) => {
+    event.preventDefault()
+    if (!result) return
+    setResponseSaving(true)
+    try {
+      let id = activeProjectId
+      if (!id || !projects.some(project => project.id === id && project.persisted)) {
+        const response = await fetch(`${API_BASE_URL}/api/briefs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            original_request: result.original_request, result, brief,
+            brief_edits: briefEdits, deliverables, client_responses: clientResponses,
+            review_confirmed: reviewConfirmed,
+          }),
+        })
+        if (!response.ok) throw new Error('Save failed')
+        const saved = await response.json()
+        id = saved.id
+        setActiveProjectId(id)
+        setProjects(current => [{ id, title: result.original_request.slice(0, 55), request: result.original_request, result, brief, briefEdits, deliverables, clientResponses, persisted: true, savedAt: saved.created_at }, ...current.filter(item => item.id !== id)])
+      }
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ client_responses: clientResponses }),
+      })
+      if (!response.ok) throw new Error('Response save failed')
+      setNotice('Client answers saved with this brief.')
+    } catch {
+      setNotice('Could not save client answers. Save the project and check the API connection.')
+    } finally {
+      setResponseSaving(false)
+    }
   }
   const openProject = (project) => {
     setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
-    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice(''); setReviewConfirmed(false)
+    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setClientResponses(project.clientResponses || {}); setNotice(''); setReviewConfirmed(false)
     setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
   const startNewProject = () => {
-    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
+    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([]); setClientResponses({})
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -162,6 +224,7 @@ function App() {
       setBrief(data.brief && typeof data.brief === 'object' && !Array.isArray(data.brief) ? data.brief : {})
       setBriefEdits({})
       setDeliverables((Array.isArray(data.deliverables) ? data.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
+      setClientResponses({})
     } catch (err) {
       setError(err.message || 'Could not connect to the BriefLens API. Please try again.')
     } finally {
@@ -319,7 +382,7 @@ function App() {
       {result && (
         <div className="report" aria-live="polite" ref={reportRef}>
           <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
-          <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
+          <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#client-responses">Client responses</a><a href="#editable-brief">Editable brief</a></nav>
           <div className="report-content">
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
@@ -350,10 +413,17 @@ function App() {
           <section className="panel report-section" id="questions"><div className="card-title"><span className="number-tag">05</span><div><h3>Questions for the client</h3><p>Prioritised follow-ups connected to unresolved details.</p></div></div>
             {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
           </section>
-          <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
+          <section className="panel report-section" id="client-responses"><div className="card-title"><span className="number-tag">06</span><div><h3>Client response form</h3><p>Record the client’s answers manually, then keep them with this saved brief.</p></div></div>
+            <form className="client-response-form" onSubmit={saveClientResponses}>
+              {questions.length === 0 ? <p className="empty-state">There are no open questions to answer.</p> : questions.map((item, index) => <label className="brief-field" key={index}><span>{item.question}<small className="edit-provenance">Linked gap: {item.linked_gap}</small></span><textarea rows={2} value={clientResponses[index] || ''} placeholder="Record the client's response…" onChange={event => setClientResponses(current => ({ ...current, [index]: event.target.value }))} /></label>)}
+              <button className="secondary-button" type="submit" disabled={responseSaving || questions.length === 0}>{responseSaving ? 'Saving answers…' : 'Save client answers'}</button>
+            </form>
+          </section>
+          <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">07</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
             <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
             <div className="review-confirmation"><label htmlFor="review-confirmation"><input id="review-confirmation" type="checkbox" checked={reviewConfirmed} onChange={event => setReviewConfirmed(event.target.checked)} /> <span>I have reviewed the original request, source quotes, unresolved decisions, deliverables and client questions. I understand that edits are not verified against the source.</span></label></div>
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief} disabled={!reviewConfirmed}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist} disabled={!reviewConfirmed}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions} disabled={!reviewConfirmed}>Copy questions</button></div>
+            {activeProjectId && projects.some(project => project.id === activeProjectId && project.persisted) && <a className="secondary-button" href={`${API_BASE_URL}/api/briefs/${activeProjectId}/export`} target="_blank" rel="noreferrer">Export approved PDF ↗</a>}
             <p className="review-note">Confirming review enables copying; it does not make AI output an agreed project specification. Obtain client agreement separately.</p>
           </section>
           <div className="report-end"><span>BRIEFLENS · PROJECT CLARITY WORKSPACE</span><button className="text-button" type="button" onClick={startNewProject}>＋ Start a new project</button></div>
