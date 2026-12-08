@@ -690,7 +690,7 @@ function App() {
     const outputs = deliverables.map(item => `Deliverable: [${item.done ? 'x' : ' '}] ${item.item} — ${item.desc}`)
     copyText([...requirements, ...missing, ...blockers, ...outputs].join('\n\n'), 'Checklist')
   }
-  const copyQuestions = () => copyText((result.client_questions || []).filter(item => !(result.missing_fields || []).some(field => ['resolved', 'not_applicable'].includes(field.resolution_status) && String(item.linked_gap || '').toLowerCase().includes(String(field.label || field.field).replaceAll('_', ' ').toLowerCase()))).map((item, index) => `${index + 1}. [${item.priority}] ${item.question}\nLinked gap: ${item.linked_gap}`).join('\n\n'), 'Client questions')
+  const copyQuestions = () => copyText((result.client_questions || []).filter(item => !(result.missing_fields || []).some(field => ['resolved', 'not_applicable'].includes(field.resolution_status) && String(item.linked_gap || '').replaceAll('_', ' ').toLowerCase().includes(String(field.label || field.field).replaceAll('_', ' ').toLowerCase()))).map((item, index) => `${index + 1}. [${item.priority}] ${item.question}\nLinked gap: ${item.linked_gap}`).join('\n\n'), 'Client questions')
 
   const requirements = result?.requirements || []
   const confirmed = requirements.filter(item => item.status === 'Confirmed')
