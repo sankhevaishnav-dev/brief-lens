@@ -4,7 +4,7 @@ Baseline branch: `main`
 Baseline commit: `2b085eea970f1f4cd0103482d239cd427dd234b9fc48443ea5465a234bf5db11`  
 Working branch: `round3-all-features`
 
-This inventory combines the Round 2 task plan, the improvement roadmap, and a source inspection of the baseline repository. "Present" means implementation was found in source; it does not mean every behaviour has passed end-to-end verification.
+This inventory combines the Round 1 PDF, Round 2 task plan, improvement roadmap and baseline source inspection. The extended-round instruction is to implement **all features listed in the Round 1 plan, including later/stretch and optional items**, not only the Day-1/core subset. "Present" means implementation was found in source; it does not mean every behaviour has passed end-to-end verification.
 
 ## A. Core request-to-brief workflow
 
@@ -31,12 +31,15 @@ This inventory combines the Round 2 task plan, the improvement roadmap, and a so
 
 ## B. Client response and decision-resolution workflow
 
+The Round 1 workflow describes a builder manually pasting the client's reply back (page 5); the feature list also names a client response form (page 8). Implement both an in-product response form and a manual paste-back path.
+
 | Feature | Baseline status | Round 3 work |
 |---|---|---|
 | Copy prioritised questions for client | Present | Retest |
+| Client response form | Missing as a complete workflow | Implement |
 | Paste client response back into BriefLens | Missing as a complete workflow | Implement |
 | Match answers to open questions / gaps | Missing | Implement with reviewable mapping |
-| Update TBC fields from client answers | Missing | Implement without treating unverified text as original-source evidence |
+| Update TBC fields from client answers | Missing | Implement without treating unverified answers as original-request evidence |
 | Reanalyse follow-up answers and detect new conflicts | Missing | Implement |
 | Mark decisions resolved / still unclear / not applicable | Missing | Implement |
 | Recalculate readiness after answers | Partial foundation only | Connect to resolution state and test |
@@ -47,22 +50,26 @@ This inventory combines the Round 2 task plan, the improvement roadmap, and a so
 |---|---|---|
 | Save project in current browser | Present using localStorage | Preserve compatibility and improve error handling |
 | Reopen saved project in same browser | Present using localStorage | Retest |
-| Persistent server-side storage | Missing | Implement database-backed persistence |
-| Cross-device project access | Missing | Implement through server-side storage and project identifiers |
+| Optional SQLite persistence (Round 1 page 8) | Missing | Implement SQLite-backed storage |
+| Persistent server-side project retrieval | Missing | Implement |
+| Cross-device project access | Missing | Implement through server-side storage and project identifiers, with appropriate access control |
 | Save edits and client answers | Partial/local only | Persist all workflow state |
 | Version history / snapshots | Missing | Implement snapshots on meaningful changes |
 | Restore previous version | Missing | Implement with explicit confirmation |
 | Delete project and associated history | Partial/local only | Implement safely for persistent records |
 
-## D. Export and sharing
+## D. Export, task export and sharing
+
+Round 1 page 8 names copy/export; page 11 explicitly lists task export as future scope. The PDF does not prescribe a task-export provider or file format, so select and document a practical format during implementation rather than claiming one was specified.
 
 | Feature | Baseline status | Round 3 work |
 |---|---|---|
 | Copy brief | Present | Retest formatting and provenance |
 | Copy requirements/checklist | Present | Include source evidence and unresolved state consistently |
 | Copy client questions | Present | Retest |
-| PDF export | Missing | Implement polished, printable PDF with evidence, decisions, deliverables and questions |
+| Optional ReportLab PDF export (Round 1 page 8) | Missing | Implement polished PDF with evidence, decisions, deliverables and questions |
 | Print-friendly report | Partial browser capability only | Add intentional print stylesheet/layout |
+| Task export | Missing | Export approved deliverables/tasks in a practical documented format |
 | Shareable project link | Missing | Evaluate and implement if privacy/security can be handled safely |
 
 ## E. Templates and domain coverage
@@ -72,6 +79,7 @@ This inventory combines the Round 2 task plan, the improvement roadmap, and a so
 | Website checklist | Present | Expand and validate conditional fields |
 | Mobile application checklist | Present | Expand platforms, roles, auth, integrations and feature-specific decisions |
 | General software checklist | Present | Expand and improve domain selection |
+| Additional project-type templates (Round 1 pages 8 and 11) | Partial | Add and validate dedicated templates |
 | E-commerce / online ordering | Partial within website rules | Dedicated requirements and payment/fulfilment separation |
 | Restaurant booking | Partial within website rules | Booking-specific constraints and no inferred payments/delivery |
 | Fitness/class booking | Partial conditional fields | Improve applicability and end-to-end tests |
@@ -79,7 +87,28 @@ This inventory combines the Round 2 task plan, the improvement roadmap, and a so
 | Dashboard / API / portal / desktop software templates | Not established as dedicated templates | Add appropriate categories/checklists |
 | Reusable template schema and validation | Partial JSON checklist structure | Formalise and test template loading |
 
-## F. Reliability, security and responsible use
+## F. Optional integrations
+
+Round 1 page 11 lists optional integrations as future scope but does not name specific services. Treat this as an implementation requirement for an integration capability, not as evidence that any particular vendor was specified.
+
+| Feature | Baseline status | Round 3 work |
+|---|---|---|
+| Optional integrations capability | Not found | Define a small, safe integration boundary and implement at least one useful integration only after documenting its purpose, permissions, setup and verification |
+| Integration settings / credentials handling | Not found | Keep secrets server-side; provide explicit user configuration and safe failure behaviour |
+| Integration disclosure and privacy controls | Partial | Explain what data is sent, to whom and when; require user action before sharing |
+
+## G. API and architecture items from Round 1
+
+| Feature | Baseline status | Round 3 work |
+|---|---|---|
+| POST /api/briefs/analyze | Present | Preserve and regression-test |
+| Optional GET /api/briefs/{id} retrieval | Missing | Implement with persistence and access control |
+| Optional PATCH /api/briefs/{id} edits/review decisions | Missing | Implement with validation and version snapshots |
+| Optional GET /api/briefs/{id}/export | Missing | Implement PDF export endpoint if appropriate |
+| Brief / Requirement / Question / Version data model | Partial | Implement consistent relational records and references |
+| API documentation and error contracts | Present partially | Update and test all new endpoints |
+
+## H. Reliability, security and responsible use
 
 | Feature | Baseline status | Round 3 work |
 |---|---|---|
@@ -91,11 +120,13 @@ This inventory combines the Round 2 task plan, the improvement roadmap, and a so
 | Prompt-injection boundary | Present | Expand adversarial regression tests |
 | CORS configuration | Present | Verify production origins |
 | Privacy disclosure | Present in UI and README | Keep aligned with actual data flow |
+| HTTPS, server-side API keys, restricted access to stored briefs | Partial / deployment-dependent | Verify for all new storage and integration routes |
+| Retention period and deletion process | Not fully established | Define and implement before production use of persistent data |
 | Accessibility / keyboard support | Partial | Audit keyboard, focus, labels, contrast and semantics |
 | Responsive layouts | Partial | Test mobile, tablet and desktop |
-| Observability / diagnostics | Partial | Add safe request-level diagnostics without logging secrets or client content unnecessarily |
+| Observability / diagnostics | Partial | Add safe request-level diagnostics without logging secrets or unnecessary client content |
 
-## G. Testing, documentation and delivery
+## I. Testing, documentation and delivery
 
 | Feature | Baseline status | Round 3 work |
 |---|---|---|
@@ -107,7 +138,7 @@ This inventory combines the Round 2 task plan, the improvement roadmap, and a so
 | Processing-time metric | Raw durations available | Report median and per-case times |
 | Editable-output metric | Not formally measured | Verify all valid runs and user interactions |
 | Edge-case evaluation | Partial historical cases | Add yearless dates, contradictions, negation, repeated requirements, invalid quotes and provider failures |
-| Architecture documentation | Present | Update for database, response workflow, exports and templates |
+| Architecture documentation | Present | Update for database, response workflow, exports, integrations and templates |
 | Testing documentation | Present | Record Round 3 commands, environment and evidence |
 | README and setup instructions | Present | Keep feature claims and deployment/provider details accurate |
 | Privacy/security/accessibility/limitations statement | Partial | Update after implementation and verification |
@@ -115,24 +146,26 @@ This inventory combines the Round 2 task plan, the improvement roadmap, and a so
 | Render deployment | Existing live backend | Deploy only after tested changes are ready |
 | Vercel deployment | Existing frontend; prior quota/deployment issues documented | Last priority, after complete product verification |
 
-## H. Implementation sequence
+## J. Implementation sequence
 
 1. Fix correctness and consistency defects in the existing workflow: TBC normalisation, yearless/relative dates, readiness score invariants, conflict and exclusion handling.
-2. Implement the client response and decision-resolution workflow.
-3. Implement persistent storage, edit/answer persistence, version history and restore.
-4. Implement PDF export and print layout.
+2. Implement the client response form and manual paste-back decision-resolution workflow.
+3. Implement SQLite persistence, retrieval/update APIs, edit/answer persistence, version history and restore.
+4. Implement ReportLab PDF export, print layout and task export.
 5. Expand project categories, templates and domain-specific rules.
-6. Improve extraction quality, contradiction detection, security, accessibility and responsive UX.
-7. Run backend/frontend suites, expanded labelled evaluation, browser workflow checks and production smoke tests.
-8. Update documentation and submission evidence; deploy only after verification. Vercel is last priority.
+6. Define and implement the optional integrations capability with explicit privacy, permission and setup controls.
+7. Improve extraction quality, contradiction detection, security, accessibility and responsive UX.
+8. Run backend/frontend suites, expanded labelled evaluation, browser workflow checks and production smoke tests.
+9. Update documentation and submission evidence; deploy only after verification. Vercel is last priority.
 
 ## Integrity and safety rules
 
+- The extended-round scope includes every Round 1 planned, later/stretch and optional feature listed above; do not drop items because they were labelled optional.
 - Do not mark a feature complete merely because code exists; require tests or a documented manual verification.
 - Preserve the original client request and source evidence.
 - User-provided follow-up answers may resolve a decision, but must be labelled as client-supplied follow-up evidence, not as a quote from the original request.
 - Never silently convert an Unclear item or an assumption into a Confirmed requirement.
 - Keep explicit exclusions and unresolved contradictions visible.
 - Readiness is information completeness, not project success; keep critical blockers visible.
-- Do not claim cross-device persistence, production fallback, PDF export, accessibility compliance or accuracy metrics until verified.
-- Keep all Round 3 work on `round3-all-features`; do not commit directly to `main`.
+- Do not claim cross-device persistence, production fallback, PDF export, integrations, accessibility compliance or accuracy metrics until verified.
+- Keep all work on `round3-all-features`; do not commit directly to `main`.
