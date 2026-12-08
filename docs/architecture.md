@@ -38,8 +38,10 @@ FastAPI exposes `POST /api/briefs/analyze`, project save/retrieve/update/version
 - `website`
 - `mobile_app`
 - `general_software`
+- `ecommerce`, `restaurant_booking`, `fitness_booking`, `inventory_management`
+- `dashboard`, `api`, `portal`, `desktop_app`
 
-The analysis service loads the matching JSON file from `backend/app/checklists`. If the requested checklist file is unavailable, the loader falls back to the general software checklist. Classification is phrase-based; it is not a semantic classifier.
+The analysis service loads the matching JSON file from `backend/app/checklists` and validates its type, unique field names, labels and critical flags before calling the AI provider. If the requested checklist file is unavailable, the loader falls back to the general software checklist. Classification is phrase-based; it is not a semantic classifier.
 
 ### AI provider chain
 
@@ -126,3 +128,8 @@ The frontend stores the project bearer token in the same browser-local saved-pro
 - A print stylesheet provides an A4-friendly report layout.
 
 These workflows are newly added on the working branch and require local lint/build, backend test, API, browser and production persistence verification before they can be called release-ready.
+
+
+### Domain-specific templates
+
+The Round 3 branch adds dedicated JSON templates for e-commerce, restaurant reservations, fitness/class booking, inventory management, analytics dashboards, APIs, client/customer portals and desktop applications. Mobile apps and ordinary websites retain their existing templates. Each template supplies its own project-detail fields to the structured AI response schema; deterministic applicability checks prevent fitness and inventory-specific questions from appearing for unrelated projects. The selected category is returned in the analysis response and shown in the report. The template files and classification rules have tests added, but those tests still require execution.
