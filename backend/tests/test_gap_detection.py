@@ -292,3 +292,15 @@ def test_no_online_ordering_does_not_create_payment_or_fulfilment_gaps():
         "Build a website. Do not include online ordering.",
     )
     assert result == []
+
+
+def test_payment_method_mentioned_as_undecided_does_not_close_payment_gap():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {"payment_method": "To be decided"},
+        checklist,
+        "Build a bakery website with online orders. The payment method is to be decided.",
+    )
+    assert [item["field"] for item in result] == ["payment_method"]
