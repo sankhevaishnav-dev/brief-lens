@@ -228,9 +228,38 @@ def _generate_with_groq(prompt: str):
         )
         response.raise_for_status()
 
-    payload = response.json()
-    content = payload["choices"][0]["message"]["content"]
-    if not content:
+    try:
+        payload = response.json()
+    except ValueError as parse_error:
+        print(
+            "Groq returned a non-JSON success response "
+            f"(content_type={response.headers.get('Content-Type', 'unknown')}, "
+            f"error={type(parse_error).__name__})."
+        )
+        raise ValueError("Groq returned an unreadable response.") from parse_error
+
+    try:
+        choices = payload.get("choices") or []
+        message = choices[0].get("message") or {}
+        content = message.get("content")
+    except (AttributeError, IndexError, TypeError) as shape_error:
+        print(
+            "Groq returned an unexpected response structure "
+            f"(top_level_keys={list(payload)[:12] if isinstance(payload, dict) else 'non-object'}, "
+            f"error={type(shape_error).__name__})."
+        )
+        raise ValueError("Groq returned an unexpected response structure.") from shape_error
+
+    if isinstance(content, list):
+        content = "".join(
+            part.get("text", "") for part in content if isinstance(part, dict)
+        )
+    if not isinstance(content, str) or not content.strip():
+        finish_reason = choices[0].get("finish_reason") if choices else "no_choices"
+        print(
+            "Groq returned no text content "
+            f"(finish_reason={finish_reason}, choices={len(choices)})."
+        )
         raise ValueError("Groq returned an empty response.")
     return SimpleNamespace(text=content)
 
