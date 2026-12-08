@@ -381,3 +381,23 @@ def test_explicitly_undecided_budget_and_authentication_are_not_confirmed(monkey
     assert "Project budget" in missing_labels
     assert "Authentication requirements" in missing_labels
 
+
+
+def test_subjective_style_terms_are_not_repeated_as_deliverable_specifications(monkeypatch):
+    request = "Create a premium, simple website for a bakery."
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["deliverables"] = [{
+        "item": "Bakery website",
+        "desc": "A premium, simple website design for the bakery.",
+    }]
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai(request)
+
+    assert result["deliverables"][0]["desc"] == "Design specifications need client clarification."
+    assert "premium" not in result["deliverables"][0]["desc"].casefold()
+    assert "simple" not in result["deliverables"][0]["desc"].casefold()
