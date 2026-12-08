@@ -707,10 +707,15 @@ IMPORTANT RULES:
             else:
                 # Recover the original casing/spelling for exact substring verification.
                 original_date = next(
-                    match.group(0)
-                    for match in re.finditer(date_pattern, original_text, re.IGNORECASE)
-                    if match.group(0).casefold() == date
+                    (
+                        extracted_date
+                        for extracted_date in extract_deadline_dates(original_text)
+                        if extracted_date.casefold() == date
+                    ),
+                    None,
                 )
+                if not original_date:
+                    continue
                 result_data["requirements"].append({
                     "text": f"Conflicting project deadline: {original_date}",
                     "status": "Unclear",
