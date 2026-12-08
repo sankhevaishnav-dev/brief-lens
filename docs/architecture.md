@@ -26,7 +26,7 @@ flowchart TD
 
 The React application accepts the original client request and calls the FastAPI analysis endpoint. The report presents source wording, requirement status, quote-verification status, missing fields, blockers, deliverables and client questions. The brief is editable in the browser; copy actions format the current edited values.
 
-The frontend reads `VITE_API_URL`. This is a public endpoint configuration value, not a secret. It currently persists the active draft and saved projects in browser `localStorage`. The Round 3 branch now also contains a SQLite project store and token-protected project APIs; the frontend has not yet been connected to those APIs, so the current UI still uses browser-local persistence.
+The frontend reads `VITE_API_URL`. This is a public endpoint configuration value, not a secret. It persists the active draft and saved-project library in browser `localStorage`. The Round 3 branch connects explicit save/open/delete actions to the token-protected SQLite APIs; unsaved edits remain browser-local until the user saves again. The returned bearer token is retained with the local project record so the same browser profile can retrieve, update and delete the server copy.
 
 ### API and validation
 
@@ -109,4 +109,9 @@ The working branch adds `backend/app/services/project_store.py`, using Python's 
 | POST `/api/briefs/{id}/restore` | Restore a snapshot as a new version; prior history is retained |
 | DELETE `/api/briefs/{id}` | Delete the project and cascade-delete its version history |
 
-Set `BRIEFLENS_DB_PATH` to an explicit writable SQLite file path in each deployment environment. The default is `brief_lens.db` relative to the backend process working directory. A host's ephemeral filesystem is not durable across redeployments; configure a persistent disk/volume before describing production server-side persistence as durable. The frontend integration, cross-device user experience, automated API tests, backup/retention policy and production persistence have not yet been verified. The token is a bearer credential: anyone who obtains it can access that project. The user must retain it securely; the API does not currently provide account login or token rotation.
+Set `BRIEFLENS_DB_PATH` to an explicit writable SQLite file path in each deployment environment. The default is `brief_lens.db` relative to the backend process working directory. A host's ephemeral filesystem is not durable across redeployments; configure a persistent disk/volume before describing production server-side persistence as durable. The server API unit tests and frontend-to-server workflow have been added but have not yet been run in the project environment. Cross-device access requires transferring both the project ID and bearer token through a secure user-controlled mechanism; there is no account system or shareable link. Backup/retention policy and production persistence have not yet been verified. The token is a bearer credential: anyone who obtains it can access that project. The user must retain it securely; the API does not currently provide account login or token rotation.
+
+
+### Browser token handling
+
+The frontend stores the project bearer token in the same browser-local saved-project record as the project ID. This supports later retrieval and edits from that browser profile, but it means anyone with access to the browser profile or a successful same-origin script injection could potentially obtain the token. Do not use a shared/public browser profile for sensitive briefs. Never place the token in a URL, analytics event or application log. This is a lightweight private-project capability, not a full multi-user account system.
