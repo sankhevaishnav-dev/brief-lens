@@ -1,0 +1,140 @@
+{
+  "run_at": "2026-12-07T11:43:32.205230+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "case_count": 1,
+  "completed_count": 1,
+  "expected_rejection_count": 0,
+  "error_count": 0,
+  "results": [
+    {
+      "case_id": "T07",
+      "input": "Create a website with a simple, premium design.",
+      "started_at": "2026-12-07T11:43:29.388983+00:00",
+      "status": "completed",
+      "output": {
+        "original_request": "Create a website with a simple, premium design.",
+        "requirements": [
+          {
+            "text": "Create a website",
+            "status": "Confirmed",
+            "source_quote": "Create a website",
+            "verification_status": "quote_found",
+            "reason": ""
+          },
+          {
+            "text": "Simple design",
+            "status": "Unclear",
+            "source_quote": "simple",
+            "verification_status": "quote_found",
+            "reason": "The expected level of simplicity is unclear."
+          },
+          {
+            "text": "Premium design",
+            "status": "Unclear",
+            "source_quote": "premium",
+            "verification_status": "quote_found",
+            "reason": "The term 'premium' is subjective."
+          }
+        ],
+        "missing_fields": [
+          {
+            "field": "Number of pages",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Required website features",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Project deadline",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Project budget",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Who provides website content",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Definition of project completion",
+            "value": "TBC",
+            "priority": "high"
+          }
+        ],
+        "critical_blockers": [
+          "Number of pages",
+          "Required website features",
+          "Project deadline",
+          "Definition of project completion"
+        ],
+        "deliverables": [
+          {
+            "item": "Website",
+            "desc": "A website with a simple, premium design."
+          }
+        ],
+        "client_questions": [
+          {
+            "question": "How many pages will the website need?",
+            "priority": "high",
+            "linked_gap": "Number of pages"
+          },
+          {
+            "question": "What specific features or functionality should the website include?",
+            "priority": "high",
+            "linked_gap": "Required website features"
+          },
+          {
+            "question": "What is the exact deadline for completing the project?",
+            "priority": "high",
+            "linked_gap": "Project deadline"
+          },
+          {
+            "question": "What budget has been allocated for this project?",
+            "priority": "medium",
+            "linked_gap": "Project budget"
+          },
+          {
+            "question": "Who will provide the website content?",
+            "priority": "medium",
+            "linked_gap": "Who provides website content"
+          },
+          {
+            "question": "What criteria will be used to approve the completed project?",
+            "priority": "high",
+            "linked_gap": "Definition of project completion"
+          }
+        ],
+        "project_details": {
+          "page_count": "",
+          "features": "",
+          "deadline": "",
+          "booking_details": "",
+          "payment_method": "",
+          "delivery_pickup": "",
+          "design_preferences": "simple, premium",
+          "content_owner": "",
+          "budget": "",
+          "acceptance_criteria": ""
+        },
+        "brief": {
+          "project_overview": "Create a website.",
+          "objectives": "",
+          "target_audience": "",
+          "scope": "Website creation with design preferences noted as simple and premium.",
+          "timeline": "",
+          "budget": ""
+        }
+      },
+      "duration_seconds": 2.816
+    }
+  ],
+  "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred."
+}

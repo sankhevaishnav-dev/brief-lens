@@ -320,3 +320,42 @@ This is a developer-reported local full-suite result. It does not represent CI o
 - PR #9, `Clarify conflicting online-payment launch decision`, was merged into `fix/round2-evaluation-followups` at commit `92813b5ca80b3a49c002ba22bba4a08b75bb1777f355a326a285d07f34e4af5f`.
 - Render deployment `dep-dcbftbuc6qcc73c67rl0` reached status `live` for that commit.
 - Production UI retest of the restaurant conflict scenario is still required. Do not mark the new wording as production-verified until the result is observed in the live application.
+
+## Latest production workflow tests - 8 December 2026
+
+The project developer manually tested the deployed BriefLens application at
+https://brief-lens-nine.vercel.app. The following results were observed
+and reviewed from the application output.
+
+These are developer-reported manual production tests, not independent
+audits or automated browser-test results.
+
+| ID | Scenario | Observed result | Status |
+|---|---|---|---|
+| T21 | Three-page photography portfolio with contact form | Both explicit requirements were confirmed with source quotes. Missing deadline, completion criteria, budget and content ownership were surfaced. Critical blockers and linked client questions were generated. Editing the brief and copying the edited brief worked. | PASS |
+| T22 | Student mobile app for tracking study hours, setting goals and receiving reminders | All four explicit requirements were confirmed. Missing platform, deadline, completion criteria, budget, authentication and integration decisions were surfaced. The output generated a mobile-app deliverable and relevant questions. | PASS |
+| T23 | Customer support ticket management system | Customer ticket submission, staff ticket management, weekly operational reports and automated email notifications were confirmed with source quotes. The explicit SMS exclusion was also confirmed. Six missing fields and three critical blockers were surfaced. A customer support system deliverable was generated. | PASS |
+
+### T23 - copied checklist verification
+
+The developer copied the generated checklist from the production interface.
+
+The copied output retained:
+- Confirmed customer ticket submission.
+- Confirmed staff ticket management and processing.
+- Confirmed weekly operational reports.
+- Confirmed automated email notifications on ticket status changes.
+- Confirmed exclusion: SMS notifications are not included in the initial scope.
+- Six missing fields, with priorities.
+- Three critical blockers.
+- The customer support ticket management system deliverable.
+
+**Result: PASS** for preservation of the explicit SMS exclusion in the copied checklist.
+
+### Scope and evidence limitations
+
+- These tests demonstrate the reported behaviour for three specific project requests; they do not establish general extraction accuracy across all project types.
+- Source-quote presence was observed in the displayed output, but a complete field-by-field semantic quote-verification metric has not been calculated.
+- The copied checklist was verified for T23. Copying questions for this scenario has not yet been separately verified.
+- Browser console logs, network traces, screenshots and timestamped API responses were not captured as part of these checks.
+- These results should not be combined with the local T01-T10 evaluation as if they were the same test run.

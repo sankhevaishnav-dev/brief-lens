@@ -1,0 +1,137 @@
+{
+  "run_at": "2026-12-07T11:42:02.047508+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "case_count": 1,
+  "completed_count": 1,
+  "expected_rejection_count": 0,
+  "error_count": 0,
+  "results": [
+    {
+      "case_id": "T08",
+      "input": "Build a website for our restaurant with table booking.",
+      "started_at": "2026-12-07T11:41:58.575182+00:00",
+      "status": "completed",
+      "output": {
+        "original_request": "Build a website for our restaurant with table booking.",
+        "requirements": [
+          {
+            "text": "Build a website for our restaurant",
+            "status": "Confirmed",
+            "source_quote": "Build a website for our restaurant",
+            "verification_status": "quote_found",
+            "reason": ""
+          },
+          {
+            "text": "Table booking functionality",
+            "status": "Confirmed",
+            "source_quote": "with table booking",
+            "verification_status": "quote_found",
+            "reason": ""
+          }
+        ],
+        "missing_fields": [
+          {
+            "field": "Number of pages",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Project deadline",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Table booking details",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Who provides website content",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Project budget",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Definition of project completion",
+            "value": "TBC",
+            "priority": "high"
+          }
+        ],
+        "critical_blockers": [
+          "Number of pages",
+          "Project deadline",
+          "Table booking details",
+          "Definition of project completion"
+        ],
+        "deliverables": [
+          {
+            "item": "Restaurant Website",
+            "desc": "A website built for the restaurant"
+          },
+          {
+            "item": "Table Booking System",
+            "desc": "Table booking functionality integrated into the website"
+          }
+        ],
+        "client_questions": [
+          {
+            "question": "What pages and sections need to be included on the website?",
+            "priority": "high",
+            "linked_gap": "Number of pages"
+          },
+          {
+            "question": "Do you have a specific deadline for the launch of the website?",
+            "priority": "high",
+            "linked_gap": "Project deadline"
+          },
+          {
+            "question": "What are the specific requirements and workflows for the table booking feature?",
+            "priority": "high",
+            "linked_gap": "Table booking details"
+          },
+          {
+            "question": "Who will provide the website content?",
+            "priority": "medium",
+            "linked_gap": "Who provides website content"
+          },
+          {
+            "question": "What budget has been allocated for this project?",
+            "priority": "medium",
+            "linked_gap": "Project budget"
+          },
+          {
+            "question": "What criteria will be used to approve the completed project?",
+            "priority": "high",
+            "linked_gap": "Definition of project completion"
+          }
+        ],
+        "project_details": {
+          "page_count": "",
+          "features": "Table booking",
+          "deadline": "",
+          "booking_details": "",
+          "payment_method": "",
+          "delivery_pickup": "",
+          "design_preferences": "",
+          "content_owner": "",
+          "budget": "",
+          "acceptance_criteria": ""
+        },
+        "brief": {
+          "project_overview": "Build a website for a restaurant with table booking functionality.",
+          "objectives": "",
+          "target_audience": "",
+          "scope": "Website development including table booking feature.",
+          "timeline": "",
+          "budget": ""
+        }
+      },
+      "duration_seconds": 3.472
+    }
+  ],
+  "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred."
+}

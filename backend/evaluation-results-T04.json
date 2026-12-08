@@ -1,0 +1,146 @@
+{
+  "run_at": "2026-12-07T11:43:28.289079+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "case_count": 1,
+  "completed_count": 1,
+  "expected_rejection_count": 0,
+  "error_count": 0,
+  "results": [
+    {
+      "case_id": "T04",
+      "input": "Need a website for my bakery, modern look, online orders, by next month.",
+      "started_at": "2026-12-07T11:43:24.516342+00:00",
+      "status": "completed",
+      "output": {
+        "original_request": "Need a website for my bakery, modern look, online orders, by next month.",
+        "requirements": [
+          {
+            "text": "Website for bakery",
+            "status": "Confirmed",
+            "source_quote": "website for my bakery",
+            "verification_status": "quote_found",
+            "reason": ""
+          },
+          {
+            "text": "Modern look",
+            "status": "Unclear",
+            "source_quote": "modern look",
+            "verification_status": "quote_found",
+            "reason": "The design style is not clearly defined."
+          },
+          {
+            "text": "Online orders",
+            "status": "Confirmed",
+            "source_quote": "online orders",
+            "verification_status": "quote_found",
+            "reason": ""
+          },
+          {
+            "text": "Deadline by next month",
+            "status": "Unclear",
+            "source_quote": "by next month",
+            "verification_status": "quote_found",
+            "reason": "This is a relative deadline; an exact calendar date is required."
+          }
+        ],
+        "missing_fields": [
+          {
+            "field": "Design preferences",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Project deadline",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Number of pages",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Who provides website content",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Project budget",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Definition of project completion",
+            "value": "TBC",
+            "priority": "high"
+          }
+        ],
+        "critical_blockers": [
+          "Project deadline",
+          "Number of pages",
+          "Definition of project completion"
+        ],
+        "deliverables": [
+          {
+            "item": "Bakery Website",
+            "desc": "A website built for the client's bakery featuring online ordering capabilities."
+          }
+        ],
+        "client_questions": [
+          {
+            "question": "Could you provide specific examples or details of what you mean by a 'modern look'?",
+            "priority": "medium",
+            "linked_gap": "Design preferences"
+          },
+          {
+            "question": "What is the exact target date for launch next month?",
+            "priority": "high",
+            "linked_gap": "Project deadline"
+          },
+          {
+            "question": "How many pages should the website include?",
+            "priority": "high",
+            "linked_gap": "Number of pages"
+          },
+          {
+            "question": "Who will provide the website content?",
+            "priority": "medium",
+            "linked_gap": "Who provides website content"
+          },
+          {
+            "question": "What budget has been allocated for this project?",
+            "priority": "medium",
+            "linked_gap": "Project budget"
+          },
+          {
+            "question": "What criteria will be used to approve the completed project?",
+            "priority": "high",
+            "linked_gap": "Definition of project completion"
+          }
+        ],
+        "project_details": {
+          "page_count": "",
+          "features": "Online orders",
+          "deadline": "",
+          "booking_details": "",
+          "payment_method": "",
+          "delivery_pickup": "",
+          "design_preferences": "",
+          "content_owner": "",
+          "budget": "",
+          "acceptance_criteria": ""
+        },
+        "brief": {
+          "project_overview": "Development of a website for a bakery featuring online orders.",
+          "objectives": "",
+          "target_audience": "",
+          "scope": "Website creation with online ordering functionality.",
+          "timeline": "",
+          "budget": ""
+        }
+      },
+      "duration_seconds": 3.773
+    }
+  ],
+  "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred."
+}

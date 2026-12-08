@@ -1,0 +1,143 @@
+{
+  "run_at": "2026-12-07T11:43:23.430147+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "case_count": 1,
+  "completed_count": 1,
+  "expected_rejection_count": 0,
+  "error_count": 0,
+  "results": [
+    {
+      "case_id": "T02",
+      "input": "Build a modern website quickly.",
+      "started_at": "2026-12-07T11:43:20.601879+00:00",
+      "status": "completed",
+      "output": {
+        "original_request": "Build a modern website quickly.",
+        "requirements": [
+          {
+            "text": "Build a modern website",
+            "status": "Unclear",
+            "source_quote": "Build a modern website",
+            "verification_status": "quote_found",
+            "reason": "The design style is not clearly defined."
+          },
+          {
+            "text": "Build quickly",
+            "status": "Unclear",
+            "source_quote": "quickly",
+            "verification_status": "quote_found",
+            "reason": "The required completion date is unclear."
+          }
+        ],
+        "missing_fields": [
+          {
+            "field": "Number of pages",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Required website features",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Project deadline",
+            "value": "TBC",
+            "priority": "high"
+          },
+          {
+            "field": "Project budget",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Design preferences",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Who provides website content",
+            "value": "TBC",
+            "priority": "medium"
+          },
+          {
+            "field": "Definition of project completion",
+            "value": "TBC",
+            "priority": "high"
+          }
+        ],
+        "critical_blockers": [
+          "Number of pages",
+          "Required website features",
+          "Project deadline",
+          "Definition of project completion"
+        ],
+        "deliverables": [
+          {
+            "item": "Website",
+            "desc": "A website built according to finalized requirements."
+          }
+        ],
+        "client_questions": [
+          {
+            "question": "How many pages should the website include?",
+            "priority": "high",
+            "linked_gap": "Number of pages"
+          },
+          {
+            "question": "Which features should the website include?",
+            "priority": "high",
+            "linked_gap": "Required website features"
+          },
+          {
+            "question": "What is your exact target deadline?",
+            "priority": "high",
+            "linked_gap": "Project deadline"
+          },
+          {
+            "question": "What budget has been allocated for this project?",
+            "priority": "medium",
+            "linked_gap": "Project budget"
+          },
+          {
+            "question": "What specific design elements or examples do you consider to be 'modern'?",
+            "priority": "medium",
+            "linked_gap": "Design preferences"
+          },
+          {
+            "question": "Who will provide the website content?",
+            "priority": "medium",
+            "linked_gap": "Who provides website content"
+          },
+          {
+            "question": "What criteria will be used to approve the completed project?",
+            "priority": "high",
+            "linked_gap": "Definition of project completion"
+          }
+        ],
+        "project_details": {
+          "page_count": "",
+          "features": "",
+          "deadline": "",
+          "booking_details": "",
+          "payment_method": "",
+          "delivery_pickup": "",
+          "design_preferences": "",
+          "content_owner": "",
+          "budget": "",
+          "acceptance_criteria": ""
+        },
+        "brief": {
+          "project_overview": "",
+          "objectives": "",
+          "target_audience": "",
+          "scope": "",
+          "timeline": "",
+          "budget": ""
+        }
+      },
+      "duration_seconds": 2.828
+    }
+  ],
+  "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred."
+}

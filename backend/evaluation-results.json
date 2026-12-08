@@ -1,0 +1,19 @@
+{
+  "run_at": "2026-12-07T13:00:31.014013+00:00",
+  "model": "gemini-3.5-flash-lite",
+  "case_count": 1,
+  "completed_count": 0,
+  "expected_rejection_count": 1,
+  "error_count": 0,
+  "results": [
+    {
+      "case_id": "T10",
+      "input": "Hello, how are you?",
+      "started_at": "2026-12-07T13:00:31.013825+00:00",
+      "status": "expected_rejection",
+      "validation_detail": "Input rejected by the same project-term check used by POST /api/briefs/analyze.",
+      "duration_seconds": 0.0
+    }
+  ],
+  "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred."
+}
