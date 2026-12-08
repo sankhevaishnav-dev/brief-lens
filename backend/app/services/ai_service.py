@@ -816,6 +816,35 @@ IMPORTANT RULES:
         )
     ]
 
+    # Re-add contradiction-specific blockers/questions after generic gap rebuilding.
+    if payment_conflict and payment_conflict["blocker"] not in result_data["critical_blockers"]:
+        result_data["critical_blockers"].append(payment_conflict["blocker"])
+    for conflict in feature_conflicts:
+        if conflict["reason"] not in result_data["critical_blockers"]:
+            result_data["critical_blockers"].append(conflict["reason"])
+        if not any(
+            canonical_gap(question.get("linked_gap", "")) == canonical_gap(conflict["field"])
+            for question in result_data["client_questions"]
+        ):
+            result_data["client_questions"].append({
+                "question": conflict["question"],
+                "priority": "high",
+                "linked_gap": conflict["field"],
+            })
+
+        # Do not present a conflicted feature as a settled deliverable or brief detail.
+        feature_term = re.escape(conflict["field"])
+        for deliverable in result_data["deliverables"]:
+            combined = f"{deliverable.get('item', '')} {deliverable.get('desc', '')}"
+            if re.search(feature_term, combined, re.IGNORECASE):
+                deliverable["desc"] = "Scope decision requires client confirmation."
+        for section in ("project_details", "brief"):
+            for key, value in result_data.get(section, {}).items():
+                if re.search(feature_term, str(value), re.IGNORECASE):
+                    result_data[section][key] = re.sub(
+                        feature_term, "TBC (scope to confirm)", str(value), flags=re.IGNORECASE
+                    )
+
     result_data["readiness_score"] = calculate_readiness_score(
         checklist,
         result_data["missing_fields"],
