@@ -326,3 +326,58 @@ def test_single_online_payment_instruction_is_not_marked_as_conflict():
     from app.rules.contradiction_detection import detect_payment_policy_conflict
 
     assert detect_payment_policy_conflict("Online payments should not be enabled at launch.") is None
+
+def test_explicitly_undecided_budget_and_authentication_are_not_confirmed(monkeypatch):
+    request = (
+        "Build a mobile application for students to manage study schedules. "
+        "The budget and authentication requirements are not yet decided."
+    )
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["original_request"] = request
+    response_data["requirements"] = [
+        {
+            "text": "Budget requirements are not yet decided",
+            "status": "Confirmed",
+            "source_quote": "The budget and authentication requirements are not yet decided.",
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+        {
+            "text": "Authentication requirements are not yet decided",
+            "status": "Confirmed",
+            "source_quote": "The budget and authentication requirements are not yet decided.",
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+    ]
+    response_data["missing_fields"] = [
+        {"field": "Project budget", "value": "TBC", "priority": "medium"},
+        {"field": "Authentication requirements", "value": "TBC", "priority": "medium"},
+    ]
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+    checklist = {
+        "fields": [
+            {"field": "budget", "label": "Project budget", "critical": False},
+            {"field": "authentication", "label": "Authentication requirements", "critical": False},
+        ]
+    }
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: checklist)
+
+    result = ai_service.analyze_with_ai(request)
+
+    undecided = [
+        item for item in result["requirements"]
+        if "not yet decided" in item["text"].casefold()
+    ]
+    assert len(undecided) == 2
+    assert all(item["status"] == "Unclear" for item in undecided)
+    assert all(item["verification_status"] == "quote_found" for item in undecided)
+    assert all("not yet settled" in item["reason"] for item in undecided)
+
+    missing_labels = {item["field"] for item in result["missing_fields"]}
+    assert "Project budget" in missing_labels
+    assert "Authentication requirements" in missing_labels
+
