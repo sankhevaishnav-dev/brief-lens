@@ -618,7 +618,7 @@ function App() {
     const total = Math.max(0, Number(base.total_fields || 0) - notApplicableCount)
     const resolved = Math.min(total, Number(base.resolved_fields || 0) + resolvedCount)
     const resolvedLabels = updatedMissing
-      .filter(item => item.resolution_status === 'resolved')
+      .filter(item => item.resolution_status === 'resolved' || item.resolution_status === 'not_applicable')
       .map(item => String(item.label || item.field).toLowerCase())
     const remainingBlockers = (result.critical_blockers || []).filter(blocker =>
       !resolvedLabels.some(label => String(blocker).toLowerCase().includes(label))
@@ -648,6 +648,12 @@ function App() {
         ...base,
         total_fields: total,
         resolved_fields: resolved,
+        unresolved_fields: (base.unresolved_fields || []).filter(field =>
+          !resolvedLabels.includes(String(field).toLowerCase())
+        ),
+        critical_unresolved: (base.critical_unresolved || []).filter(field =>
+          !resolvedLabels.includes(String(field).toLowerCase())
+        ),
         score: total ? Math.round((resolved / total) * 100) : 100,
       },
     }
