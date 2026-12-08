@@ -689,10 +689,10 @@ function App() {
         resolved_fields: resolved,
         unresolved_fields: [...new Set([...(base.unresolved_fields || []).filter(field =>
           !resolvedLabels.includes(normalizeGap(field))
-        ), ...newConflictGaps.map(item => item.field)])],
+        ), ...allConflicts.map(item => item.field)])],
         critical_unresolved: [...new Set([...(base.critical_unresolved || []).filter(field =>
           !resolvedLabels.includes(normalizeGap(field))
-        ), ...newConflictGaps.map(item => item.field)])],
+        ), ...allConflicts.map(item => item.field)])],
         score: total ? Math.round((resolved / total) * 100) : 100,
       },
     }
