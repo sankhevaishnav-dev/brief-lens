@@ -227,3 +227,75 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
   .report-actions{gap:6px}
   .report-actions .secondary-button{padding:0 10px;font-size:9px}
 }
+
+
+/* Round 2 UX pass: turn the long report into a scannable workspace */
+.report-content{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:start;
+  gap:16px;
+}
+.report-content>.source-card,
+.report-content>.project-type-strip,
+.report-content>.summary-grid,
+.report-content>.readiness-panel,
+.report-content>#editable-brief,
+.report-content>.report-end{grid-column:1 / -1}
+.report-content>#evidence,
+.report-content>#decisions,
+.report-content>#deliverables,
+.report-content>#questions{height:100%;margin:0}
+.report-content>#evidence,
+.report-content>#decisions{min-width:0}
+.report-content>#deliverables,
+.report-content>#questions{min-width:0}
+.report-content .source-card{margin:0}
+.report-content .project-type-strip{margin:0}
+.report-content .summary-grid{margin:0}
+.report-content .readiness-panel{margin:0}
+.report-content .brief-panel{margin:0}
+.report-content .report-end{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 2px 18px}
+.report-nav{
+  position:sticky;
+  top:8px;
+  z-index:20;
+  display:flex;
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:thin;
+  gap:6px;
+  margin:0 0 16px;
+  padding:8px;
+  border:1px solid var(--surface-border,#e7e9f1);
+  border-radius:13px;
+  background:rgba(255,255,255,.94);
+  box-shadow:0 8px 24px rgba(30,32,62,.07);
+  backdrop-filter:blur(14px);
+}
+.report-nav a{flex:0 0 auto;padding:9px 12px;border-radius:8px;background:transparent;color:#686d82;font-size:10px;font-weight:700;white-space:nowrap;text-decoration:none;transition:background .18s,color .18s}
+.report-nav a:hover,.report-nav a:focus-visible{background:#f0eeff;color:#5147a7}
+.report-content .panel{min-width:0}
+.report-content .card-title h3{letter-spacing:-.25px}
+.report-content .card-title p{max-width:52ch;line-height:1.6}
+.report-content .requirement-row h4{line-height:1.55}
+.report-content .question-row{align-items:flex-start}
+.report-content .brief-fields{gap:16px}
+.report-content .review-confirmation{margin-top:22px}
+:root[data-theme="dark"] .report-nav{background:rgba(34,33,57,.94);border-color:#393650}
+:root[data-theme="dark"] .report-nav a{color:#c2bed8}
+:root[data-theme="dark"] .report-nav a:hover,:root[data-theme="dark"] .report-nav a:focus-visible{background:#353052;color:#eeeaff}
+@media(max-width:760px){
+  .report-content{grid-template-columns:minmax(0,1fr);gap:12px}
+  .report-content>*,
+  .report-content>#evidence,
+  .report-content>#decisions,
+  .report-content>#deliverables,
+  .report-content>#questions{grid-column:1}
+  .report-content .report-end{align-items:flex-start;flex-direction:column}
+  .report-nav{top:4px;margin-bottom:12px}
+}
+@media(min-width:761px) and (max-width:980px){
+  .report-content{gap:12px}
+}
