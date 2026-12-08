@@ -20,3 +20,15 @@ def test_followup_that_repeats_same_feature_scope_is_not_a_conflict():
         "Please keep the contact form in scope.",
     )
     assert conflicts == []
+
+
+def test_followup_reconciliation_includes_feature_scope_conflicts():
+    from app.rules.contradiction_detection import detect_followup_conflicts
+
+    conflicts = detect_followup_conflicts(
+        "Build a website with a contact form.",
+        "The client says do not include a contact form.",
+    )
+    assert len(conflicts) == 1
+    assert conflicts[0]["type"] == "feature_scope"
+    assert conflicts[0]["field"] == "Contact Form"
