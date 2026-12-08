@@ -236,7 +236,7 @@ def _generate_with_groq(prompt: str, response_json_schema: dict):
     if not api_key:
         raise ValueError("GROQ_API_KEY is not configured.")
 
-    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
     request_payload = {
         "model": model,
         "messages": [
@@ -487,7 +487,7 @@ IMPORTANT RULES:
             )
             response = _generate_with_groq(prompt, response_json_schema)
             active_provider = "Groq"
-            active_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+            active_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
     if not response or not response.text:
         raise ValueError(f"{active_provider} model {active_model} returned an empty response.")
