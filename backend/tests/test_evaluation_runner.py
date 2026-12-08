@@ -64,3 +64,58 @@ def test_evaluator_checks_expected_fields_for_mobile_template():
     checks = evaluate_case("T22", "Create an Android and iOS mobile app.", output)
     template_check = next(item for item in checks if item["check"] == "template_contains_expected_fields")
     assert template_check["passed"] is True
+
+
+def test_evaluator_requires_deadline_conflicts_to_remain_unresolved():
+    output = {
+        "project_type": "website",
+        "requirements": [{
+            "text": "Project deadline",
+            "status": "Unclear",
+            "source_quote": "The deadline is now 20 December 2026",
+        }],
+        "project_details": {"deadline": "TBC"},
+        "critical_blockers": ["Conflicting project deadline must be confirmed."],
+    }
+    checks = evaluate_case(
+        "T12",
+        "Build the website by 15 December 2026. The deadline is now 20 December 2026.",
+        output,
+    )
+    assert all(item["passed"] for item in checks)
+
+
+def test_evaluator_requires_payment_and_feature_conflicts_to_remain_unresolved():
+    payment_output = {
+        "project_type": "ecommerce",
+        "requirements": [{
+            "text": "Payment policy",
+            "status": "Unclear",
+            "source_quote": "Do not enable online payments.",
+        }],
+        "project_details": {},
+        "critical_blockers": ["Conflicting online-payment instructions."],
+    }
+    payment_checks = evaluate_case(
+        "T13",
+        "Build an online store. Do not enable online payments. We want customers to pay online at checkout.",
+        payment_output,
+    )
+    assert all(item["passed"] for item in payment_checks)
+
+    feature_output = {
+        "project_type": "website",
+        "requirements": [{
+            "text": "Contact form scope",
+            "status": "Unclear",
+            "source_quote": "Do not include a contact form.",
+        }],
+        "project_details": {},
+        "critical_blockers": ["Contact form scope must be confirmed."],
+    }
+    feature_checks = evaluate_case(
+        "T23",
+        "Build a website. Include a contact form. Do not include a contact form.",
+        feature_output,
+    )
+    assert all(item["passed"] for item in feature_checks)
