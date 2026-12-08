@@ -52,7 +52,7 @@ The Round 1 workflow describes a builder manually pasting the client's reply bac
 | Reopen saved project in same browser | Present using localStorage | Retest |
 | Optional SQLite persistence (Round 1 page 8) | Missing | Implement SQLite-backed storage |
 | Persistent server-side project retrieval | Missing | Implement |
-| Cross-device project access | Missing | Implement through server-side storage and project identifiers, with appropriate access control |
+| Cross-device project access | Added user-controlled JSON backup/import of project ID and bearer token; no account system or public share link | Pending two-device verification and durable Render disk configuration |
 | Save edits and client answers | Partial/local only | Persist all workflow state |
 | Version history / snapshots | Missing | Implement snapshots on meaningful changes |
 | Restore previous version | Missing | Implement with explicit confirmation |
@@ -200,3 +200,5 @@ This section records actual Round 3 branch changes separately from the baseline 
 
 | Domain-specific question generation | Added targeted question templates for e-commerce, restaurant booking, fitness, inventory, dashboard, API, portal and desktop categories | Pending test execution |
 | Follow-up conflict reconciliation | Added `POST /api/briefs/reconcile` and regression tests for payment/deadline contradictions | Pending test execution; does not detect every semantic contradiction |
+
+| Private project backup/import | Added export/import of the project ID and bearer token for user-controlled cross-device transfer | Pending two-device verification; backup must be kept secret |
