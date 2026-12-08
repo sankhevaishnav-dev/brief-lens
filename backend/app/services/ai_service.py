@@ -36,7 +36,7 @@ load_dotenv()
 def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
     """Prevent either side of a detected payment contradiction becoming settled scope."""
     payment_phrase = re.compile(
-        r"\b(?:(?:online|card|credit|debit)\s+)?payments?\b"
+        r"\b(?:(?:online|card|credit|debit)\s+){0,2}payments?\b"
         r"(?:\s+(?:gateway|integration|functionality|capability|processing))?"
         r"(?:\s+(?:that\s+)?(?:remains?|is|will\s+remain|will\s+be)"
         r"\s+disabled\s+at\s+launch)?",
