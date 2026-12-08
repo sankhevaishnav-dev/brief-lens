@@ -36,10 +36,10 @@ load_dotenv()
 def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
     """Prevent either side of a detected payment contradiction becoming settled scope."""
     payment_phrase = re.compile(
-        r"\\b(?:(?:online|card|credit|debit)\\s+)?payments?\\b"
-        r"(?:\\s+(?:gateway|integration|functionality|capability|processing))?"
-        r"(?:\\s+(?:that\\s+)?(?:remains?|is|will\\s+remain|will\\s+be)"
-        r"\\s+disabled\\s+at\\s+launch)?",
+        r"\b(?:(?:online|card|credit|debit)\s+)?payments?\b"
+        r"(?:\s+(?:gateway|integration|functionality|capability|processing))?"
+        r"(?:\s+(?:that\s+)?(?:remains?|is|will\s+remain|will\s+be)"
+        r"\s+disabled\s+at\s+launch)?",
         re.IGNORECASE,
     )
 
@@ -61,7 +61,6 @@ def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
             deliverable["desc"] = payment_phrase.sub("payment policy TBC", description)
 
     return result_data
-
 
 def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -> list:
     """Avoid presenting subjective style words as settled deliverable specifications."""
