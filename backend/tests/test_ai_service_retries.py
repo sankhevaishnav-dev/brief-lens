@@ -838,3 +838,32 @@ def test_groq_retries_once_after_rate_limit_cooldown(monkeypatch):
     assert result.text == VALID_RESPONSE
     assert len(calls) == 2
     assert sleeps == [3.0]
+
+
+def test_unresolved_capability_is_removed_from_deliverable_and_brief_scope():
+    from app.services.ai_service import sanitize_unresolved_requirement_outputs
+
+    data = {
+        "requirements": [{
+            "text": "Email notifications",
+            "status": "Unclear",
+            "source_quote": "Do not include email notifications. The application must support email notifications.",
+            "verification_status": "quote_found",
+            "reason": "Contradictory statements",
+        }],
+        "deliverables": [{
+            "item": "Task Management Web Application",
+            "desc": "A web application that supports task creation, assignment, progress tracking, and email notifications.",
+        }],
+        "brief": {
+            "scope": "Task creation, assignment, progress tracking, and email notifications.",
+            "objectives": "Support email notifications for all users.",
+        },
+    }
+
+    result = sanitize_unresolved_requirement_outputs(data)
+
+    assert "email notifications" not in result["deliverables"][0]["desc"].casefold()
+    assert "email notifications" not in result["brief"]["scope"].casefold()
+    assert "email notifications" not in result["brief"]["objectives"].casefold()
+    assert "task creation" in result["deliverables"][0]["desc"].casefold()
