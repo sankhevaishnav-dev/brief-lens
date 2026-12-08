@@ -9,8 +9,8 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
     text = str(original_text).casefold()
 
     if field in {
-        "class_capacity", "booking_cancellation", "class_schedule_details",
-        "notification_channels",
+        "class_capacity", "booking_cancellation", "class_schedule_details", "class_schedule",
+        "booking_window", "membership_rules", "instructor_roles", "notification_channels",
     }:
         return bool(re.search(
             r"\b(fitness class(?:es)?|class booking|book(?:ing)? (?:a )?class(?:es)?|"
@@ -19,8 +19,9 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         ))
 
     if field in {
-        "inventory_units", "low_stock_thresholds", "stock_adjustments",
-        "inventory_audit_history", "inventory_reports",
+        "inventory_units", "product_identifiers", "warehouse_locations", "stock_levels",
+        "low_stock_thresholds", "stock_adjustments", "inventory_audit_history",
+        "inventory_reports",
     }:
         return bool(re.search(
             r"\b(inventory|warehouse|stock levels?|stock management|stock tracking|"
