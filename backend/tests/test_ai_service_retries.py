@@ -718,3 +718,35 @@ def test_explicitly_requested_documentation_deliverable_is_preserved(monkeypatch
 
     assert len(result["deliverables"]) == 1
     assert result["deliverables"][0]["item"] == "User guide"
+
+
+
+def test_groq_schema_correction_retry_stays_on_groq_after_gemini_rate_limit(monkeypatch):
+    client = FakeClient([
+        api_error(errors.ClientError, 429),
+        api_error(errors.ClientError, 429),
+        api_error(errors.ClientError, 429),
+    ])
+    groq_prompts = []
+    groq_responses = iter([
+        SimpleNamespace(text="{invalid json"),
+        SimpleNamespace(text=VALID_RESPONSE),
+    ])
+
+    def fake_groq(prompt):
+        groq_prompts.append(prompt)
+        return next(groq_responses)
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(ai_service, "_generate_with_groq", fake_groq)
+    monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["original_request"] == "Build a website for a bakery."
+    assert len(groq_prompts) == 2
+    assert "previous response was invalid" in groq_prompts[1]
+    assert client.models.calls == 3
