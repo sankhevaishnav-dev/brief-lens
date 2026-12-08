@@ -1,6 +1,7 @@
 import re
 
 from fastapi import APIRouter, Header, HTTPException
+from fastapi.responses import Response
 from google.genai import errors
 
 from app.schemas.brief import (
@@ -12,6 +13,7 @@ from app.schemas.brief import (
 )
 from app.services.ai_service import analyze_with_ai
 from app.services import project_store
+from app.services.pdf_export import build_project_pdf
 
 router = APIRouter(prefix="/api/briefs", tags=["Brief Analysis"])
 
@@ -115,6 +117,34 @@ def restore_project_version(
     if project is None:
         raise HTTPException(status_code=404, detail="Project or requested version not found.")
     return project
+
+
+@router.get("/{project_id}/export", tags=["Project Export"])
+def export_project_pdf(
+    project_id: str,
+    project_token: str = Header(default="", alias="X-Project-Token"),
+):
+    project = project_store.get_project(project_id, project_token)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    data = project["data"]
+    result = data.get("result", data)
+    export_payload = {
+        **result,
+        "brief": data.get("brief", result.get("brief", {})),
+        "briefEdits": data.get("briefEdits", {}),
+        "client_responses": result.get("client_responses", []),
+    }
+    try:
+        pdf_bytes = build_project_pdf(export_payload)
+    except Exception as error:
+        print(f"PDF export failed ({type(error).__name__}); details redacted.")
+        raise HTTPException(status_code=500, detail="The PDF export could not be generated.") from error
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="brief-lens-project.pdf"'},
+    )
 
 
 @router.delete("/{project_id}", status_code=204, tags=["Project Storage"])
