@@ -27,8 +27,6 @@ from app.rules.question_generation import generate_questions_for_blockers, canon
 from app.rules.exclusion_detection import is_explicitly_excluded
 from app.rules.project_type import detect_project_type, validate_project_checklist
 from app.rules.requirement_normalization import deduplicate_requirements, extract_explicit_page_count
-from app.rules.readiness_score import calculate_readiness_score
-from app.rules.contradiction_detection import detect_payment_policy_conflict, detect_feature_policy_conflicts
 
 load_dotenv()
 
@@ -498,80 +496,6 @@ IMPORTANT RULES:
 
     result_data["requirements"] = deduplicate_requirements(result_data["requirements"])
 
-    # Deterministically detect opposing payment instructions instead of trusting
-    # the model to select one side of a contradiction.
-    payment_conflict = detect_payment_policy_conflict(original_text)
-    if payment_conflict:
-        conflict_reason = payment_conflict["reason"]
-        for quote in (payment_conflict["positive_quote"], payment_conflict["negative_quote"]):
-            matching = next(
-                (item for item in result_data["requirements"]
-                 if (
-                    quote.casefold() in item.get("source_quote", "").casefold()
-                    or item.get("source_quote", "").casefold() in quote.casefold()
-                )),
-                None,
-            )
-            if matching:
-                matching["status"] = "Unclear"
-                matching["reason"] = conflict_reason
-            else:
-                result_data["requirements"].append({
-                    "text": (
-                        "Online payments requested"
-                        if quote == payment_conflict["positive_quote"]
-                        else "Online payments disabled at launch"
-                    ),
-                    "status": "Unclear",
-                    "source_quote": quote,
-                    "verification_status": "quote_found",
-                    "reason": conflict_reason,
-                })
-        result_data["missing_fields"].append({
-            "field": payment_conflict["field"],
-            "value": "TBC",
-            "priority": "high",
-        })
-        if payment_conflict["blocker"] not in result_data["critical_blockers"]:
-            result_data["critical_blockers"].append(payment_conflict["blocker"])
-
-    # Detect opposing inclusion/exclusion instructions for a bounded feature vocabulary.
-    feature_conflicts = detect_feature_policy_conflicts(original_text, original_text)
-    for conflict in feature_conflicts:
-        conflict_reason = conflict["reason"]
-        for quote, description in (
-            (conflict["original_evidence"], f"{conflict['field']} requested"),
-            (conflict["followup_evidence"], f"{conflict['field']} excluded"),
-        ):
-            matching = next(
-                (item for item in result_data["requirements"]
-                 if quote.casefold() in str(item.get("source_quote", "")).casefold()
-                 or str(item.get("source_quote", "")).casefold() in quote.casefold()),
-                None,
-            )
-            if matching:
-                matching["status"] = "Unclear"
-                matching["reason"] = conflict_reason
-            else:
-                result_data["requirements"].append({
-                    "text": description,
-                    "status": "Unclear",
-                    "source_quote": quote,
-                    "verification_status": "quote_found",
-                    "reason": conflict_reason,
-                })
-        if not any(
-            canonical_gap(item.get("field", "")) == canonical_gap(conflict["field"])
-            for item in result_data["missing_fields"]
-        ):
-            result_data["missing_fields"].append({
-                "field": conflict["field"],
-                "value": "TBC",
-                "priority": "high",
-            })
-        if conflict_reason not in result_data["critical_blockers"]:
-            result_data["critical_blockers"].append(conflict_reason)
-
     # Relative deadline wording is not a confirmed calendar date.
     # Clear any AI-extracted deadline so the checklist keeps it unresolved.
     if has_ambiguous_deadline(original_text) or has_conflicting_deadlines(original_text):
@@ -702,31 +626,12 @@ IMPORTANT RULES:
         and not is_explicitly_excluded(item.get("field", ""), original_text)
     ]
 
-    # A conflict is not a settled exclusion: keep its decision gap visible.
-    if payment_conflict and not any(
-        canonical_gap(item.get("field", "")) == canonical_gap(payment_conflict["field"])
-        for item in result_data["missing_fields"]
-    ):
-        result_data["missing_fields"].append({
-            "field": payment_conflict["field"],
-            "value": "TBC",
-            "priority": "high",
-        })
-
     # Remove explicitly excluded critical blockers.
     result_data["critical_blockers"] = [
         blocker for blocker in result_data["critical_blockers"]
         if is_field_applicable(blocker, original_text)
         and not is_explicitly_excluded(blocker, original_text)
     ]
-    # A detected contradiction is not an exclusion. Restore its blocker after
-    # the generic exclusion filter so the unresolved decision remains visible.
-    if payment_conflict and payment_conflict["blocker"] not in result_data["critical_blockers"]:
-        result_data["critical_blockers"].append(payment_conflict["blocker"])
-    for conflict in feature_conflicts:
-        if conflict["reason"] not in result_data["critical_blockers"]:
-            result_data["critical_blockers"].append(conflict["reason"])
-
     checklist_lookup = {}
 
     for field in checklist.get("fields", []):
@@ -776,19 +681,6 @@ IMPORTANT RULES:
                 "priority": priority,
             }
     result_data["missing_fields"] = sort_missing_fields_by_priority(list(merged_missing.values()))
-    # A contradiction remains an unresolved decision even if one side resembles
-    # an explicit exclusion; do not let generic exclusion filtering erase it.
-    for conflict in feature_conflicts:
-        if not any(
-            canonical_gap(item.get("field", "")) == canonical_gap(conflict["field"])
-            for item in result_data["missing_fields"]
-        ):
-            result_data["missing_fields"].append({
-                "field": conflict["field"],
-                "value": "TBC",
-                "priority": "high",
-            })
-
     result_data["requirements"] = apply_vague_terms_to_requirements(
         result_data["requirements"],
         vague_results,
@@ -840,40 +732,5 @@ IMPORTANT RULES:
         )
     ]
 
-    # Re-add contradiction-specific blockers/questions after generic gap rebuilding.
-    if payment_conflict and payment_conflict["blocker"] not in result_data["critical_blockers"]:
-        result_data["critical_blockers"].append(payment_conflict["blocker"])
-    for conflict in feature_conflicts:
-        if conflict["reason"] not in result_data["critical_blockers"]:
-            result_data["critical_blockers"].append(conflict["reason"])
-        if not any(
-            canonical_gap(question.get("linked_gap", "")) == canonical_gap(conflict["field"])
-            for question in result_data["client_questions"]
-        ):
-            result_data["client_questions"].append({
-                "question": conflict["question"],
-                "priority": "high",
-                "linked_gap": conflict["field"],
-            })
-
-        # Do not present a conflicted feature as a settled deliverable or brief detail.
-        feature_term = re.escape(conflict["field"])
-        for deliverable in result_data["deliverables"]:
-            combined = f"{deliverable.get('item', '')} {deliverable.get('desc', '')}"
-            if re.search(feature_term, combined, re.IGNORECASE):
-                deliverable["desc"] = "Scope decision requires client confirmation."
-        for section in ("project_details", "brief"):
-            for key, value in result_data.get(section, {}).items():
-                if re.search(feature_term, str(value), re.IGNORECASE):
-                    result_data[section][key] = re.sub(
-                        feature_term, "TBC (scope to confirm)", str(value), flags=re.IGNORECASE
-                    )
-
     result_data["brief"] = normalize_blank_brief_fields(result_data.get("brief", {}))
-    result_data["readiness_score"] = calculate_readiness_score(
-        checklist,
-        result_data["missing_fields"],
-        original_text,
-    )
-
     return result_data
