@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from scripts.run_evaluation import non_overwriting_output_path
+from scripts.run_evaluation import evaluate_case, non_overwriting_output_path
 
 
 def test_keeps_requested_path_when_it_does_not_exist(tmp_path):
@@ -19,3 +19,48 @@ def test_uses_next_available_version_without_overwriting(tmp_path):
     assert result == tmp_path / "evaluation-results-3.json"
     assert requested.read_text(encoding="utf-8") == "first run"
     assert (tmp_path / "evaluation-results-2.json").read_text(encoding="utf-8") == "second run"
+
+
+
+def test_evaluator_passes_yearless_deadline_regression_when_kept_unclear():
+    request_text = "Build a 4-page website for my consultancy. Launch by 15 December."
+    output = {
+        "project_type": "website",
+        "requirements": [{
+            "text": "Project deadline requires a complete calendar date",
+            "status": "Unclear",
+            "source_quote": "by 15 December",
+        }],
+        "project_details": {"deadline": ""},
+        "critical_blockers": ["Project deadline must be confirmed."],
+    }
+    checks = evaluate_case("T11", request_text, output)
+    assert checks
+    assert all(item["passed"] for item in checks)
+
+
+def test_evaluator_fails_when_a_confirmed_quote_is_not_in_original_input():
+    request_text = "Build a bakery website."
+    output = {
+        "project_type": "website",
+        "requirements": [{
+            "text": "Online payments",
+            "status": "Confirmed",
+            "source_quote": "Use Stripe for payments.",
+        }],
+        "project_details": {},
+    }
+    checks = evaluate_case("T03", request_text, output)
+    assert any(not item["passed"] for item in checks if item["check"] == "all_source_quotes_are_exact_substrings")
+    assert any(not item["passed"] for item in checks if item["check"] == "confirmed_requirements_have_verified_quotes")
+
+
+def test_evaluator_checks_expected_fields_for_mobile_template():
+    output = {
+        "project_type": "mobile_app",
+        "requirements": [],
+        "project_details": {"platforms": [], "features": []},
+    }
+    checks = evaluate_case("T22", "Create an Android and iOS mobile app.", output)
+    template_check = next(item for item in checks if item["check"] == "template_contains_expected_fields")
+    assert template_check["passed"] is True
