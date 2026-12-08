@@ -41,13 +41,74 @@ def detect_payment_policy_conflict(original_text: str) -> dict | None:
 
 
 
+_FEATURE_POLICIES = {
+    "contact form": r"contact form",
+    "blog": r"blog",
+    "site search": r"(?:site search|search functionality|search feature)",
+    "user login": r"(?:user login|user authentication|sign in|authentication)",
+    "notifications": r"(?:email notifications|push notifications|notifications)",
+    "booking": r"(?:table booking|restaurant booking|class booking|booking system|reservations)",
+    "delivery": r"(?:delivery|shipping)",
+    "pickup": r"(?:pickup|pick up)",
+    "admin dashboard": r"(?:admin dashboard|admin panel)",
+    "multiple languages": r"(?:multiple languages|multi language|multilingual)",
+}
+
+
+def _policy_evidence(text: str, feature_pattern: str) -> tuple[str | None, str | None]:
+    positive = re.compile(
+        r"\b(?:include|add|enable|support|provide|require|need|needs|want|wants|"
+        r"must have|should have|with)\s+(?:(?:a|an|the|online)\s+)?"
+        + feature_pattern + r"\b",
+        re.IGNORECASE,
+    )
+    negative = re.compile(
+        r"\b(?:do not|don't|does not|doesn't|no|without|exclude|disable|"
+        r"must not|should not|not include|not need|does not need)\s+"
+        r"(?:(?:a|an|the|online)\s+)?"
+        + feature_pattern + r"\b",
+        re.IGNORECASE,
+    )
+    negative_match = negative.search(text)
+    positive_match = positive.search(text)
+    selected = negative_match or positive_match
+    if not selected:
+        return None, None
+    start = max(text.rfind(".", 0, selected.start()), text.rfind("!", 0, selected.start()), text.rfind("?", 0, selected.start())) + 1
+    ends = [position for mark in (".", "!", "?") if (position := text.find(mark, selected.end())) >= 0]
+    end = min(ends) + 1 if ends else len(text)
+    quote = text[start:end].strip()
+    return ("negative" if negative_match else "positive"), quote
+
+
+def detect_feature_policy_conflicts(original_text: str, followup_text: str) -> list[dict]:
+    """Detect opposite in-scope/out-of-scope instructions for a bounded feature vocabulary."""
+    original = str(original_text or "")
+    followup = str(followup_text or "")
+    conflicts = []
+    for label, pattern in _FEATURE_POLICIES.items():
+        original_policy, original_quote = _policy_evidence(original, pattern)
+        followup_policy, followup_quote = _policy_evidence(followup, pattern)
+        if not original_policy or not followup_policy or original_policy == followup_policy:
+            continue
+        conflicts.append({
+            "type": "feature_scope",
+            "field": label.title(),
+            "original_evidence": original_quote,
+            "followup_evidence": followup_quote,
+            "reason": f"The client follow-up reverses the original instruction about {label}. Keep this scope decision unresolved.",
+            "question": f"Should {label} be included in the agreed project scope or excluded?",
+        })
+    return conflicts
+
+
 def detect_followup_conflicts(original_text: str, followup_text: str) -> list[dict]:
     """Detect supported payment-policy and explicit-deadline conflicts across messages."""
     from app.rules.vague_terms import has_conflicting_deadlines
 
     original = str(original_text or "")
     followup = str(followup_text or "")
-    conflicts = []
+    conflicts = detect_feature_policy_conflicts(original, followup)
 
     positive_original = _PAYMENT_POSITIVE.search(original)
     negative_original = _PAYMENT_NEGATIVE.search(original)
