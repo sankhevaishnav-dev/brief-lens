@@ -132,7 +132,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The latest developer-reported full backend test run in this project conversation completed with **149 passed and 1 warning** (Windows, Python 3.12.10, pytest 9.2.0). The warning detail and run duration were not supplied for this run. Frontend lint and production build had also completed successfully in the latest reported frontend verification. These are developer-reported local results, not independent CI verification or a complete accuracy benchmark. A separate live production regression check on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements are classified as **Unclear** and remain **TBC**. See [docs/testing.md](docs/testing.md) for the test record and evidence limitations.
+The latest developer-reported full backend test run on 9 December 2026 completed with **172 passed** (`python -m pytest tests -q`). The exact warning count/detail, run duration and environment versions were not supplied. This is a user-reported local result, not independent CI verification or a complete accuracy benchmark. Frontend lint and production build had also completed successfully in the latest reported frontend verification. These are developer-reported local results, not independent CI verification or a complete accuracy benchmark. A separate live production regression check on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements are classified as **Unclear** and remain **TBC**. See [docs/testing.md](docs/testing.md) for the test record and evidence limitations.
 
 ## Environment variables
 
