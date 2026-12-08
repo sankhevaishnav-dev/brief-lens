@@ -56,20 +56,16 @@ def api_error(error_type, status_code):
     )
 
 
-@pytest.mark.parametrize(
-    ("error_type", "status_code"),
-    [
-        (errors.ClientError, 429),
-    ],
-)
-def test_retries_transient_gemini_errors(monkeypatch, error_type, status_code):
+def test_fails_over_immediately_on_gemini_rate_limit(monkeypatch):
     client = FakeClient([
-        api_error(error_type, status_code),
+        api_error(errors.ClientError, 429),
         SimpleNamespace(text=VALID_RESPONSE),
     ])
     sleeps = []
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-fallback-test")
     monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
     monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
     monkeypatch.setattr(ai_service.time, "sleep", sleeps.append)
@@ -77,8 +73,8 @@ def test_retries_transient_gemini_errors(monkeypatch, error_type, status_code):
     result = ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert result["original_request"] == "Build a website for a bakery."
-    assert client.models.calls == 2
-    assert sleeps == [2]
+    assert client.models.models_used == ["gemini-primary-test", "gemini-fallback-test"]
+    assert sleeps == []
 
 
 def test_does_not_retry_non_transient_gemini_errors(monkeypatch):
@@ -256,12 +252,8 @@ def test_uses_gemini_fallback_immediately_after_primary_503(monkeypatch):
     assert sleeps == []
 
 
-def test_does_not_use_fallback_for_non_503_transient_errors(monkeypatch):
-    client = FakeClient([
-        api_error(errors.ClientError, 429),
-        api_error(errors.ClientError, 429),
-        api_error(errors.ClientError, 429),
-    ])
+def test_does_not_use_fallback_for_non_transient_gemini_errors(monkeypatch):
+    client = FakeClient([api_error(errors.ClientError, 400)])
     sleeps = []
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
@@ -274,9 +266,9 @@ def test_does_not_use_fallback_for_non_503_transient_errors(monkeypatch):
     with pytest.raises(errors.ClientError):
         ai_service.analyze_with_ai("Build a website for a bakery.")
 
-    assert client.models.calls == 3
-    assert client.models.models_used == ["gemini-primary-test"] * 3
-    assert sleeps == [2, 4]
+    assert client.models.calls == 1
+    assert client.models.models_used == ["gemini-primary-test"]
+    assert sleeps == []
 
 
 
@@ -296,7 +288,7 @@ def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch
     monkeypatch.setattr(
         ai_service,
         "_generate_with_groq",
-        lambda prompt: groq_calls.append(prompt) or SimpleNamespace(text=VALID_RESPONSE),
+        lambda prompt, schema: groq_calls.append((prompt, schema)) or SimpleNamespace(text=VALID_RESPONSE),
     )
     monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
 
@@ -304,6 +296,7 @@ def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch
 
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_calls) == 1
+    assert groq_calls[0][1]["type"] == "object"
     assert client.models.models_used == ["gemini-primary-test", "gemini-fallback-test"]
 
 
