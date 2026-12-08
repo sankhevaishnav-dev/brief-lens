@@ -304,3 +304,16 @@ def test_payment_method_mentioned_as_undecided_does_not_close_payment_gap():
         "Build a bakery website with online orders. The payment method is to be decided.",
     )
     assert [item["field"] for item in result] == ["payment_method"]
+
+def test_explicit_but_undecided_payment_and_fulfilment_remain_gaps():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields(
+        {"payment_method": "Cash on delivery", "delivery_pickup": "Home delivery"},
+        checklist,
+        "Need a bakery website with online orders. Cash on delivery is still to be decided, "
+        "and delivery is pending confirmation.",
+    )
+    assert {item["field"] for item in result} == {"payment_method", "delivery_pickup"}
