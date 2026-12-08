@@ -529,3 +529,12 @@ The developer submitted this request through the production application and supp
 **Result: PARTIAL.** Contradiction detection and preservation of the explicit payment exclusion passed, but deliverable generation is inconsistent with the Unclear status of email notifications. Project-type gap selection also needs review.
 
 **Evidence limitations:** This is a developer-supplied production output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run.
+
+## Follow-up fixes — unresolved scope and web-application routing (9 December 2026)
+
+Following the production contradiction test, the Round 2 branch now includes two implementation changes:
+
+1. **Unresolved requirement scope safeguard:** a deterministic post-processing step collects requirements marked Unclear and removes their capability labels from generated deliverable descriptions and brief text fields. If removal would leave a deliverable description empty, it substitutes a neutral clarification-pending description. A regression test covers the reported email-notification contradiction so the disputed capability cannot remain in the deliverable or brief scope.
+2. **Web-application classification:** the generic phrases “web app”, “web application” and “web based application” no longer force the website checklist. A task-management web application now routes to the general-software checklist; explicit “website” requests continue to route to the website checklist. Project-type regression tests were added for both cases.
+
+**Verification status:** implementation and regression tests are committed to ui/round2-workspace-refinement. The tests have **not yet been executed** in the developer's local environment, and no production deployment or retest has occurred. Do not mark either defect fixed in production until the focused and full backend suites pass and the live contradiction scenario is retested.
