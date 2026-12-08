@@ -8,7 +8,6 @@ from app.rules.project_type import detect_project_type
     [
         "Build a website for my bakery with online orders.",
         "Develop a web application for managing staff.",
-        "Create an e-commerce website for selling handmade products.",
         "Build a browser-based platform for managing customer bookings.",
     ],
 )
@@ -30,15 +29,28 @@ def test_detects_mobile_app_requests(project_request):
     assert detect_project_type(project_request) == "mobile_app"
 
 
+def test_inventory_management_uses_dedicated_template():
+    assert detect_project_type("Build an inventory management system for our warehouse.") == "inventory_management"
+
+
+def test_device_inventory_software_without_inventory_management_domain_uses_general_template():
+    assert detect_project_type("Build software to manage Android device inventory.") == "general_software"
+
+
 @pytest.mark.parametrize(
-    "project_request",
+    ("request", "expected"),
     [
-        "Build an inventory management system for our warehouse.",
-        "Build software to manage Android device inventory.",
+        ("Create an e-commerce website for selling handmade products.", "ecommerce"),
+        ("Build a restaurant table booking and reservation website.", "restaurant_booking"),
+        ("Create a fitness class booking platform.", "fitness_booking"),
+        ("Build an analytics dashboard for sales KPIs.", "dashboard"),
+        ("Develop a REST API for customer records.", "api"),
+        ("Create a customer portal for account management.", "portal"),
+        ("Build a Windows desktop application for invoicing.", "desktop_app"),
     ],
 )
-def test_defaults_to_general_software_without_a_product_platform(project_request):
-    assert detect_project_type(project_request) == "general_software"
+def test_detects_domain_specific_templates(request, expected):
+    assert detect_project_type(request) == expected
 
 
 def test_mobile_app_takes_precedence_when_request_also_mentions_website():
