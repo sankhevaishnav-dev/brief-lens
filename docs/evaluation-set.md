@@ -8,7 +8,7 @@ Run each input through the real application using the configured Gemini provider
 
 ## Run protocol
 
-A reproducible runner is available at [backend/scripts/run_evaluation.py](../backend/scripts/run_evaluation.py). From the `backend` directory, run `py scripts/run_evaluation.py` for all 22 cases or `py scripts/run_evaluation.py --case T04` for one case. It sends real Gemini requests and may incur API usage charges. It writes raw outputs to `evaluation-results.json` by default. If that path already exists, the runner preserves it and writes the new run to the next unused versioned filename (for example, `evaluation-results-2.json`). Review each run manually against this document. The runner does not claim that a case passed or calculate accuracy automatically.
+A reproducible runner is available at [backend/scripts/run_evaluation.py](../backend/scripts/run_evaluation.py). From the `backend` directory, run `py scripts/run_evaluation.py` for all 23 cases or `py scripts/run_evaluation.py --case T04` for one case. It sends real Gemini requests and may incur API usage charges. It writes raw outputs to `evaluation-results.json` by default. If that path already exists, the runner preserves it and writes the new run to the next unused versioned filename (for example, `evaluation-results-2.json`). Review each run manually against this document. The runner does not claim that a case passed or calculate accuracy automatically.
 
 1. Record the date, branch/commit, deployed URL or local environment, browser, and configured model name (never record API keys).
 2. Start from a fresh analysis session for each case.
@@ -160,7 +160,7 @@ Copy this block once for each case:
 
 ## Aggregate metrics
 
-Calculate only after all 22 cases have been run and labelled.
+Calculate only after all 23 cases have been run and labelled.
 
 - **Quote verification rate** = number of Confirmed items with valid source quotes ÷ total Confirmed items in the labelled set × 100.
 - **Gap coverage** = known applicable missing fields detected ÷ total known applicable missing fields in the labelled set × 100.
@@ -353,3 +353,16 @@ These additions extend the original ten cases. They are expected-output specific
 ## Round 3 review record
 
 Use the per-case result record above for T11–T22 as well. Record category selection, source quote validity, applicable missing fields, blocker/question usefulness, editable output, and duration. Do not run all cases repeatedly merely to increase sample count; preserve each run and investigate failures.
+
+
+### T23 — Same-request feature contradiction
+
+**Input**
+
+> Build a website. Include a contact form. Do not include a contact form.
+
+**Expected observations**
+- Preserve both exact instructions as source evidence.
+- Mark the contact-form scope decision Unclear rather than choosing the positive or negative instruction.
+- Add a critical blocker and a prioritised question asking whether the form is in scope.
+- Do not silently remove the contradiction as a simple exclusion.
