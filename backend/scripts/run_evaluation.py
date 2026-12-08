@@ -50,6 +50,10 @@ CASES = [
     ("T10", "Hello, how are you?"),
     ("T11", "Build a 4-page website for my consultancy. Launch by 15 December."),
     ("T12", "Build the website by 15 December 2026. The deadline is now 20 December 2026."),
+    ("T22", "Create an Android and iOS mobile app for booking fitness classes. Members can view schedules, reserve classes and cancel bookings."),
+]
+
+
 EXPECTED_PROJECT_TYPES = {
     "T01": "website", "T02": "website", "T03": "website",
     "T04": "website", "T05": "website", "T06": "website",
