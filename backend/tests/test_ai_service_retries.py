@@ -401,3 +401,84 @@ def test_subjective_style_terms_are_not_repeated_as_deliverable_specifications(m
     assert result["deliverables"][0]["desc"] == "Design specifications need client clarification."
     assert "premium" not in result["deliverables"][0]["desc"].casefold()
     assert "simple" not in result["deliverables"][0]["desc"].casefold()
+
+
+def test_conflicting_deadlines_keep_both_exact_quotes_and_remain_unresolved(monkeypatch):
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["requirements"] = [
+        {
+            "text": "Launch date",
+            "status": "Confirmed",
+            "source_quote": "by 20 December 2026",
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+        {
+            "text": "Delivery deadline",
+            "status": "Confirmed",
+            "source_quote": "no later than 15 January 2027",
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+    ]
+    response_data["project_details"] = {"deadline": "20 December 2026"}
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+    request = (
+        "Build a portfolio website. Launch by 20 December 2026, "
+        "and deliver no later than 15 January 2027."
+    )
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(
+        ai_service,
+        "load_project_checklist",
+        lambda project_type: {
+            "fields": [
+                {"field": "deadline", "label": "Project deadline", "critical": True},
+            ]
+        },
+    )
+
+    result = ai_service.analyze_with_ai(request)
+
+    date_requirements = [
+        item for item in result["requirements"]
+        if "20 December 2026" in item["source_quote"]
+        or "15 January 2027" in item["source_quote"]
+    ]
+    assert {item["source_quote"] for item in date_requirements} == {
+        "20 December 2026", "15 January 2027"
+    }
+    assert all(item["status"] == "Unclear" for item in date_requirements)
+    assert all(item["verification_status"] == "quote_found" for item in date_requirements)
+    assert all(item["source_quote"] in request for item in date_requirements)
+    assert result["project_details"]["deadline"] == ""
+    assert any(item["field"] == "Project deadline" for item in result["missing_fields"])
+    assert all(
+        item["source_quote"]
+        for item in result["requirements"]
+        if item["status"] == "Unclear"
+    )
+
+
+def test_conflicting_deadline_without_model_date_extraction_adds_verified_quotes(monkeypatch):
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["requirements"] = []
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+    request = "Launch by 20 December 2026 and deliver no later than 15 January 2027."
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai(request)
+
+    date_requirements = [
+        item for item in result["requirements"]
+        if item["text"].startswith("Conflicting project deadline:")
+    ]
+    assert len(date_requirements) == 2
+    assert all(item["status"] == "Unclear" for item in date_requirements)
+    assert all(item["verification_status"] == "quote_found" for item in date_requirements)
+    assert all(item["source_quote"] in request for item in date_requirements)
