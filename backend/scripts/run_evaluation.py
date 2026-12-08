@@ -47,6 +47,18 @@ CASES = [
     ("T08", "Build a website for our restaurant with table booking."),
     ("T09", "Build a website for our business."),
     ("T10", "Hello, how are you?"),
+    ("T11", "Build a 4-page website for my consultancy. Launch by 15 December."),
+    ("T12", "Build the website by 15 December 2026. The deadline is now 20 December 2026."),
+    ("T13", "Build an online store. Do not enable online payments. We want customers to pay online at checkout."),
+    ("T14", "Create an e-commerce website for handmade products. Customers can browse product variants and pay online. We will deliver orders within Pune. Launch by 30 January 2027."),
+    ("T15", "Build a restaurant booking system. Reservations are for parties of 2 to 8, with 90-minute slots from 6pm to 10pm. Customers receive email confirmations. No deposits are required."),
+    ("T16", "Create a fitness class booking platform. Classes run weekdays at 6am and 7am, capacity is 20, and members can cancel up to 4 hours before class."),
+    ("T17", "Build an inventory management system for 2 warehouses. Track SKUs, barcodes, stock levels, low-stock alerts and stock adjustments."),
+    ("T18", "Create an analytics dashboard showing monthly revenue, active users and conversion rate from Stripe and GA4 data. Refresh daily. Managers can export CSV."),
+    ("T19", "Develop a REST API for customer accounts with GET and POST endpoints, OAuth2 authentication, JSON schemas, a 100 requests/minute rate limit and OpenAPI documentation."),
+    ("T20", "Build a customer portal where clients sign in, view invoices and download files. Admins manage accounts; customers can only view their own records."),
+    ("T21", "Build a Windows desktop invoicing application for Windows 11. It must work offline, store drafts locally, sync when online and install using a signed installer."),
+    ("T22", "Create an Android and iOS mobile app for booking fitness classes. Members can view schedules, reserve classes and cancel bookings."),
 ]
 
 
