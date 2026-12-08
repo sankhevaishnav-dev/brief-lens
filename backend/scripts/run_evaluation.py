@@ -59,6 +59,7 @@ CASES = [
     ("T20", "Build a customer portal where clients sign in, view invoices and download files. Admins manage accounts; customers can only view their own records."),
     ("T21", "Build a Windows desktop invoicing application for Windows 11. It must work offline, store drafts locally, sync when online and install using a signed installer."),
     ("T22", "Create an Android and iOS mobile app for booking fitness classes. Members can view schedules, reserve classes and cancel bookings."),
+    ("T23", "Build a website. Include a contact form. Do not include a contact form."),
 ]
 
 
