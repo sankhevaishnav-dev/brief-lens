@@ -473,3 +473,20 @@ The developer submitted an e-commerce website request through the production app
 **Result: PASS** for this specific production analysis output, including website routing, extraction of explicit e-commerce requirements, relevant gap detection, blocker prioritisation and question-to-gap linking.
 
 **Evidence limitations:** This is a developer-supplied production output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run. This single case does not establish general accuracy across all website requests.
+
+## Production smoke test — general task-management software (9 December 2026)
+
+The developer submitted a task-management software request through the production application and supplied the resulting analysis for review. The request specified task creation, assignment to team members, deadlines, progress tracking and notifications.
+
+**Observed correct behaviour:**
+- The general task-management software request and all five stated capabilities were marked **Confirmed**, with matching source wording.
+- The analysis surfaced unresolved intended roles/permissions, target platform, project deadline, definition of project completion, integrations, data/storage and budget.
+- The five high-priority gaps were identified as critical blockers.
+- Eight relevant clarification questions were generated and linked to their corresponding missing fields.
+- The output used general-software questions rather than website- or mobile-app-specific fields.
+
+**Minor question-quality issue:** The output also marked **Core features** as missing and asked broadly which core capabilities the software should provide, despite already confirming five concrete capabilities. The gap may be intended to capture additional scope, but the question should clarify additional or more detailed capabilities rather than imply that no core features have been specified.
+
+**Result: PASS with minor issue** for this specific production analysis output. General-software routing, explicit requirement extraction, unresolved-field handling, blocker prioritisation and question-to-gap linking behaved as expected; the generic core-features question needs refinement.
+
+**Evidence limitations:** This is a developer-supplied production output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run. This single case does not establish general accuracy across all software requests.
