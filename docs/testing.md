@@ -410,6 +410,6 @@ The focused run of `backend/tests/test_ai_service_retries.py` after pulling comm
 
 **Root cause:** the deterministic unresolved-decision regular expression used an over-escaped word-boundary token (`\\b`), so phrases such as “not yet decided” were not matched. As a result, the backend did not override the model's incorrect Confirmed labels.
 
-**Fix committed:** `5957510` changes the pattern to use Python's actual word-boundary token (`\b`). The existing regression test checks that both budget and authentication remain **Unclear**, retain their verified source quotes, explain that the decisions are not yet settled, and remain in the Missing/TBC list.
+**Fix committed:** `5957510` and follow-up `3d19e45` correct both ends of the pattern to use Python's actual word-boundary token (`\b`). The existing regression test checks that both budget and authentication remain **Unclear**, retain their verified source quotes, explain that the decisions are not yet settled, and remain in the Missing/TBC list.
 
 **Verification status:** the code fix is committed on `main`, but the focused test has **not yet been rerun after this fix**. Do not mark the regression as passing or claim the production issue is resolved until the focused test passes and the deployed mobile-app scenario is retested.
