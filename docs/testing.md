@@ -359,3 +359,46 @@ The copied output retained:
 - The copied checklist was verified for T23. Copying questions for this scenario has not yet been separately verified.
 - Browser console logs, network traces, screenshots and timestamped API responses were not captured as part of these checks.
 - These results should not be combined with the local T01-T10 evaluation as if they were the same test run.
+
+## Additional production workflow verification — 8 December 2026
+
+The project developer manually exercised the deployed application at https://brief-lens-nine.vercel.app with a customer-support request and a student mobile-app request. These are developer-reported manual production observations, not independent audits or automated browser tests.
+
+### Customer-support workflow — editing and copy actions
+
+The developer edited the Project Overview field by appending the words "just testing". The interface displayed the provenance warning:
+
+`[User-edited; not verified against the original request]`
+
+The developer verified that:
+- **Copy edited brief** retained the edit when pasted into Notepad.
+- **Copy checklist** retained the confirmed requirements, source wording, unclear item and explanation, missing fields, blockers, deliverable and prioritised client questions.
+- **Copy questions** retained all eight questions, their priorities and their linked gaps.
+
+**Result: PASS** for these three separately exercised copy actions and the edited-brief provenance label.
+
+### Mobile-app request — project-type routing and semantic classification
+
+Input submitted:
+
+> Build a mobile application for students to manage their study schedules, set reminders, track completed study hours, and view weekly progress reports. The app should work on Android and iOS. The target launch is in three months. The budget and authentication requirements are not yet decided.
+
+**Observed correct behaviour:**
+- The application identified a mobile-app deliverable for Android and iOS.
+- Study schedules, reminders, completed study hours, weekly progress reports and the three-month launch target were extracted with source quotes.
+- Website-specific fields such as page count, payment method and delivery/pickup did not appear in the displayed analysis.
+- Missing decisions, a critical completion-definition blocker and four linked client questions were displayed.
+
+**Observed defect — status classification:**
+- "Budget requirements are not yet decided" was labelled **Confirmed**.
+- "Authentication requirements are not yet decided" was labelled **Confirmed**.
+- Both were also listed under Missing decisions as TBC.
+
+This is an internally inconsistent classification. The source quote proves that the client said these decisions are undecided; it does not make the budget or authentication requirements themselves confirmed. They should remain unresolved/TBC and must not be represented as confirmed requirements.
+
+**Result: PARTIAL.** Project-type routing and the missing-decision list behaved as expected in this test, but the contradictory Confirmed labels are a semantic-classification defect. The 50% completeness score was displayed; its calculation was not independently validated in this test.
+
+### Evidence boundaries
+
+These observations apply to the specific production runs above. They do not establish that all project types are routed correctly or that semantic classification is generally reliable. No screenshots, browser console logs, network traces or timestamped API responses were captured for these additional checks. The classification defect remains open until a code change is implemented and the same production scenario is retested.
+
