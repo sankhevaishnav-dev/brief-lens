@@ -252,3 +252,68 @@ def test_inventory_reports_are_resolved_when_format_and_frequency_are_explicit()
         "Generate daily PDF low-stock reports.",
     )
     assert result == []
+
+
+
+def test_online_orders_remain_missing_when_ai_guesses_payment_and_fulfilment():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields(
+        {"payment_method": "Online payment", "delivery_pickup": "Home delivery"},
+        checklist,
+        "Need a website for my bakery with online orders.",
+    )
+    assert {item["field"] for item in result} == {"payment_method", "delivery_pickup"}
+
+
+def test_explicit_payment_and_fulfilment_close_ordering_gaps():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields(
+        {"payment_method": "Cash on delivery", "delivery_pickup": "Home delivery and pickup"},
+        checklist,
+        "Need a bakery website with online orders, cash on delivery, and pickup.",
+    )
+    assert result == []
+
+
+def test_no_online_ordering_does_not_create_payment_or_fulfilment_gaps():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields(
+        {"payment_method": "TBC", "delivery_pickup": "TBC"},
+        checklist,
+        "Build a website. Do not include online ordering.",
+    )
+    assert result == []
+
+
+def test_payment_method_mentioned_as_undecided_does_not_close_payment_gap():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {"payment_method": "To be decided"},
+        checklist,
+        "Build a bakery website with online orders. The payment method is to be decided.",
+    )
+    assert [item["field"] for item in result] == ["payment_method"]
+
+def test_explicit_but_undecided_payment_and_fulfilment_remain_gaps():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields(
+        {"payment_method": "Cash on delivery", "delivery_pickup": "Home delivery"},
+        checklist,
+        "Need a bakery website with online orders. Cash on delivery is still to be decided, "
+        "and delivery is pending confirmation.",
+    )
+    assert {item["field"] for item in result} == {"payment_method", "delivery_pickup"}

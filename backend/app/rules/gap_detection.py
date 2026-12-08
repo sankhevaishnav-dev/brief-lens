@@ -92,6 +92,47 @@ def detect_missing_fields(
             continue
 
         value = extracted_data.get(field_name)
+
+        # Online ordering does not determine either the payment policy or the
+        # fulfilment method. Do not let an AI guess in project_details hide
+        # these unresolved decisions; only explicit source wording closes them.
+        source = str(original_text).casefold()
+        if field_name in {"payment_method", "payment"} and re.search(
+            r"\b(e[ -]?commerce|online store|web ?shop|online ordering|online orders?|order online)\b",
+            source,
+        ):
+            explicit_payment = re.search(
+                r"\b(online payments?|cash|credit card|debit card|card payments?|"
+                r"cash on delivery|pay on delivery|bank transfer|upi|payment gateway|"
+                r"wallet payments?)\b",
+                source,
+            )
+            payment_still_undecided = re.search(
+                r"\b(payment(?: method| policy)?|online payments?|cash on delivery|"
+                r"pay on delivery|cash|credit card|debit card|card payments?|bank transfer|"
+                r"upi|payment gateway|wallet payments?)\b.{0,35}\b(undecided|to be decided|"
+                r"not decided|not yet chosen|pending|tbd)\b",
+                source,
+            )
+            if not explicit_payment or payment_still_undecided:
+                value = ""
+
+        if field_name in {"delivery_pickup", "delivery_options", "fulfilment", "fulfillment"} and re.search(
+            r"\b(e[ -]?commerce|online store|web ?shop|online ordering|online orders?|order online)\b",
+            source,
+        ):
+            explicit_fulfilment = re.search(
+                r"\b(delivery|pickup|pick up|shipping|collection|fulfilment|fulfillment)\b",
+                source,
+            )
+            fulfilment_still_undecided = re.search(
+                r"\b(delivery|pickup|pick up|shipping|collection|fulfilment|fulfillment)\b"
+                r".{0,35}\b(undecided|to be decided|not decided|not yet chosen|pending|tbd)\b",
+                source,
+            )
+            if not explicit_fulfilment or fulfilment_still_undecided:
+                value = ""
+
         is_missing = (
             value is None
             or (
