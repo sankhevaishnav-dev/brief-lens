@@ -68,6 +68,18 @@ def sanitize_subjective_design_preferences(project_details: dict, vague_results:
     return project_details
 
 
+
+def normalize_blank_brief_fields(brief: dict) -> dict:
+    """Render unresolved blank brief values explicitly as TBC."""
+    if not isinstance(brief, dict):
+        return brief
+    normalized = dict(brief)
+    for key, value in normalized.items():
+        if value is None or (isinstance(value, str) and not value.strip()):
+            normalized[key] = "TBC"
+    return normalized
+
+
 def load_project_checklist(project_type: str) -> dict:
     checklist_dir = Path(__file__).resolve().parent.parent / "checklists"
     checklist_path = checklist_dir / f"{project_type}.json"
@@ -845,6 +857,7 @@ IMPORTANT RULES:
                         feature_term, "TBC (scope to confirm)", str(value), flags=re.IGNORECASE
                     )
 
+    result_data["brief"] = normalize_blank_brief_fields(result_data.get("brief", {}))
     result_data["readiness_score"] = calculate_readiness_score(
         checklist,
         result_data["missing_fields"],
