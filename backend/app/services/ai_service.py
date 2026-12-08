@@ -490,7 +490,7 @@ IMPORTANT RULES:
             if validation_attempt == 1:
                 raise
             print(
-                "Gemini returned invalid analysis JSON; retrying once with "
+                f"{active_provider} model {active_model} returned invalid analysis JSON; retrying once with "
                 "the required response structure."
             )
             correction_prompt = (
@@ -512,7 +512,7 @@ IMPORTANT RULES:
                     f"{active_provider} model {active_model} returned an empty response after validation retry."
                 )
     else:
-        raise validation_error or ValueError("Gemini returned invalid analysis JSON.")
+        raise validation_error or ValueError(f"{active_provider} model {active_model} returned invalid analysis JSON.")
 
     generation_elapsed = time.perf_counter() - generation_started_at
     print(
