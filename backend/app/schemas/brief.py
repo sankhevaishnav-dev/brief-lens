@@ -50,6 +50,7 @@ class ClientQuestion(BaseModel):
 # Complete analysis returned by BriefLens
 class BriefAnalysisResponse(BaseModel):
     original_request: str
+    project_type: Literal["website", "mobile_app", "general_software"] = "general_software"
     requirements: list[Requirement]
     missing_fields: list[MissingField]
     critical_blockers: list[str]
