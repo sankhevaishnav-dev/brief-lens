@@ -151,3 +151,21 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
   textarea { border: 0 !important; resize: none !important; overflow: visible !important; }
   a { color: inherit !important; text-decoration: none !important; }
 }
+
+
+.backup-import {
+  margin-bottom: 1rem;
+  padding: 1rem;
+}
+.backup-import input[type="file"] {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+}
+.client-answer-row textarea,
+.client-answer-row select {
+  display: block;
+  width: 100%;
+  max-width: 42rem;
+  margin-top: 0.6rem;
+}
