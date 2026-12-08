@@ -399,7 +399,10 @@ IMPORTANT RULES:
 """
 
     response = None
-    primary_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    active_provider = "Gemini"
+    active_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    generation_started_at = time.perf_counter()
+    primary_model = active_model
     fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
     response_json_schema = build_gemini_response_json_schema(project_detail_fields)
     generation_config = types.GenerateContentConfig(
@@ -415,6 +418,8 @@ IMPORTANT RULES:
                     contents=prompt,
                     config=generation_config,
                 )
+                active_provider = "Gemini"
+                active_model = primary_model
                 break
 
             except errors.APIError as e:
@@ -444,7 +449,8 @@ IMPORTANT RULES:
             raise
 
         print(
-            "Gemini primary model remained unavailable after retries; trying configured fallback model."
+            f"Gemini primary model {primary_model} returned 503; "
+            f"trying fallback model {fallback_model}."
         )
         try:
             response = client.models.generate_content(
@@ -452,16 +458,24 @@ IMPORTANT RULES:
                 contents=prompt,
                 config=generation_config,
             )
-        except errors.APIError:
+            active_provider = "Gemini"
+            active_model = fallback_model
+        except errors.APIError as fallback_error:
             # Gemini's second model is not an independent provider. If it also
             # fails, try Groq when a separate provider key is configured.
             if not os.getenv("GROQ_API_KEY"):
                 raise
-            print("Gemini fallback failed; trying configured independent provider.")
+            print(
+                f"Gemini fallback model {fallback_model} failed "
+                f"(HTTP {getattr(fallback_error, 'code', 'unknown')}); "
+                "trying configured independent provider Groq."
+            )
             response = _generate_with_groq(prompt)
+            active_provider = "Groq"
+            active_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
     if not response or not response.text:
-        raise ValueError("Gemini returned an empty response.")
+        raise ValueError(f"{active_provider} model {active_model} returned an empty response.")
 
     # A provider can return syntactically invalid or schema-incompatible JSON
     # despite JSON-mode configuration. Retry once with explicit correction
@@ -479,20 +493,32 @@ IMPORTANT RULES:
                 "Gemini returned invalid analysis JSON; retrying once with "
                 "the required response structure."
             )
-            response = client.models.generate_content(
-                model=primary_model,
-                contents=(
-                    prompt
-                    + "\n\nYour previous response was invalid. "
-                    "Return a corrected JSON object that strictly matches "
-                    "the supplied schema and includes every required field."
-                ),
-                config=generation_config,
+            correction_prompt = (
+                prompt
+                + "\n\nYour previous response was invalid. "
+                "Return a corrected JSON object that strictly matches "
+                "the supplied schema and includes every required field."
             )
+            if active_provider == "Groq":
+                response = _generate_with_groq(correction_prompt)
+            else:
+                response = client.models.generate_content(
+                    model=active_model,
+                    contents=correction_prompt,
+                    config=generation_config,
+                )
             if not response or not response.text:
-                raise ValueError("Gemini returned an empty response after validation retry.")
+                raise ValueError(
+                    f"{active_provider} model {active_model} returned an empty response after validation retry."
+                )
     else:
         raise validation_error or ValueError("Gemini returned invalid analysis JSON.")
+
+    generation_elapsed = time.perf_counter() - generation_started_at
+    print(
+        f"AI analysis succeeded using {active_provider} model {active_model} "
+        f"(generation and validation: {generation_elapsed:.2f}s)."
+    )
 
     result_data = result.model_dump()
 
