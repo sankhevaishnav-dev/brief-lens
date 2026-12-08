@@ -707,6 +707,13 @@ IMPORTANT RULES:
         if is_field_applicable(blocker, original_text)
         and not is_explicitly_excluded(blocker, original_text)
     ]
+    # A detected contradiction is not an exclusion. Restore its blocker after
+    # the generic exclusion filter so the unresolved decision remains visible.
+    if payment_conflict and payment_conflict["blocker"] not in result_data["critical_blockers"]:
+        result_data["critical_blockers"].append(payment_conflict["blocker"])
+    for conflict in feature_conflicts:
+        if conflict["reason"] not in result_data["critical_blockers"]:
+            result_data["critical_blockers"].append(conflict["reason"])
 
     checklist_lookup = {}
 
