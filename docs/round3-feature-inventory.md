@@ -204,3 +204,10 @@ This section records actual Round 3 branch changes separately from the baseline 
 | Private project backup/import | Added export/import of the project ID and bearer token for user-controlled cross-device transfer | Pending two-device verification; backup must be kept secret |
 
 | Yearless explicit deadline regression | Added deterministic downgrade for day/month dates without a year and tests for year-qualified versus yearless dates | Pending CI execution |
+
+
+## Automated verification milestone
+
+<badge>CI passed</badge> At commit `b2b6007c87819b32f85066facc8993f50719c1e3e938e541c919e309ce2ec9f6`, GitHub Actions run [#34](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48032218629) reported 165 backend tests passed (1 dependency deprecation warning), frontend lint passed and frontend production build passed. This verifies the code at that commit. Documentation commits after it do not change application code.
+
+Still pending: local Windows verification, live Render SQLite persistence/disk configuration, browser end-to-end tests for save/restore/backup/client reply/PDF/CSV/calendar flows, and a structured evaluation run on the new domain templates.
