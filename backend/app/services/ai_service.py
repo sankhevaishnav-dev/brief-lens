@@ -288,7 +288,7 @@ def analyze_with_ai(original_text: str) -> dict:
     # The SDK's HttpOptions.timeout is expressed in milliseconds.
     client = genai.Client(
         api_key=api_key,
-        http_options=types.HttpOptions(timeout=45000),
+        http_options=types.HttpOptions(timeout=25000),
     )
 
     project_type = detect_project_type(original_text)
