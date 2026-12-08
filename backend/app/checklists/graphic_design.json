@@ -1,0 +1,16 @@
+{
+  "project_type": "graphic_design",
+  "fields": [
+    {"field": "design_goal", "label": "Design goal and intended outcome", "critical": true},
+    {"field": "deliverable_formats", "label": "Required design deliverables and formats", "critical": true},
+    {"field": "brand_assets", "label": "Existing brand assets and guidelines", "critical": false},
+    {"field": "visual_direction", "label": "Visual direction and references", "critical": true},
+    {"field": "target_audience", "label": "Target audience", "critical": true},
+    {"field": "dimensions", "label": "Dimensions and usage contexts", "critical": false},
+    {"field": "revision_rounds", "label": "Revision rounds and approval process", "critical": false},
+    {"field": "source_files", "label": "Editable source-file requirements", "critical": false},
+    {"field": "deadline", "label": "Project deadline", "critical": true},
+    {"field": "budget", "label": "Project budget", "critical": false},
+    {"field": "acceptance_criteria", "label": "Definition of design completion", "critical": true}
+  ]
+}
