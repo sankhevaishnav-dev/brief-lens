@@ -6,6 +6,17 @@
 
 # BriefLens testing record
 
+## Deployment and API log spot-check — 9 December 2026
+
+This is an infrastructure/log review, not a fresh browser-driven end-to-end test.
+
+- Vercel reports the production deployment as **READY** and aliases it to `https://brief-lens-nine.vercel.app`. The deployed frontend commit is `bb052dcc88f5544500c163d9b47157c2eb24c818153ca9a23ab4a99e65cfa13c` on branch `ui/round2-workspace-refinement`.
+- Render reports the backend service as **live**, with its latest successful deploy from `main` commit `2b085eea970f1f4cd0103482d239cd427dd234b9fc48443ea5465a234bf5db11` (prompt-boundary hardening).
+- Render's environment-variable inventory contains the names `FRONTEND_ORIGINS`, `GEMINI_API_KEY`, `GEMINI_FALLBACK_MODEL`, `GEMINI_MODEL`, `GROQ_API_KEY` and `GROQ_MODEL`. The values are intentionally not exposed in this audit; therefore the exact allowed-origin value and whether each provider key is populated cannot be asserted from the inventory alone.
+- Render request logs dated 8 December 2026 include successful `OPTIONS /api/briefs/analyze` and `POST /api/briefs/analyze` responses (HTTP 200). Logs also show a Gemini model temporarily unavailable followed by a successful analysis request. This is evidence of those specific historical requests, not a fresh 9 December smoke test or a guarantee of future provider availability.
+- The same historical log window contains `GET /api/briefs?limit=50` returning HTTP 404. The current inspected frontend stores saved projects in browser `localStorage` and does not need a server-side project-list endpoint; treat this as an unsupported/stale request to investigate if it reappears, not proof that the current workspace flow is broken.
+- A direct browser session, console/network inspection, private-window access test and fresh live analysis were not available during this review. Do not mark those acceptance checks complete on the basis of deployment status or server logs.
+
 ## Historical automated backend snapshot — 7 December 2026
 
 A complete backend suite result of **109 passed, 1 warning** was reported after adding the payment-conflict clarification regression test on 7 December 2026. This is a historical snapshot and is superseded by the 8 December 2026 current-status update at the top of this document, which records **120 passed, 1 warning**. The exact duration, Python/pytest versions and warning text for the 109-test run were not supplied.
