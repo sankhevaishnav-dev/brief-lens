@@ -177,7 +177,7 @@ This section records actual Round 3 branch changes separately from the baseline 
 
 | Feature | Branch implementation status | Verification status |
 |---|---|---|
-| SQLite project persistence | Implemented in `backend/app/services/project_store.py` using the Python standard library | Pending local test run |
+| SQLite project persistence | Implemented in `backend/app/services/project_store.py` using the Python standard library | Focused tests added; pending local execution |
 | Project save API | Implemented: `POST /api/briefs` | Pending API test |
 | Token-protected retrieval | Implemented: `GET /api/briefs/{id}` with `X-Project-Token` | Pending API test |
 | Project edits and version snapshots | Implemented: `PATCH /api/briefs/{id}` creates a new snapshot | Pending API test |
@@ -185,9 +185,11 @@ This section records actual Round 3 branch changes separately from the baseline 
 | Restore previous version | Implemented: `POST /api/briefs/{id}/restore` restores as a new version | Pending API test |
 | Project deletion | Implemented: `DELETE /api/briefs/{id}` cascades to history | Pending API test |
 | Storage unit tests | Added `backend/tests/test_project_store.py` for token enforcement, CRUD, snapshots, restore and cascade deletion | Not yet executed in this environment |
-| Frontend-to-server persistence | Not yet connected; current UI still uses localStorage | Not implemented |
+| Frontend-to-server persistence | Explicit save/open/update/delete actions call the token-protected API; browser localStorage retains the project ID and bearer token | Pending local lint/build and end-to-end run |
 | Persistent production disk | Requires deployment configuration and verification of `BRIEFLENS_DB_PATH` on Render | Not configured/verified |
 
 **Important limitation:** The project token is a bearer credential, not user-account authentication. The token hash is stored server-side; the raw token is returned only on creation. Anyone who obtains the token can access that project. The frontend must retain it securely and avoid exposing it in shareable URLs or logs. Server-side durability also depends on configuring a persistent Render disk; SQLite on an ephemeral filesystem is not durable across redeployments.
 
 **Next implementation sequence:** connect the UI to save/retrieve/update/delete APIs; implement the client response form and paste-back workflow with provenance; add export endpoints (PDF and task format); add domain-specific templates; then implement and verify a documented optional integration. After all Round 1 items are implemented, prioritise the Round 2 score-driving reliability, technical-depth and usability improvements.
+
+| Frontend project API integration | Save, retrieve on open, update on save, and server deletion are wired in `frontend/src/App.jsx` | Pending frontend lint/build and live API workflow |
