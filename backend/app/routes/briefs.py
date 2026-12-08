@@ -181,9 +181,12 @@ def export_saved_brief(brief_id: str):
         if not items:
             story.append(Paragraph("None recorded.", styles["BodySmall"]))
         else:
-            for item in items:
+            entries = items.items() if isinstance(items, dict) else enumerate(items, start=1)
+            for label, item in entries:
                 if isinstance(item, dict):
                     text = " · ".join(f"{k.replace('_', ' ').title()}: {v}" for k, v in item.items())
+                elif key == "client_responses":
+                    text = f"Response {label}: {item}"
                 else:
                     text = str(item)
                 story.append(Paragraph("• " + _pdf_text(text), styles["BodySmall"]))
