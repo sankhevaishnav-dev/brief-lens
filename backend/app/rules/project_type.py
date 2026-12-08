@@ -29,7 +29,7 @@ def detect_project_type(text: str) -> str:
                "inventory tracking", "stock tracking"):
         return "inventory_management"
     if has_any("e commerce", "ecommerce", "online store", "online shop",
-               "web shop", "storefront", "online ordering", "order online"):
+               "web shop", "storefront", "online ordering", "online orders", "order online"):
         return "ecommerce"
     if has_any("analytics dashboard", "reporting dashboard", "dashboard",
                "business intelligence dashboard"):
