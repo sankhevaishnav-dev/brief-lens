@@ -96,6 +96,7 @@ function App() {
       briefEdits,
       deliverables,
       activeProjectId,
+      activeProjectToken,
     }))
   }, [request, result, brief, briefEdits, deliverables, activeProjectId, activeProjectToken])
   const saveProject = async () => {
@@ -173,9 +174,26 @@ function App() {
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const deleteProject = (id) => {
-    setProjects(current => current.filter(project => project.id !== id))
-    if (activeProjectId === id) setActiveProjectId(null)
+  const deleteProject = async (id) => {
+    const project = projects.find(item => item.id === id)
+    if (project?.accessToken) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/briefs/${encodeURIComponent(id)}`, {
+          method: 'DELETE',
+          headers: { 'X-Project-Token': project.accessToken },
+        })
+        if (!response.ok) throw new Error('Server deletion was not confirmed.')
+      } catch (err) {
+        setNotice(`Project was not deleted because server deletion failed: ${err.message}`)
+        return
+      }
+    }
+    setProjects(current => current.filter(item => item.id !== id))
+    if (activeProjectId === id) {
+      setActiveProjectId(null)
+      setActiveProjectToken(null)
+    }
+    setNotice('Project and its saved version history were deleted.')
   }
 
   const originalRequest = result?.original_request
