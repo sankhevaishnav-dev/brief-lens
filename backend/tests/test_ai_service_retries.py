@@ -306,6 +306,57 @@ def test_groq_uses_strict_json_schema_response_format(monkeypatch):
     assert schema_config["schema"]["additionalProperties"] is False
 
 
+def test_groq_retries_json_validate_failed_in_json_object_mode(monkeypatch):
+    captured_formats = []
+    payloads = [
+        {
+            "error": {
+                "message": "Failed to validate JSON.",
+                "type": "invalid_request_error",
+                "code": "json_validate_failed",
+                "failed_generation": "",
+            }
+        },
+        {"choices": [{"message": {"content": VALID_RESPONSE}}]},
+    ]
+
+    class FakeResponse:
+        def __init__(self, payload, ok, status_code):
+            self._payload = payload
+            self.ok = ok
+            self.status_code = status_code
+            self.text = json.dumps(payload)
+
+        def json(self):
+            return self._payload
+
+        def raise_for_status(self):
+            if not self.ok:
+                raise AssertionError("Unexpected failed response")
+
+    def fake_post(url, **kwargs):
+        captured_formats.append(kwargs["json"]["response_format"])
+        payload = payloads.pop(0)
+        return FakeResponse(
+            payload,
+            ok="choices" in payload,
+            status_code=200 if "choices" in payload else 400,
+        )
+
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setattr(ai_service.requests, "post", fake_post)
+
+    result = ai_service._generate_with_groq(
+        "Return a brief analysis as JSON.",
+        {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    )
+
+    assert result.text == VALID_RESPONSE
+    assert captured_formats[0]["type"] == "json_schema"
+    assert captured_formats[0]["json_schema"]["strict"] is True
+    assert captured_formats[1] == {"type": "json_object"}
+
+
 def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch):
     client = FakeClient([
         api_error(errors.ServerError, 503),
