@@ -205,7 +205,26 @@ def _generate_with_groq(prompt: str):
         },
         timeout=45,
     )
-    response.raise_for_status()
+    if not response.ok:
+        # Log only provider-supplied error metadata, never request headers or keys.
+        provider_code = "unknown"
+        provider_message = "unavailable"
+        try:
+            error_payload = response.json().get("error", {})
+            if isinstance(error_payload, dict):
+                provider_code = str(error_payload.get("code", "unknown"))[:80]
+                provider_message = str(
+                    error_payload.get("message", "unavailable")
+                ).replace("\\n", " ")[:240]
+        except (ValueError, AttributeError):
+            pass
+        print(
+            "Groq provider rejected the fallback request "
+            f"(http_status={response.status_code}, "
+            f"code={provider_code}, message={provider_message})."
+        )
+        response.raise_for_status()
+
     payload = response.json()
     content = payload["choices"][0]["message"]["content"]
     if not content:
