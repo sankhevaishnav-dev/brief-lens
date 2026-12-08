@@ -94,3 +94,9 @@ def update_brief(brief_id: str, changes: dict) -> dict | None:
                if key not in {"id", "created_at", "updated_at"}}
     payload.update(changes)
     return save_brief(payload, brief_id=brief_id)
+
+
+def delete_brief(brief_id: str) -> bool:
+    with _connect() as connection:
+        cursor = connection.execute("DELETE FROM briefs WHERE id = ?", (brief_id,))
+        return cursor.rowcount > 0
