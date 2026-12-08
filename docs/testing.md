@@ -436,16 +436,16 @@ The following automated tests have been added on `round3-all-features` after the
 - New inventory and fitness applicability rules.
 - E-commerce, restaurant booking and dashboard question generation.
 
-A GitHub Actions workflow was added to run the backend test suite and frontend lint/build on pushes to `round3-all-features`. At the time this section was written, the latest workflow runs were queued/in progress; no pass/fail result is claimed here. The new tests and frontend changes must pass CI and then be exercised manually against a persistent test database before the features are marked verified.
+A GitHub Actions workflow was added to run the backend test suite and frontend lint/build on pushes to `round3-all-features`. The initial CI workflow checkout failed because the repository uses SHA-256 Git objects; the workflow was corrected to initialise SHA-256 repositories before checkout. The current run passes. The new tests and frontend changes still require local Windows and production smoke tests.
 
 The old 120-passed result is a baseline from before these changes. Do not report it as the current Round 3 test count.
 
 
 ## Round 3 CI verification — 8 December 2026
 
-**Passed** GitHub Actions run [#34](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48032218629), commit `b2b6007c87819b32f85066facc8993f50719c1e3e938e541c919e309ce2ec9f6`:
+**Passed** GitHub Actions run [#71](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48033684348), commit `3421f892ee2f0898ec81a727b9aa51bacd6f7ae043d8ff65c9b4fea462eb00f2`:
 
-- Backend: **165 passed, 1 warning** in 1.06 seconds.
+- Backend: **176 passed, 1 warning** in 1.25 seconds.
 - Frontend ESLint: passed.
 - Frontend production build: passed.
 
