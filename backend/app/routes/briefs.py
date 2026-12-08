@@ -109,7 +109,7 @@ def edit_saved_brief(brief_id: str, changes: dict = Body(...)):
 def _pdf_text(value) -> str:
     if isinstance(value, (dict, list)):
         value = json.dumps(value, ensure_ascii=False, indent=2)
-    return escape(str(value if value not in (None, "") else "TBC")).replace("\\n", "<br/>")
+    return escape(str(value if value not in (None, "") else "TBC")).replace("\n", "<br/>")
 
 
 @router.get("/{brief_id}/export")
