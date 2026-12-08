@@ -344,3 +344,12 @@ def test_new_fitness_template_fields_are_only_applicable_to_class_booking():
     assert {item["field"] for item in result} == {
         "booking_window", "membership_rules", "instructor_roles"
     }
+
+
+def test_restaurant_reservation_fields_apply_to_restaurant_booking_wording():
+    checklist = {"fields": [
+        {"field": "reservation_slots", "label": "Reservation slots", "critical": True},
+        {"field": "booking_details", "label": "Booking details", "critical": True},
+    ]}
+    result = detect_missing_fields({}, checklist, "Build a restaurant booking system.")
+    assert {item["field"] for item in result} == {"reservation_slots", "booking_details"}
