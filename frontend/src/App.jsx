@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
@@ -58,10 +58,34 @@ function App() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [projects, setProjects] = useState(readStoredProjects)
-  const [activeProjectId, setActiveProjectId] = useState(null)
+  const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
-  useEffect(() => { writeStoredValue('brief-lens-projects', JSON.stringify(projects)) }, [projects])
+  const syncedProjects = useMemo(() => {
+    if (!activeProjectId) return projects
+
+    return projects.map(project => {
+      if (project.id !== activeProjectId) return project
+
+      const title = String(
+        brief.project_name || brief.project_title || result?.original_request || request || 'Untitled project'
+      ).trim().slice(0, 55)
+
+      return {
+        ...project,
+        title,
+        updatedAt: new Date().toISOString(),
+        request: result?.original_request || request,
+        result,
+        brief,
+        briefEdits,
+        deliverables,
+      }
+    })
+  }, [projects, activeProjectId, request, result, brief, briefEdits, deliverables])
+  useEffect(() => {
+    writeStoredValue('brief-lens-projects', JSON.stringify(syncedProjects))
+  }, [syncedProjects])
   useEffect(() => {
     writeStoredValue('brief-lens-current-draft', JSON.stringify({
       request,
@@ -267,9 +291,9 @@ function App() {
 
       <section className="workspace" id="workspace" ref={workspaceRef} aria-labelledby="input-heading">
         <div className="workspace-intro"><div><span className="section-kicker">YOUR WORKSPACE</span><h2 id="input-heading">Let’s make sense of it.</h2><p>Start by sharing the client’s original words. We’ll organise the details without guessing what they meant.</p></div><div className="workspace-badge"><span>✳</span> Your brief, made clearer</div></div>
-        {projects.length > 0 && <section className="saved-projects panel" aria-label="Saved projects">
+        {syncedProjects.length > 0 && <section className="saved-projects panel" aria-label="Saved projects">
           <div className="saved-projects-head"><div><span className="field-label">YOUR LIBRARY</span><h3>Saved projects <span>{projects.length}</span></h3></div><button className="secondary-button" type="button" onClick={startNewProject}>＋ New project</button></div>
-          <div className="saved-project-list">{projects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)}><strong>{project.title}</strong><small>Saved {new Date(project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
+          <div className="saved-project-list">{syncedProjects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)}><strong>{project.title}</strong><small>Updated {new Date(project.updatedAt || project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
         </section>}
         <div className="input-panel panel">
           <div className="panel-heading"><div><span className="field-label">PROJECT REQUEST</span><h3>What does the client need?</h3></div><button className="sample-button" type="button" onClick={() => { setRequest(SAMPLE_REQUEST); setError('') }}>Try a sample <span>↗</span></button></div>
