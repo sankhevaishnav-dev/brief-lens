@@ -28,7 +28,7 @@ from app.rules.exclusion_detection import is_explicitly_excluded
 from app.rules.project_type import detect_project_type, validate_project_checklist
 from app.rules.requirement_normalization import deduplicate_requirements, extract_explicit_page_count
 from app.rules.readiness_score import calculate_readiness_score
-from app.rules.contradiction_detection import detect_payment_policy_conflict
+from app.rules.contradiction_detection import detect_payment_policy_conflict, detect_feature_policy_conflicts
 
 load_dotenv()
 
@@ -522,6 +522,43 @@ IMPORTANT RULES:
         })
         if payment_conflict["blocker"] not in result_data["critical_blockers"]:
             result_data["critical_blockers"].append(payment_conflict["blocker"])
+
+    # Detect opposing inclusion/exclusion instructions for a bounded feature vocabulary.
+    feature_conflicts = detect_feature_policy_conflicts(original_text, original_text)
+    for conflict in feature_conflicts:
+        conflict_reason = conflict["reason"]
+        for quote, description in (
+            (conflict["original_evidence"], f"{conflict['field']} requested"),
+            (conflict["followup_evidence"], f"{conflict['field']} excluded"),
+        ):
+            matching = next(
+                (item for item in result_data["requirements"]
+                 if quote.casefold() in str(item.get("source_quote", "")).casefold()
+                 or str(item.get("source_quote", "")).casefold() in quote.casefold()),
+                None,
+            )
+            if matching:
+                matching["status"] = "Unclear"
+                matching["reason"] = conflict_reason
+            else:
+                result_data["requirements"].append({
+                    "text": description,
+                    "status": "Unclear",
+                    "source_quote": quote,
+                    "verification_status": "quote_found",
+                    "reason": conflict_reason,
+                })
+        if not any(
+            canonical_gap(item.get("field", "")) == canonical_gap(conflict["field"])
+            for item in result_data["missing_fields"]
+        ):
+            result_data["missing_fields"].append({
+                "field": conflict["field"],
+                "value": "TBC",
+                "priority": "high",
+            })
+        if conflict_reason not in result_data["critical_blockers"]:
+            result_data["critical_blockers"].append(conflict_reason)
 
     # Relative deadline wording is not a confirmed calendar date.
     # Clear any AI-extracted deadline so the checklist keeps it unresolved.
