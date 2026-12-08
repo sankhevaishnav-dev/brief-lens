@@ -551,11 +551,17 @@ function App() {
     const base = result.base_readiness_score || result.readiness_score || {}
     const total = Math.max(0, Number(base.total_fields || 0) - notApplicableCount)
     const resolved = Math.min(total, Number(base.resolved_fields || 0) + resolvedCount)
+    const resolvedLabels = updatedMissing
+      .filter(item => item.resolution_status === 'resolved')
+      .map(item => String(item.label || item.field).toLowerCase())
+    const remainingBlockers = (result.critical_blockers || []).filter(blocker =>
+      !resolvedLabels.some(label => String(blocker).toLowerCase().includes(label))
+    )
     const updatedResult = {
       ...result,
       missing_fields: updatedMissing,
       base_readiness_score: base,
-      critical_blockers: [...new Set([...(result.critical_blockers || []), ...conflicts.map(item => item.reason)])],
+      critical_blockers: [...new Set([...remainingBlockers, ...conflicts.map(item => item.reason)])],
       followup_conflicts: [...(result.followup_conflicts || []), ...conflicts],
       client_questions: [...(result.client_questions || []), ...conflicts.map(item => ({ question: item.question, priority: 'high', linked_gap: item.field }))],
       client_responses: [
