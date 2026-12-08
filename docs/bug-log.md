@@ -1,3 +1,5 @@
+> **Status update — 8 December 2026:** The project developer reports that the full backend suite now passes 120 tests with 1 warning. The explicitly undecided budget/authentication regression is fixed, its focused tests were reported passing, and the corresponding mobile-app scenario was manually retested in production with both fields remaining Unclear/TBC. This supersedes older pending notes about that specific regression. The exact warning text for the latest full-suite run was not supplied. Other open evidence tasks below remain open unless explicitly marked addressed.
+
 # BriefLens issue and submission-evidence log
 
 This log distinguishes confirmed implementation/evidence gaps from defects that still require reproduction. An unchecked item is not proof that the application is broken.
