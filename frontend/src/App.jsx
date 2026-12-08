@@ -432,8 +432,8 @@ function App() {
 
       <section className="workspace" id="workspace" ref={workspaceRef} aria-labelledby="input-heading">
         <div className="workspace-intro"><div><span className="section-kicker">YOUR WORKSPACE</span><h2 id="input-heading">Let’s make sense of it.</h2><p>Start by sharing the client’s original words. We’ll organise the details without guessing what they meant.</p></div><div className="workspace-badge"><span>✳</span> Your brief, made clearer</div></div>
-        <section className="workspace-tools panel" aria-label="Round 2 workspace features">
-          <div className="saved-projects-head"><div><span className="field-label">ROUND 2 WORKSPACE</span><h3>Project tools</h3><p>Access the supporting features for managing and finalising a brief.</p></div></div>
+        <section className="workspace-tools panel" aria-label="Workspace tools">
+          <div className="saved-projects-head"><div><span className="field-label">PROJECT WORKSPACE</span><h3>Project tools</h3><p>Access the supporting features for managing and finalising a brief.</p></div></div>
           <div className="workspace-tools-grid">
             <a href="#saved-projects">Saved briefs <small>Store, reopen and manage projects</small></a>
             <a href="#client-responses">Client responses <small>Record answers to open questions</small></a>
