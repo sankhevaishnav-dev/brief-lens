@@ -143,15 +143,16 @@ function App() {
       review_confirmed: reviewConfirmed,
     }
     try {
-      const response = await fetch(`${API_BASE_URL}/api/briefs`, {
-        method: 'POST',
+      const existingRemote = activeProjectId && projects.some(project => project.id === activeProjectId && project.persisted)
+      const response = await fetch(existingRemote ? `${API_BASE_URL}/api/briefs/${activeProjectId}` : `${API_BASE_URL}/api/briefs`, {
+        method: existingRemote ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
       if (!response.ok) throw new Error('The API could not save this brief.')
       const saved = await response.json()
       const project = {
-        id: saved.id, title, savedAt: saved.created_at, updatedAt: saved.updated_at,
+        id: saved.id || activeProjectId, title, savedAt: saved.created_at, updatedAt: saved.updated_at,
         request: result.original_request, result, brief, briefEdits, deliverables,
         clientResponses, persisted: true,
       }
@@ -415,7 +416,7 @@ function App() {
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#client-responses">Client responses</a><a href="#editable-brief">Editable brief</a></nav>
           <div className="report-content">
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
-          <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
+          <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software", graphic_design: "Graphic design", content_writing: "Content writing", marketing_campaign: "Marketing campaign" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
           <div className="summary-grid">
             <div className="summary-card"><span className="summary-icon green">✓</span><span className="summary-label">Confirmed</span><strong>{confirmed.length}</strong><small>Supported by source wording</small></div>
             <div className="summary-card"><span className="summary-icon amber">!</span><span className="summary-label">Needs clarity</span><strong>{unclear.length}</strong><small>Review before sign-off</small></div>
