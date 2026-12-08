@@ -375,6 +375,7 @@ IMPORTANT RULES:
         response_json_schema=response_json_schema,
     )
 
+    response_provider = "gemini"
     try:
         for attempt in range(3):
             try:
@@ -411,6 +412,7 @@ IMPORTANT RULES:
                 raise
             print("Gemini primary was rate-limited; attempting independent Groq fallback.")
             response = _generate_with_groq(prompt)
+            response_provider = "groq"
         elif primary_status in (408, 500, 502, 503, 504):
             if fallback_model == primary_model:
                 raise
@@ -438,6 +440,7 @@ IMPORTANT RULES:
                 print("Attempting independent Groq provider fallback.")
                 try:
                     response = _generate_with_groq(prompt)
+                    response_provider = "groq"
                 except requests.RequestException as groq_error:
                     print(
                         "Groq fallback request failed "
@@ -467,16 +470,22 @@ IMPORTANT RULES:
                 "Gemini returned invalid analysis JSON; retrying once with "
                 "the required response structure."
             )
-            response = client.models.generate_content(
-                model=primary_model,
-                contents=(
-                    prompt
-                    + "\n\nYour previous response was invalid. "
-                    "Return a corrected JSON object that strictly matches "
-                    "the supplied schema and includes every required field."
-                ),
-                config=generation_config,
+            correction_prompt = (
+                prompt
+                + "\n\nYour previous response was invalid. "
+                "Return a corrected JSON object that strictly matches "
+                "the supplied schema and includes every required field."
             )
+            if response_provider == "groq":
+                # Retry the provider that actually produced the first response.
+                # Switching back to a rate-limited Gemini account defeats fallback.
+                response = _generate_with_groq(correction_prompt)
+            else:
+                response = client.models.generate_content(
+                    model=primary_model,
+                    contents=correction_prompt,
+                    config=generation_config,
+                )
             if not response or not response.text:
                 raise ValueError("Gemini returned an empty response after validation retry.")
     else:
