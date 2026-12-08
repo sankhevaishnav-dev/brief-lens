@@ -41,6 +41,18 @@ function App() {
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
+  const startNewProject = () => {
+    setRequest('')
+    setResult(null)
+    setBrief({})
+    setBriefEdits({})
+    setDeliverables([])
+    setError('')
+    setNotice('')
+    setReviewConfirmed(false)
+    workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const originalRequest = result?.original_request
 
   useEffect(() => {
@@ -179,8 +191,8 @@ function App() {
   const requirements = result?.requirements || []
   const confirmed = requirements.filter(item => item.status === 'Confirmed')
   const unclear = requirements.filter(item => item.status !== 'Confirmed')
-  const missing = (result?.missing_fields || []).filter(item => !['resolved', 'not_applicable'].includes(item.resolution_status))
-  const questions = (result?.client_questions || []).filter(item => !(result?.missing_fields || []).some(field => field.resolution_status === 'resolved' && String(item.linked_gap || '').toLowerCase().includes(String(field.field || '').toLowerCase())))
+  const missing = result?.missing_fields || []
+  const questions = result?.client_questions || []
   const blockers = result?.critical_blockers || []
 
   return (
