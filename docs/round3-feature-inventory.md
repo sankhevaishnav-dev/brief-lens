@@ -48,7 +48,7 @@ The extended round requires us to implement Round 1's core, optional and future-
 | SQLite persistence | Standard-library SQLite store in `backend/app/services/project_store.py` | Implemented |
 | Save project | `POST /api/briefs` | Implemented |
 | Retrieve project | `GET /api/briefs/{id}`, requires `X-Project-Token` | Implemented |
-| Edit project | `PATCH /api/briefs/{id}`, stores a new snapshot | Implemented |
+| Edit project | `PATCH /api/briefs/{id}`, atomically authorizes, updates the payload and allocates a unique snapshot version | Implemented; concurrent-update regression test added, CI pending |
 | List version history | `GET /api/briefs/{id}/versions` | Implemented |
 | Restore version | `POST /api/briefs/{id}/restore`; restore creates a new version and retains history | Implemented |
 | Delete project and history | `DELETE /api/briefs/{id}`, cascading deletion | Implemented |
@@ -57,7 +57,7 @@ The extended round requires us to implement Round 1's core, optional and future-
 | Frontend save/open/update/delete | Explicit UI actions call the server APIs; local browser record retains project ID/token | Implemented; browser workflow pending |
 | Cross-device transfer | User-controlled JSON access backup export/import transfers project ID and bearer token | Implemented; two-device test pending |
 | User accounts / token recovery | No account login, token rotation or recovery mechanism | Not implemented; documented limitation |
-| Durable production storage | Requires `BRIEFLENS_DB_PATH` to point to a persistent Render disk/volume | Deployment configuration pending |
+| Durable production storage | Requires `BRIEFLENS_DB_PATH` to point to a persistent Render disk/volume; current Render service has no disk attached and runs on the free plan | Pending; must not claim cross-redeploy durability until a persistent disk is provisioned and verified |
 
 ## 4. Exports and integrations
 
