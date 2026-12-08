@@ -3,6 +3,7 @@
 Run from backend: python scripts/test_groq_brief_schema.py
 Uses GROQ_API_KEY and optional GROQ_MODEL; never prints credentials.
 """
+import json
 import os
 import sys
 import time
