@@ -200,8 +200,11 @@ def _generate_with_groq(prompt: str):
                 },
                 {"role": "user", "content": prompt},
             ],
-            "response_format": {"type": "json_object"},
+            # Groq JSON mode can reject long, nested BriefLens responses before
+            # they reach our Pydantic validator. Enforce JSON in the prompt and
+            # validate the returned content locally instead.
             "temperature": 0.1,
+            "max_tokens": 8192,
         },
         timeout=45,
     )
