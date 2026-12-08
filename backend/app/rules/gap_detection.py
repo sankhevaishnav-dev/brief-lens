@@ -104,7 +104,7 @@ def detect_missing_fields(
             explicit_payment = re.search(
                 r"\b(online payments?|cash|credit card|debit card|card payments?|"
                 r"cash on delivery|pay on delivery|bank transfer|upi|payment gateway|"
-                r"payment method|wallet payments?)\b",
+                r"wallet payments?)\b",
                 source,
             )
             if not explicit_payment:
