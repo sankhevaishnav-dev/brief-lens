@@ -4,9 +4,9 @@
 
 # BriefLens testing record
 
-## Automated backend tests
+## Historical automated backend snapshot — 7 December 2026
 
-The latest complete backend suite result was **109 passed, 1 warning**, reported by the project developer after adding the payment-conflict clarification regression test on 7 December 2026. The exact duration, Python/pytest versions and warning text for this latest run were not supplied. Earlier counts are historical snapshots only; they are not the current result.
+A complete backend suite result of **109 passed, 1 warning** was reported after adding the payment-conflict clarification regression test on 7 December 2026. This is a historical snapshot and is superseded by the 8 December 2026 current-status update at the top of this document, which records **120 passed, 1 warning**. The exact duration, Python/pytest versions and warning text for the 109-test run were not supplied.
 
 **Environment:** Local Windows backend environment. The exact Python version and warning text for this latest run were not supplied.  
 **Command:**
@@ -122,12 +122,14 @@ Do not report targets as achieved results. For each manually labelled test, reco
 
 ## Production verification status
 
-The developer-reported production checks below confirm homepage loading in Chrome Incognito and one successful portfolio analysis. Production edit/copy checks, captured request/response, CORS/network evidence, console output and screenshots remain undocumented.
+The developer-reported production evidence includes homepage loading in Chrome Incognito, successful portfolio analysis, the 8 December mobile-app undecided-budget/authentication regression retest, the T07-style subjective-design regression retest, and selected production edit/copy workflows. These reports are limited manual checks, not an independent audit. Captured API request/response, CORS/network trace, console output and screenshots remain undocumented; do not claim those artifacts exist.
 
 Vercel deployment inspection on 6 December 2026:
-- Existing production alias `brief-lens-nine.vercel.app` was associated with a READY production deployment.
-- New Git-connected preview deployments for the frontend redesign encountered `git_clone_failed` / "There was a permanent problem cloning the repo." This is a deployment-source/integration issue; it does not establish a frontend build failure.
-- The team preference is CLI-only deployment, and deployment should be attempted only when required. Revisit the Git/Vercel preview integration issue only if a new deployment is necessary.
+- The production alias `brief-lens-nine.vercel.app` currently points to a READY Vercel production deployment built from commit `36400062926cff6c5aa82363a9c75431dca7a59b5e9592f565bc93d7f567c068` (`ui: disclose optional Groq AI fallback`).
+- The latest Git-connected production deployment for `main` at commit `ebc3a158e9094ed3fa8f103736670997a9a6a01470fb40eb503a3f766e454ced` is `ERROR` with `Cloning failed`; this is a source/integration failure, not evidence of a frontend build failure.
+- A CLI production deployment attempt on 8 December was rejected because the Vercel team exceeded its daily deployment limit (`api-deployments-free-per-day`); the CLI advised retrying after 24 hours. Do not repeatedly retry or claim the latest commit is deployed.
+- The latest Render backend deployment is `LIVE` at commit `8fbdc076fbcec0db01d04d09db384c30c2f809803955fbb513f231cd7dd042c0`. GitHub `main` is three commits ahead, but the difference consists only of `docs/bug-log.md`, `docs/testing.md` and `frontend/eslint.config.js`; no backend source file differs. The Render service remains configured for the `main` branch with `/health` as its health-check path.
+- The team preference is CLI-only Vercel deployment. Revisit deployment only after the daily quota resets or the team owner resolves the quota; then verify the production alias and commit again.
 
 ## Test log template
 
