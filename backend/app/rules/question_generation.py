@@ -21,6 +21,10 @@ def canonical_gap(value: str) -> str:
         return "booking_cancellation"
     if label in {"shipping regions"}:
         return "shipping_regions"
+    if label in {"data sources", "data source"}:
+        return "data_sources"
+    if label in {"data quality"}:
+        return "data_quality"
     if "class capacity" in label or "booking limit" in label:
         return "class_capacity"
     if "cancellation" in label or "booking rule" in label:
