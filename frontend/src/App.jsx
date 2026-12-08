@@ -63,6 +63,8 @@ function App() {
   const [activeProjectToken, setActiveProjectToken] = useState(draft.activeProjectToken || null)
   const [clientReply, setClientReply] = useState(draft.clientReply || '')
   const [clientAnswers, setClientAnswers] = useState(draft.clientAnswers || {})
+  const [versionHistory, setVersionHistory] = useState([])
+  const [historyOpen, setHistoryOpen] = useState(false)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
   const syncedProjects = useMemo(() => {
@@ -321,6 +323,51 @@ function App() {
     )
   }
 
+  const loadVersionHistory = async () => {
+    if (!activeProjectId || !activeProjectToken) {
+      setNotice('Save this project to the server before viewing version history.')
+      return
+    }
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${encodeURIComponent(activeProjectId)}/versions`, {
+        headers: { 'X-Project-Token': activeProjectToken },
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Could not load version history.')
+      setVersionHistory(Array.isArray(data.versions) ? data.versions : [])
+      setHistoryOpen(true)
+    } catch (err) {
+      setNotice(err.message)
+    }
+  }
+
+  const restoreProjectVersion = async (version) => {
+    if (!activeProjectId || !activeProjectToken) return
+    if (!window.confirm(`Restore version ${version}? This creates a new version and keeps the existing history.`)) return
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${encodeURIComponent(activeProjectId)}/restore`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Project-Token': activeProjectToken },
+        body: JSON.stringify({ version }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Could not restore that version.')
+      const restored = data.data || {}
+      setRequest(restored.request || '')
+      setResult(restored.result || null)
+      setBrief(restored.brief || {})
+      setBriefEdits(restored.briefEdits || {})
+      setDeliverables(restored.deliverables || [])
+      setClientReply(restored.clientReply || '')
+      setClientAnswers(restored.clientAnswers || {})
+      setProjects(current => current.map(project => project.id === activeProjectId ? { ...project, ...restored } : project))
+      setNotice(`Version ${version} restored as new version ${data.version}.`)
+      await loadVersionHistory()
+    } catch (err) {
+      setNotice(err.message)
+    }
+  }
+
   const exportCalendarEvent = () => {
     const deadline = result?.project_details?.deadline || brief.deadline || ''
     const dateMatch = String(deadline).match(/\b(\d{4})-(\d{2})-(\d{2})\b/)
@@ -569,7 +616,16 @@ function App() {
 
       {result && (
         <div className="report" aria-live="polite" ref={reportRef}>
-          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={exportTasksCsv}>Export tasks CSV</button><button className="secondary-button" type="button" onClick={exportCalendarEvent}>Add deadline to calendar</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={loadVersionHistory}>Version history</button><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={exportTasksCsv}>Export tasks CSV</button><button className="secondary-button" type="button" onClick={exportCalendarEvent}>Add deadline to calendar</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+          {historyOpen && <section className="panel report-section" aria-label="Project version history">
+            <div className="card-title"><div><h3>Version history</h3><p>Restoring a snapshot creates a new version; it does not erase later history.</p></div><button className="secondary-button" type="button" onClick={() => setHistoryOpen(false)}>Close</button></div>
+            {versionHistory.length === 0 ? <p className="empty-state">No saved versions were found.</p> : versionHistory.map(item => (
+              <div className="missing-row" key={item.version}>
+                <div><strong>Version {item.version}</strong><span>{new Date(item.created_at).toLocaleString()}</span></div>
+                <button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)}>Restore</button>
+              </div>
+            ))}
+          </section>}
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
