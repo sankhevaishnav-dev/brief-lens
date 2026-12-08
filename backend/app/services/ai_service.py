@@ -377,9 +377,10 @@ IMPORTANT RULES:
                 time.sleep(wait_time)
 
     except errors.APIError as primary_error:
-        # Switch models only for sustained service overload; do not mask quota,
-        # authentication, validation, or other provider errors with a fallback.
-        if getattr(primary_error, "code", None) != 503:
+        # Switch models after exhausted transient availability failures.
+        # Keep quota (429), authentication, validation and other client errors
+        # visible rather than retrying another model under the same account.
+        if getattr(primary_error, "code", None) not in (408, 500, 502, 503, 504):
             raise
         if fallback_model == primary_model:
             raise
