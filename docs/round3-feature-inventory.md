@@ -1,213 +1,131 @@
-# BriefLens Round 3 — Complete Feature Inventory
+# BriefLens — Round 1 complete feature inventory and Round 3 status
 
-Baseline branch: `main`  
-Baseline commit: `2b085eea970f1f4cd0103482d239cd427dd234b9fc48443ea5465a234bf5db11`  
-Working branch: `round3-all-features`
+**Working branch:** `round3-all-features`  
+**Source of truth:** `BriefLens Document A4.pdf` (Round 1), supported by the problem statement and Round 2 task plan.  
+**Rule:** A feature is only marked *verified* after its tests and relevant user workflow have run. CI success is not the same as live production verification.
 
-This inventory combines the Round 1 PDF, Round 2 task plan, improvement roadmap and baseline source inspection. The extended-round instruction is to implement **all features listed in the Round 1 plan, including later/stretch and optional items**, not only the Day-1/core subset. "Present" means implementation was found in source; it does not mean every behaviour has passed end-to-end verification.
+The extended round requires us to implement Round 1's core, optional and future-scope items. This tracker supersedes the earlier baseline/status tables.
 
-## A. Core request-to-brief workflow
+## 1. Core request-to-brief workflow
 
-| Feature | Baseline status | Round 3 work |
+| Requirement | Current implementation | Status |
 |---|---|---|
-| Paste original client request and preserve original wording | Present | Retest limits, whitespace and long inputs |
-| Detect project category | Partial: website, mobile app, general software | Expand categories and improve classification precedence |
-| Extract requirements and classify Confirmed / Unclear | Present | Improve semantic edge cases and conditional statements |
-| Attach exact source quote to requirements | Present | Measure quote correctness, not only substring presence |
-| Verify source quotes and downgrade unsupported claims | Present | Expand punctuation, paraphrase and fabricated-quote tests |
-| Detect vague/subjective wording | Present | Broaden vocabulary and context-aware handling |
-| Detect relative and incomplete deadlines | Added yearless day/month detection; relative, yearless and conflicting dates clear extracted deadline and retain Unclear evidence | Pending regression/evaluation verification |
-| Detect missing checklist fields | Present for three templates | Expand templates and audit applicability |
-| Detect critical blockers | Present | Validate blockers against final unresolved decisions |
-| Detect contradictions | Partial: explicit payment conflict and conflicting deadlines | Generalise across scope, features, dates, platforms and exclusions |
-| Preserve explicit exclusions / negation | Present | Expand phrasing and clause-scope regression tests |
-| Generate prioritised client questions linked to gaps | Present | Improve relevance, deduplication and conditional questions |
-| Generate deliverables checklist | Present | Ensure it never turns unclear wording into settled scope |
-| Generate editable brief | Present | Ensure every unresolved field consistently displays TBC |
-| Track edits as user-edited / not source-verified | Partial | Make provenance consistent across all edited fields |
-| Synchronise edited overview and dependent content | Partial | Replace narrow special-case sync with predictable editing behaviour |
-| Require human review before copy actions | Present | Retest all copy formats and edited content |
-| Readiness score | Present | Verify applicability, answer resolution and score recomputation |
+| Paste and preserve the original client request | Original request is retained in the report and saved project payload | Implemented; baseline workflow previously exercised |
+| Extract confirmed and unclear requirements | AI structured extraction with Pydantic response validation | Implemented |
+| Verify exact source phrases | Quote verification checks source substrings and downgrades unsupported confirmed items | Implemented |
+| Identify missing requirements and mark TBC | Deterministic checklist gap detection and merge with AI gaps | Implemented |
+| Detect vague terms and subjective preferences | Deterministic vague-term rules; subjective design descriptions are sanitised | Implemented |
+| Handle relative deadlines | Relative wording is not treated as a confirmed calendar date | Implemented |
+| Handle conflicting deadlines | Conflicting dates are marked unclear and the extracted deadline is cleared | Implemented |
+| Handle yearless dates | Day/month dates without a year are marked unclear; deadline stays TBC | Implemented; new regression tests added |
+| Detect exclusions and negation | Explicit exclusions are preserved and excluded from missing-field suggestions where applicable | Implemented |
+| Detect contradictions | Payment-policy and explicit-deadline conflicts are detected; broad semantic scope/platform conflict detection remains limited | Partial |
+| Identify critical blockers | Checklist-driven blockers plus supported contradiction blockers | Implemented |
+| Generate prioritised client questions | Gap-linked questions, including targeted templates for the supported project types | Implemented |
+| Edit the project brief | Editable brief fields are present; provenance handling across every field still needs audit | Partial |
+| Preserve user-edit provenance | User-edited fields are labelled separately from source evidence in the report/export | Partial; verify all edit paths |
+| Deliverables checklist | Interactive checklist with completion state | Implemented |
+| Copy brief, checklist and questions | Separate copy actions; resolved follow-up gaps are filtered from open-question/checklist copies | Implemented |
+| Readiness score | Completeness score and blockers are shown separately; score is recalculated after mapped client answers | Implemented; additional edge-case tests/manual checks pending |
 
-## B. Client response and decision-resolution workflow
+## 2. Client response and paste-back workflow
 
-The Round 1 workflow describes a builder manually pasting the client's reply back (page 5); the feature list also names a client response form (page 8). Implement both an in-product response form and a manual paste-back path.
-
-| Feature | Baseline status | Round 3 work |
+| Requirement | Current implementation | Status |
 |---|---|---|
-| Copy prioritised questions for client | Present | Retest |
-| Client response form | Added in-product form for pasting client reply and mapping answers to each open field | Pending browser verification |
-| Paste client response back into BriefLens | Added paste-back field and manual mapping to open decisions | Pending browser verification |
-| Match answers to open questions / gaps | User maps each answer to a specific missing field; mapping is reviewable | Pending edge-case verification |
-| Update TBC fields from client answers | Follow-up answers stored with provenance separately from original request quotes | Pending verification |
-| Reanalyse follow-up answers and detect new conflicts | Added deterministic reconciliation endpoint for payment-policy and explicit deadline conflicts; no LLM re-analysis of replies yet | Pending API/UI tests; semantic conflict coverage remains limited |
-| Mark decisions resolved / still unclear / not applicable | Added resolution states to client response workflow | Pending verification |
-| Recalculate readiness after answers | Recalculated from baseline score, resolved answers and N/A decisions | Pending calculation tests |
+| Client response form | In-product form lets the project owner paste a client reply and map answers to open decisions | Implemented |
+| Manual paste-back of client reply | Raw reply is stored separately from the original request | Implemented |
+| Match answers to gaps/questions | User maps each answer to a specific missing field | Implemented |
+| Resolve / unclear / not applicable states | Each mapped answer has one of these states | Implemented |
+| Update TBC values | Client answer and provenance are retained separately; original source quote is not overwritten | Implemented |
+| Recalculate readiness | Uses the original baseline score and current resolution states | Implemented; verify edge cases |
+| Reconcile new conflicts | `POST /api/briefs/reconcile` detects opposing online-payment instructions and explicit deadline changes across original/follow-up messages | Partial: deterministic patterns only |
+| Full AI re-analysis of replies | Follow-up replies are not yet semantically re-analysed by an LLM | Not implemented; do not claim |
 
-## C. Project storage and history
+## 3. SQLite persistence, APIs and version history
 
-| Feature | Baseline status | Round 3 work |
+| Requirement | Current implementation | Status |
 |---|---|---|
-| Save project in current browser | Present using localStorage | Preserve compatibility and improve error handling |
-| Reopen saved project in same browser | Present using localStorage | Retest |
-| Optional SQLite persistence (Round 1 page 8) | Missing | Implement SQLite-backed storage |
-| Persistent server-side project retrieval | Missing | Implement |
-| Cross-device project access | Added user-controlled JSON backup/import of project ID and bearer token; no account system or public share link | Pending two-device verification and durable Render disk configuration |
-| Save edits and client answers | Partial/local only | Persist all workflow state |
-| Version history / snapshots | Missing | Implement snapshots on meaningful changes |
-| Restore previous version | Missing | Implement with explicit confirmation |
-| Delete project and associated history | Partial/local only | Implement safely for persistent records |
+| SQLite persistence | Standard-library SQLite store in `backend/app/services/project_store.py` | Implemented |
+| Save project | `POST /api/briefs` | Implemented |
+| Retrieve project | `GET /api/briefs/{id}`, requires `X-Project-Token` | Implemented |
+| Edit project | `PATCH /api/briefs/{id}`, stores a new snapshot | Implemented |
+| List version history | `GET /api/briefs/{id}/versions` | Implemented |
+| Restore version | `POST /api/briefs/{id}/restore`; restore creates a new version and retains history | Implemented |
+| Delete project and history | `DELETE /api/briefs/{id}`, cascading deletion | Implemented |
+| Payload validation | JSON-serialisable payload with 500 KB limit | Implemented |
+| Access control | Random bearer token returned once; only token hash is stored; invalid token and unknown ID share not-found response | Implemented |
+| Frontend save/open/update/delete | Explicit UI actions call the server APIs; local browser record retains project ID/token | Implemented; browser workflow pending |
+| Cross-device transfer | User-controlled JSON access backup export/import transfers project ID and bearer token | Implemented; two-device test pending |
+| User accounts / token recovery | No account login, token rotation or recovery mechanism | Not implemented; documented limitation |
+| Durable production storage | Requires `BRIEFLENS_DB_PATH` to point to a persistent Render disk/volume | Deployment configuration pending |
 
-## D. Export, task export and sharing
+## 4. Exports and integrations
 
-Round 1 page 8 names copy/export; page 11 explicitly lists task export as future scope. The PDF does not prescribe a task-export provider or file format, so select and document a practical format during implementation rather than claiming one was specified.
-
-| Feature | Baseline status | Round 3 work |
+| Requirement | Current implementation | Status |
 |---|---|---|
-| Copy brief | Present | Retest formatting and provenance |
-| Copy requirements/checklist | Present | Include source evidence and unresolved state consistently |
-| Copy client questions | Present | Retest |
-| Optional ReportLab PDF export (Round 1 page 8) | Added ReportLab PDF builder and token-protected export endpoint | Pending dependency install and API test |
-| Print-friendly report | Added A4 print stylesheet for report view | Pending browser/print verification |
-| Task export | Added CSV export of task, description, status and source request | Pending browser verification |
-| Shareable project link | Missing | Evaluate and implement if privacy/security can be handled safely |
+| Copy brief, questions and checklist | Copy controls | Implemented |
+| ReportLab PDF export | PDF builder and token-protected `GET /api/briefs/{id}/export` endpoint | Implemented; API/browser download test pending |
+| Print-friendly report | A4 print stylesheet | Implemented; browser print verification pending |
+| Task export | CSV export with task, description, status and source request | Implemented; browser verification pending |
+| Optional integration | User-triggered `.ics` calendar-file export | Implemented as file-based calendar interoperability |
+| Calendar safety | Export requires a Confirmed requirement with a verified source quote containing a year-qualified date | Implemented |
+| Direct third-party calendar connection | No Google/Outlook account API or background sync | Not implemented; no provider was prescribed in Round 1 |
+| Public shareable project URL | Not provided; private access backup is used instead to avoid an unauthenticated public link | Intentionally omitted |
 
-## E. Templates and domain coverage
+## 5. Project-type templates
 
-| Feature | Baseline status | Round 3 work |
+Existing website, mobile-app and general-software templates are retained. The branch adds dedicated templates for:
+
+- E-commerce / online ordering
+- Restaurant booking / reservations
+- Fitness and class booking
+- Inventory / stock management
+- Analytics dashboards
+- APIs
+- Client/customer portals
+- Desktop applications
+
+The template loader validates category, unique field names, labels and critical flags. Deterministic applicability rules prevent selected inventory and fitness gaps from appearing in unrelated projects. Domain-specific question templates are included.
+
+**Status:** Implemented. CI tests pass; representative live AI analyses and evaluation coverage for every new category are still required.
+
+## 6. Reliability, privacy, accessibility and documentation
+
+| Area | Current state | Remaining verification |
 |---|---|---|
-| Website checklist | Present | Expand and validate conditional fields |
-| Mobile application checklist | Present | Expand platforms, roles, auth, integrations and feature-specific decisions |
-| General software checklist | Present | Expand and improve domain selection |
-| Additional project-type templates (Round 1 pages 8 and 11) | Added dedicated templates for e-commerce, restaurant booking, fitness booking, inventory, dashboard, API, portal and desktop app; template contract validation added | Pending full analysis/evaluation tests |
-| E-commerce / online ordering | Dedicated e-commerce checklist and targeted questions | Pending analysis verification |
-| Restaurant booking | Dedicated reservation checklist and targeted questions | Pending analysis verification |
-| Fitness/class booking | Dedicated class booking checklist, applicability rules and targeted questions | Pending analysis verification |
-| Inventory/stock software | Partial conditional fields | Improve applicability and questions |
-| Dashboard / API / portal / desktop software templates | Dedicated templates and category detection added | Pending analysis verification |
-| Reusable template schema and validation | Added checklist type/field/label/duplicate/critical-flag validation and template loading tests | Pending test execution |
+| AI schema validation and quote checks | Existing structured-output and quote-verification pipeline | Expand labelled evaluation |
+| Provider retries/fallback | Existing Gemini fallback and optional Groq fallback | Verify production configuration and provider-outage path |
+| Input and project payload limits | Analysis input limits and 500 KB stored-project payload validation | Verify edge cases |
+| Secret handling | Provider keys remain server-side; project bearer token is stored in browser localStorage for the saved-project UX | Review XSS/browser-profile risk; keep backup private |
+| Stored-data deletion | Token-protected project deletion removes version history | Verify against deployed database |
+| Database durability | SQLite path configurable with `BRIEFLENS_DB_PATH` | Configure persistent Render disk before production use |
+| HTTPS/CORS | Existing deployment configuration | Recheck against new endpoints |
+| Accessibility | Existing labels/focus styles; new controls have labels/ARIA text | Full keyboard, contrast and screen-reader audit pending |
+| Responsive layout | Existing responsive layout | Test phone, tablet and desktop |
+| Observability | Safe exception-type logging in new storage/export paths | Review all logs for secrets and unnecessary client content |
+| README/architecture/testing docs | Updated for new features and known limitations | Final review after production verification |
+| Team/demo/limitations statement | Existing submission documentation | Update final evidence after Round 2-priority improvements |
 
-## F. Optional integrations
+## 7. Automated verification completed
 
-Round 1 page 11 lists optional integrations as future scope but does not name specific services. Treat this as an implementation requirement for an integration capability, not as evidence that any particular vendor was specified.
+GitHub Actions run [#34](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48032218629), commit `b2b6007c87819b32f85066facc8993f50719c1e3e938e541c919e309ce2ec9f6`:
 
-| Feature | Baseline status | Round 3 work |
-|---|---|---|
-| Optional integrations capability | Added user-controlled .ics calendar-file export for explicit year-qualified deadlines; no third-party credentials or background sharing | Pending calendar import verification; direct calendar API connection not implemented |
-| Integration settings / credentials handling | Not found | Keep secrets server-side; provide explicit user configuration and safe failure behaviour |
-| Integration disclosure and privacy controls | Partial | Explain what data is sent, to whom and when; require user action before sharing |
+- Backend: **165 passed, 1 warning**
+- Frontend ESLint: **passed**
+- Frontend production build: **passed**
 
-## G. API and architecture items from Round 1
+The warning is a FastAPI telemetry dependency deprecation warning. CI ran on Ubuntu/Python 3.12 and Node 22. Documentation commits were made after this code-verification commit; they do not change application code.
 
-| Feature | Baseline status | Round 3 work |
-|---|---|---|
-| POST /api/briefs/analyze | Present | Preserve and regression-test |
-| Optional GET /api/briefs/{id} retrieval | Missing | Implement with persistence and access control |
-| Optional PATCH /api/briefs/{id} edits/review decisions | Missing | Implement with validation and version snapshots |
-| Optional GET /api/briefs/{id}/export | Added token-protected PDF export endpoint | Pending API test |
-| Brief / Requirement / Question / Version data model | Partial | Implement consistent relational records and references |
-| API documentation and error contracts | Present partially | Update and test all new endpoints |
+## 8. Remaining work before declaring the feature phase complete
 
-## H. Reliability, security and responsible use
+1. Run the current branch on the team's Windows environment and confirm lint/build/tests.
+2. Configure Render `BRIEFLENS_DB_PATH` on a persistent disk and verify create/retrieve/update/restore/delete across a redeploy.
+3. Run browser end-to-end tests for client reply mapping, readiness, version history, private backup/import, PDF, CSV, calendar and print.
+4. Run representative AI evaluations for all 11 project categories, yearless deadlines, contradictions, negation, malformed outputs and provider failures.
+5. Reconcile measured quote accuracy, gap coverage and latency against labelled expected outputs; do not present targets as results.
+6. Once those feature checks are complete, move to the Round 2 win-focused improvement phase: prioritise extraction accuracy, contradiction/gap coverage, usability/accessibility and demo reliability.
+7. Keep Vercel deployment work last, as agreed.
 
-| Feature | Baseline status | Round 3 work |
-|---|---|---|
-| Request validation and size limits | Present | Retest boundary cases |
-| Structured model output and Pydantic validation | Present | Expand malformed-output tests |
-| Gemini transient retry and alternate model | Present | Retest |
-| Optional independent Groq fallback | Present in code; production configuration not verified | Verify safely without exposing secrets |
-| User-safe API errors | Present | Test timeout, quota and provider outage |
-| Prompt-injection boundary | Present | Expand adversarial regression tests |
-| CORS configuration | Present | Verify production origins |
-| Privacy disclosure | Present in UI and README | Keep aligned with actual data flow |
-| HTTPS, server-side API keys, restricted access to stored briefs | Partial / deployment-dependent | Verify for all new storage and integration routes |
-| Retention period and deletion process | Not fully established | Define and implement before production use of persistent data |
-| Accessibility / keyboard support | Partial | Audit keyboard, focus, labels, contrast and semantics |
-| Responsive layouts | Partial | Test mobile, tablet and desktop |
-| Observability / diagnostics | Partial | Add safe request-level diagnostics without logging secrets or unnecessary client content |
+## 9. Scope boundaries
 
-## I. Testing, documentation and delivery
-
-| Feature | Baseline status | Round 3 work |
-|---|---|---|
-| Backend automated tests | Present; latest recorded developer result is 121 passed, 1 warning | Re-run on Round 3 branch |
-| Frontend lint and build | Present; latest recorded developer result passed | Re-run on Round 3 branch |
-| Ten labelled Round 2 scenarios | Present and latest raw run completed 9 model cases + 1 expected rejection | Retain as baseline; add regression cases |
-| Field-level quote verification metric | Not yet calculated for the latest full run | Annotate numerator / denominator |
-| Gap coverage metric | Not yet calculated | Annotate applicable expected gaps |
-| Processing-time metric | Raw durations available | Report median and per-case times |
-| Editable-output metric | Not formally measured | Verify all valid runs and user interactions |
-| Edge-case evaluation | Partial historical cases | Add yearless dates, contradictions, negation, repeated requirements, invalid quotes and provider failures |
-| Architecture documentation | Present | Update for database, response workflow, exports, integrations and templates |
-| Testing documentation | Present | Record Round 3 commands, environment and evidence |
-| README and setup instructions | Present | Keep feature claims and deployment/provider details accurate |
-| Privacy/security/accessibility/limitations statement | Partial | Update after implementation and verification |
-| Team contributions and demo materials | Present | Update to reflect actual completed work |
-| Render deployment | Existing live backend | Deploy only after tested changes are ready |
-| Vercel deployment | Existing frontend; prior quota/deployment issues documented | Last priority, after complete product verification |
-
-## J. Implementation sequence
-
-1. Fix correctness and consistency defects in the existing workflow: TBC normalisation, yearless/relative dates, readiness score invariants, conflict and exclusion handling.
-2. Implement the client response form and manual paste-back decision-resolution workflow.
-3. Implement SQLite persistence, retrieval/update APIs, edit/answer persistence, version history and restore.
-4. Implement ReportLab PDF export, print layout and task export.
-5. Expand project categories, templates and domain-specific rules.
-6. Define and implement the optional integrations capability with explicit privacy, permission and setup controls.
-7. Improve extraction quality, contradiction detection, security, accessibility and responsive UX.
-8. Run backend/frontend suites, expanded labelled evaluation, browser workflow checks and production smoke tests.
-9. Update documentation and submission evidence; deploy only after verification. Vercel is last priority.
-
-## Integrity and safety rules
-
-- The extended-round scope includes every Round 1 planned, later/stretch and optional feature listed above; do not drop items because they were labelled optional.
-- Do not mark a feature complete merely because code exists; require tests or a documented manual verification.
-- Preserve the original client request and source evidence.
-- User-provided follow-up answers may resolve a decision, but must be labelled as client-supplied follow-up evidence, not as a quote from the original request.
-- Never silently convert an Unclear item or an assumption into a Confirmed requirement.
-- Keep explicit exclusions and unresolved contradictions visible.
-- Readiness is information completeness, not project success; keep critical blockers visible.
-- Do not claim cross-device persistence, production fallback, PDF export, integrations, accessibility compliance or accuracy metrics until verified.
-- Keep all work on `round3-all-features`; do not commit directly to `main`.
-
-
-## Implementation progress — 8 December 2026
-
-This section records actual Round 3 branch changes separately from the baseline inventory above. A code change is not marked verified until the automated tests and relevant user workflow have been run.
-
-| Feature | Branch implementation status | Verification status |
-|---|---|---|
-| SQLite project persistence | Implemented in `backend/app/services/project_store.py` using the Python standard library | Focused tests added; pending local execution |
-| Project save API | Implemented: `POST /api/briefs` | Pending API test |
-| Token-protected retrieval | Implemented: `GET /api/briefs/{id}` with `X-Project-Token` | Pending API test |
-| Project edits and version snapshots | Implemented: `PATCH /api/briefs/{id}` creates a new snapshot | Pending API test |
-| Version history | Implemented: `GET /api/briefs/{id}/versions` | Pending API test |
-| Restore previous version | Implemented: `POST /api/briefs/{id}/restore` restores as a new version | Pending API test |
-| Project deletion | Implemented: `DELETE /api/briefs/{id}` cascades to history | Pending API test |
-| Storage unit tests | Added `backend/tests/test_project_store.py` for token enforcement, CRUD, snapshots, restore and cascade deletion | Not yet executed in this environment |
-| Frontend-to-server persistence | Explicit save/open/update/delete actions call the token-protected API; browser localStorage retains the project ID and bearer token | Pending local lint/build and end-to-end run |
-| Persistent production disk | Requires deployment configuration and verification of `BRIEFLENS_DB_PATH` on Render | Not configured/verified |
-
-**Important limitation:** The project token is a bearer credential, not user-account authentication. The token hash is stored server-side; the raw token is returned only on creation. Anyone who obtains the token can access that project. The frontend must retain it securely and avoid exposing it in shareable URLs or logs. Server-side durability also depends on configuring a persistent Render disk; SQLite on an ephemeral filesystem is not durable across redeployments.
-
-**Next implementation sequence:** connect the UI to save/retrieve/update/delete APIs; implement the client response form and paste-back workflow with provenance; add export endpoints (PDF and task format); add domain-specific templates; then implement and verify a documented optional integration. After all Round 1 items are implemented, prioritise the Round 2 score-driving reliability, technical-depth and usability improvements.
-
-| Frontend project API integration | Save, retrieve on open, update on save, and server deletion are wired in `frontend/src/App.jsx` | Pending frontend lint/build and live API workflow |
-
-| Project version history UI | Added history panel and explicit restore confirmation; restores are new snapshots | Pending browser/API verification |
-| PDF dependency | Added `reportlab==4.2.5` to backend requirements | Pending install/build verification |
-| Project payload validation | Added JSON-serializable payload check and 500 KB limit | Pending schema tests |
-
-| Domain-specific question generation | Added targeted question templates for e-commerce, restaurant booking, fitness, inventory, dashboard, API, portal and desktop categories | Pending test execution |
-| Follow-up conflict reconciliation | Added `POST /api/briefs/reconcile` and regression tests for payment/deadline contradictions | Pending test execution; does not detect every semantic contradiction |
-
-| Private project backup/import | Added export/import of the project ID and bearer token for user-controlled cross-device transfer | Pending two-device verification; backup must be kept secret |
-
-| Yearless explicit deadline regression | Added deterministic downgrade for day/month dates without a year and tests for year-qualified versus yearless dates | Pending CI execution |
-
-
-## Automated verification milestone
-
-<badge>CI passed</badge> At commit `b2b6007c87819b32f85066facc8993f50719c1e3e938e541c919e309ce2ec9f6`, GitHub Actions run [#34](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48032218629) reported 165 backend tests passed (1 dependency deprecation warning), frontend lint passed and frontend production build passed. This verifies the code at that commit. Documentation commits after it do not change application code.
-
-Still pending: local Windows verification, live Render SQLite persistence/disk configuration, browser end-to-end tests for save/restore/backup/client reply/PDF/CSV/calendar flows, and a structured evaluation run on the new domain templates.
+BriefLens is a request-to-brief clarification tool. This plan does not silently expand it into a full project-management system, public client portal, price estimator, payment processor or email/chat platform. A public share URL and direct third-party calendar API connection are not included; the private bearer-token transfer and user-imported calendar file are the safer, limited alternatives.
