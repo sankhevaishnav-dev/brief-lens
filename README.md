@@ -28,7 +28,7 @@ The live frontend and backend have been exercised together. On 8 December 2026, 
 
 - Frontend: React 19 and Vite
 - Backend: Python, FastAPI and Pydantic
-- AI providers: Google Gemini (primary, with a second Gemini model as same-provider fallback) and optional Groq (independent fallback when configured)
+- AI providers: Google Gemini 3.8 Flash (primary), Gemini 3.5 Flash Lite (same-provider fallback), and optional Groq (independent fallback when configured)
 - Frontend hosting: Vercel
 - Backend hosting: Render
 
