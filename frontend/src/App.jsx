@@ -458,7 +458,13 @@ function App() {
     const start = parsedDate.toISOString().slice(0, 10).replaceAll('-', '')
     const endDate = new Date(parsedDate.getTime() + 24 * 60 * 60 * 1000)
     const end = endDate.toISOString().slice(0, 10).replaceAll('-', '')
-    const escapeIcs = value => String(value || '').replaceAll('\\', '\\\\').replaceAll(';', '\\;').replaceAll(',', '\\,').replaceAll('\n', '\\n')
+    const escapeIcs = value => String(value || '')
+      .replaceAll('\r\n', '\n')
+      .replaceAll('\r', '\n')
+      .replaceAll('\\', '\\\\')
+      .replaceAll(';', '\\;')
+      .replaceAll(',', '\\,')
+      .replaceAll('\n', '\\n')
     const now = new Date().toISOString().replaceAll('-', '').replaceAll(':', '').replace(/\.\d{3}Z$/, 'Z')
     const title = escapeIcs('BriefLens project deadline: ' + (brief.project_name || brief.project_title || 'Project'))
     const description = escapeIcs('Confirmed deadline from verified source wording: ' + dateMatch[0] + '. Review the BriefLens brief and client agreement.')
@@ -487,7 +493,7 @@ function App() {
       const raw = String(value || '')
       const safe = /^[\\s]*[=+\\-@]/.test(raw) ? "'" + raw : raw
       return '"' + safe.replaceAll('"', '""') + '"'
-    }).join(',')).join('\\r\\n')
+    }).join(',')).join('\r\n')
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
