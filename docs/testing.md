@@ -443,7 +443,7 @@ The old 120-passed result is a baseline from before these changes. Do not report
 
 ## Round 3 CI verification — 8 December 2026
 
-<badge>Passed</badge> GitHub Actions run [#34](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48032218629), commit `b2b6007c87819b32f85066facc8993f50719c1e3e938e541c919e309ce2ec9f6`:
+**Passed** GitHub Actions run [#34](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48032218629), commit `b2b6007c87819b32f85066facc8993f50719c1e3e938e541c919e309ce2ec9f6`:
 
 - Backend: **165 passed, 1 warning** in 1.06 seconds.
 - Frontend ESLint: passed.
