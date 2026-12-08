@@ -5,6 +5,7 @@ unguessable project access token returned at creation time. Store that token
 client-side only when the user chooses to save a project.
 """
 import hashlib
+from contextlib import contextmanager
 import hmac
 import json
 import os
@@ -31,6 +32,19 @@ def _connect() -> sqlite3.Connection:
     return connection
 
 
+@contextmanager
+def _connection():
+    connection = _connect()
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -44,7 +58,7 @@ def _decode(payload: str) -> dict[str, Any]:
 
 
 def initialize_store() -> None:
-    with _connect() as connection:
+    with _connection() as connection:
         connection.executescript(
             """
             CREATE TABLE IF NOT EXISTS projects (
@@ -75,7 +89,7 @@ def create_project(payload: dict[str, Any]) -> dict[str, Any]:
     access_token = secrets.token_urlsafe(32)
     now = _now()
     serialized = json.dumps(payload, ensure_ascii=False)
-    with _connect() as connection:
+    with _connection() as connection:
         connection.execute(
             """INSERT INTO projects (id, token_hash, payload, created_at, updated_at, version)
                VALUES (?, ?, ?, ?, ?, 1)""",
@@ -98,7 +112,7 @@ def create_project(payload: dict[str, Any]) -> dict[str, Any]:
 
 def _authorized_row(project_id: str, access_token: str) -> sqlite3.Row | None:
     initialize_store()
-    with _connect() as connection:
+    with _connection() as connection:
         row = connection.execute(
             "SELECT * FROM projects WHERE id = ?", (project_id,)
         ).fetchone()
@@ -127,7 +141,7 @@ def update_project(project_id: str, access_token: str, payload: dict[str, Any]) 
     now = _now()
     next_version = row["version"] + 1
     serialized = json.dumps(payload, ensure_ascii=False)
-    with _connect() as connection:
+    with _connection() as connection:
         connection.execute(
             """UPDATE projects SET payload = ?, updated_at = ?, version = ?
                WHERE id = ?""",
@@ -150,7 +164,7 @@ def update_project(project_id: str, access_token: str, payload: dict[str, Any]) 
 def list_versions(project_id: str, access_token: str) -> list[dict[str, Any]] | None:
     if _authorized_row(project_id, access_token) is None:
         return None
-    with _connect() as connection:
+    with _connection() as connection:
         rows = connection.execute(
             """SELECT version, payload, created_at FROM project_versions
                WHERE project_id = ? ORDER BY version DESC""",
@@ -165,7 +179,7 @@ def list_versions(project_id: str, access_token: str) -> list[dict[str, Any]] | 
 def restore_version(project_id: str, access_token: str, version: int) -> dict[str, Any] | None:
     if _authorized_row(project_id, access_token) is None:
         return None
-    with _connect() as connection:
+    with _connection() as connection:
         snapshot = connection.execute(
             """SELECT payload FROM project_versions
                WHERE project_id = ? AND version = ?""",
@@ -180,6 +194,6 @@ def restore_version(project_id: str, access_token: str, version: int) -> dict[st
 def delete_project(project_id: str, access_token: str) -> bool:
     if _authorized_row(project_id, access_token) is None:
         return False
-    with _connect() as connection:
+    with _connection() as connection:
         cursor = connection.execute("DELETE FROM projects WHERE id = ?", (project_id,))
     return cursor.rowcount == 1
