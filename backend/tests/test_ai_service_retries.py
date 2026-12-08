@@ -2,6 +2,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 from google.genai import errors
 
 from app.services import ai_service
@@ -24,10 +25,12 @@ class FakeModels:
         self.outcomes = list(outcomes)
         self.calls = 0
         self.models_used = []
+        self.call_args = []
 
     def generate_content(self, **kwargs):
         self.calls += 1
         self.models_used.append(kwargs.get("model"))
+        self.call_args.append(kwargs)
         outcome = self.outcomes.pop(0)
         if isinstance(outcome, Exception):
             raise outcome
@@ -110,6 +113,54 @@ def test_configures_explicit_gemini_request_timeout(monkeypatch):
     ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert client_kwargs["http_options"].timeout == 45000
+
+
+def test_gemini_receives_dynamic_strict_json_schema_for_selected_project_type(monkeypatch):
+    client = FakeClient([SimpleNamespace(text=VALID_RESPONSE)])
+    checklist = {
+        "fields": [
+            {"field": "platforms", "label": "Target platforms", "critical": True},
+            {"field": "authentication", "label": "Authentication", "critical": False},
+        ]
+    }
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: checklist)
+
+    ai_service.analyze_with_ai("Build a mobile app for students.")
+
+    config = client.models.call_args[0]["config"]
+    schema = config.response_json_schema
+    properties = schema["properties"]
+
+    assert config.response_mime_type == "application/json"
+    assert schema["type"] == "object"
+    assert properties["project_details"]["required"] == ["platforms", "authentication"]
+    assert set(properties["project_details"]["properties"]) == {"platforms", "authentication"}
+    assert properties["project_details"]["additionalProperties"] is False
+    assert properties["requirements"]["items"]["properties"]["status"]["enum"] == [
+        "Confirmed",
+        "Unclear",
+    ]
+    assert properties["missing_fields"]["items"]["properties"]["priority"]["enum"] == [
+        "high",
+        "medium",
+        "low",
+    ]
+    assert properties["brief"]["required"] == [
+        "project_overview",
+        "objectives",
+        "target_audience",
+        "scope",
+        "timeline",
+        "budget",
+        "exclusions",
+        "assumptions",
+        "dependencies",
+        "risks",
+        "acceptance_criteria",
+    ]
 
 
 def test_online_orders_create_payment_and_delivery_gaps_in_full_analysis(monkeypatch):
@@ -482,3 +533,36 @@ def test_conflicting_deadline_without_model_date_extraction_adds_verified_quotes
     assert all(item["status"] == "Unclear" for item in date_requirements)
     assert all(item["verification_status"] == "quote_found" for item in date_requirements)
     assert all(item["source_quote"] in request for item in date_requirements)
+
+
+def test_retries_once_when_gemini_returns_invalid_json(monkeypatch):
+    client = FakeClient([
+        SimpleNamespace(text="{not valid json"),
+        SimpleNamespace(text=VALID_RESPONSE),
+    ])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["original_request"] == "Build a website for a bakery."
+    assert client.models.calls == 2
+    assert "previous response was invalid" in client.models.call_args[1]["contents"]
+
+
+def test_fails_closed_after_two_invalid_gemini_responses(monkeypatch):
+    client = FakeClient([
+        SimpleNamespace(text="{not valid json"),
+        SimpleNamespace(text="{still not valid json"),
+    ])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    with pytest.raises(ValidationError, match="Invalid JSON"):
+        ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert client.models.calls == 2
