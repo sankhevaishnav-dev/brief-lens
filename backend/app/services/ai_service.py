@@ -377,45 +377,52 @@ IMPORTANT RULES:
                 time.sleep(wait_time)
 
     except errors.APIError as primary_error:
-        # Switch models after exhausted transient availability failures.
-        # Keep quota (429), authentication, validation and other client errors
-        # visible rather than retrying another model under the same account.
-        if getattr(primary_error, "code", None) not in (408, 500, 502, 503, 504):
-            raise
-        if fallback_model == primary_model:
-            raise
+        primary_status = getattr(primary_error, "code", None)
+        groq_key_configured = bool(os.getenv("GROQ_API_KEY", "").strip())
 
-        print(
-            "Gemini primary model remained unavailable after retries; trying configured fallback model."
-        )
-        try:
-            response = client.models.generate_content(
-                model=fallback_model,
-                contents=prompt,
-                config=generation_config,
-            )
-        except errors.APIError as fallback_error:
-            # Gemini's second model is not an independent provider. If it also
-            # fails, try Groq when a separate provider key is configured.
-            groq_key_configured = bool(os.getenv("GROQ_API_KEY", "").strip())
-            print(
-                "Gemini fallback failed "
-                f"(error={type(fallback_error).__name__}, "
-                f"status={getattr(fallback_error, 'code', 'unknown')}); "
-                f"Groq key configured={groq_key_configured}."
-            )
+        # Gemini quota/rate-limit failures should not be retried against another
+        # Gemini model under the same account. They can still use independent Groq.
+        if primary_status == 429:
             if not groq_key_configured:
                 raise
-            print("Attempting independent Groq provider fallback.")
-            try:
-                response = _generate_with_groq(prompt)
-            except requests.RequestException as groq_error:
-                print(
-                    "Groq fallback request failed "
-                    f"(error={type(groq_error).__name__}, "
-                    f"http_status={getattr(getattr(groq_error, 'response', None), 'status_code', 'unknown')})."
-                )
+            print("Gemini primary was rate-limited; attempting independent Groq fallback.")
+            response = _generate_with_groq(prompt)
+        elif primary_status in (408, 500, 502, 503, 504):
+            if fallback_model == primary_model:
                 raise
+
+            print(
+                "Gemini primary model remained unavailable after retries; trying configured fallback model."
+            )
+            try:
+                response = client.models.generate_content(
+                    model=fallback_model,
+                    contents=prompt,
+                    config=generation_config,
+                )
+            except Exception as fallback_error:
+                # Any secondary-model failure (including transport/timeouts) should
+                # still permit the independent provider to recover the request.
+                print(
+                    "Gemini fallback failed "
+                    f"(error={type(fallback_error).__name__}, "
+                    f"status={getattr(fallback_error, 'code', 'unknown')}); "
+                    f"Groq key configured={groq_key_configured}."
+                )
+                if not groq_key_configured:
+                    raise
+                print("Attempting independent Groq provider fallback.")
+                try:
+                    response = _generate_with_groq(prompt)
+                except requests.RequestException as groq_error:
+                    print(
+                        "Groq fallback request failed "
+                        f"(error={type(groq_error).__name__}, "
+                        f"http_status={getattr(getattr(groq_error, 'response', None), 'status_code', 'unknown')})."
+                    )
+                    raise
+        else:
+            raise
 
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
