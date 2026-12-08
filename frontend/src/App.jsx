@@ -769,7 +769,7 @@ function App() {
               </div>
             ))}
           </section>}
-          <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
+          <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#client-response">Client response</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software", ecommerce: "E-commerce / online store", restaurant_booking: "Restaurant booking", fitness_booking: "Fitness class booking", inventory_management: "Inventory management", dashboard: "Analytics dashboard", api: "API service", portal: "Client / customer portal", desktop_app: "Desktop application" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
           <div className="summary-grid">
