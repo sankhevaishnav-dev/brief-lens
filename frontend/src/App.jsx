@@ -373,19 +373,29 @@ function App() {
   }
 
   const exportCalendarEvent = () => {
-    const deadline = result?.project_details?.deadline || brief.deadline || ''
-    const dateMatch = String(deadline).match(/\b(\d{4})-(\d{2})-(\d{2})\b/)
+    const deadlineEvidence = (result?.requirements || []).filter(item =>
+      item.status === 'Confirmed'
+      && item.verification_status === 'quote_found'
+      && /deadline|launch|completion|ready by/i.test(String(item.text || ''))
+      && item.source_quote
+    ).map(item => item.source_quote).join(' ')
+    const dateMatch = deadlineEvidence.match(/\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\s+[A-Za-z]+\s+\d{4}\b|\b[A-Za-z]+\s+\d{1,2},?\s+\d{4}\b/)
     if (!dateMatch) {
-      setNotice('Calendar export needs a confirmed deadline with a year (for example, 2026-12-20). Relative or yearless dates are not exported.')
+      setNotice('Calendar export requires a confirmed deadline with a year in its verified source quote. Relative or yearless dates are not exported.')
       return
     }
-    const start = dateMatch[1] + dateMatch[2] + dateMatch[3]
-    const endDate = new Date(Date.UTC(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]) + 1))
+    const parsedDate = new Date(dateMatch[0])
+    if (Number.isNaN(parsedDate.getTime())) {
+      setNotice('The confirmed source date could not be parsed safely; no calendar event was created.')
+      return
+    }
+    const start = parsedDate.toISOString().slice(0, 10).replaceAll('-', '')
+    const endDate = new Date(parsedDate.getTime() + 24 * 60 * 60 * 1000)
     const end = endDate.toISOString().slice(0, 10).replaceAll('-', '')
     const escapeIcs = value => String(value || '').replaceAll('\\', '\\\\').replaceAll(';', '\\;').replaceAll(',', '\\,').replaceAll('\n', '\\n')
     const now = new Date().toISOString().replaceAll('-', '').replaceAll(':', '').replace(/\.\d{3}Z$/, 'Z')
     const title = escapeIcs('BriefLens project deadline: ' + (brief.project_name || brief.project_title || 'Project'))
-    const description = escapeIcs('Confirmed project deadline. Review the BriefLens brief and client agreement. ' + (result.original_request || ''))
+    const description = escapeIcs('Confirmed deadline from verified source wording: ' + dateMatch[0] + '. Review the BriefLens brief and client agreement.')
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BriefLens//Project Deadline//EN', 'BEGIN:VEVENT', 'UID:' + crypto.randomUUID() + '@brief-lens', 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + start, 'DTEND;VALUE=DATE:' + end, 'SUMMARY:' + title, 'DESCRIPTION:' + description, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
     const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
     const anchor = document.createElement('a')
@@ -395,8 +405,9 @@ function App() {
     anchor.click()
     anchor.remove()
     URL.revokeObjectURL(url)
-    setNotice('Calendar event exported. Import the .ics file into your calendar to add it.')
+    setNotice('Calendar event exported from a verified, year-qualified source quote. Import the .ics file into your calendar.')
   }
+
   const exportTasksCsv = () => {
     if (!deliverables.length) {
       setNotice('There are no deliverables to export yet.')
