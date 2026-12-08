@@ -1,0 +1,60 @@
+{
+  "project_type": "portal",
+  "fields": [
+    {
+      "field": "user_roles",
+      "label": "Portal user types and roles",
+      "critical": true
+    },
+    {
+      "field": "permissions",
+      "label": "Role permissions and data visibility",
+      "critical": true
+    },
+    {
+      "field": "workflows",
+      "label": "Core user workflows and actions",
+      "critical": true
+    },
+    {
+      "field": "authentication",
+      "label": "Login, identity and account recovery",
+      "critical": true
+    },
+    {
+      "field": "data_requirements",
+      "label": "Data records and document handling",
+      "critical": false
+    },
+    {
+      "field": "notifications",
+      "label": "Email or in-app notifications",
+      "critical": false
+    },
+    {
+      "field": "integrations",
+      "label": "Required external integrations",
+      "critical": false
+    },
+    {
+      "field": "audit_history",
+      "label": "Activity history and audit requirements",
+      "critical": false
+    },
+    {
+      "field": "platform",
+      "label": "Supported devices and browsers",
+      "critical": true
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
