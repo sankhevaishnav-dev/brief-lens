@@ -402,3 +402,14 @@ This is an internally inconsistent classification. The source quote proves that 
 
 These observations apply to the specific production runs above. They do not establish that all project types are routed correctly or that semantic classification is generally reliable. No screenshots, browser console logs, network traces or timestamped API responses were captured for these additional checks. A deterministic backend safeguard and a regression test for explicitly undecided budget/authentication requirements have now been committed on `main` (commits `b6c269d` and `701c717`). The automated test has not yet been run in the project environment, and the production scenario has not yet been retested. Treat the defect as fix-implemented but not yet verified; do not claim the production issue is resolved until both checks pass.
 
+
+
+## Regression fix — explicitly undecided requirements (8 December 2026)
+
+The focused run of `backend/tests/test_ai_service_retries.py` after pulling commit `3c0c7a2` reported **14 passed, 1 failed**. The failing test was `test_explicitly_undecided_budget_and_authentication_are_not_confirmed`.
+
+**Root cause:** the deterministic unresolved-decision regular expression used an over-escaped word-boundary token (`\\b`), so phrases such as “not yet decided” were not matched. As a result, the backend did not override the model's incorrect Confirmed labels.
+
+**Fix committed:** `5957510` changes the pattern to use Python's actual word-boundary token (`\b`). The existing regression test checks that both budget and authentication remain **Unclear**, retain their verified source quotes, explain that the decisions are not yet settled, and remain in the Missing/TBC list.
+
+**Verification status:** the code fix is committed on `main`, but the focused test has **not yet been rerun after this fix**. Do not mark the regression as passing or claim the production issue is resolved until the focused test passes and the deployed mobile-app scenario is retested.
