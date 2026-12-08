@@ -1,0 +1,65 @@
+{
+  "project_type": "inventory_management",
+  "fields": [
+    {
+      "field": "product_identifiers",
+      "label": "Product identifiers, SKU and barcode rules",
+      "critical": true
+    },
+    {
+      "field": "inventory_units",
+      "label": "Units of measure and item variants",
+      "critical": true
+    },
+    {
+      "field": "warehouse_locations",
+      "label": "Warehouses, locations and bins",
+      "critical": false
+    },
+    {
+      "field": "stock_levels",
+      "label": "Opening stock and stock tracking rules",
+      "critical": true
+    },
+    {
+      "field": "low_stock_thresholds",
+      "label": "Low-stock thresholds and alerts",
+      "critical": false
+    },
+    {
+      "field": "stock_adjustments",
+      "label": "Stock adjustment and correction rules",
+      "critical": false
+    },
+    {
+      "field": "inventory_audit_history",
+      "label": "Inventory movement and audit history",
+      "critical": true
+    },
+    {
+      "field": "inventory_reports",
+      "label": "Report formats and frequency",
+      "critical": false
+    },
+    {
+      "field": "user_roles",
+      "label": "Staff roles and permissions",
+      "critical": false
+    },
+    {
+      "field": "integrations",
+      "label": "Required accounting, POS or barcode integrations",
+      "critical": false
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
