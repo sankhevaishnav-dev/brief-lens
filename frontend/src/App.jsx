@@ -61,6 +61,8 @@ function App() {
   const [projects, setProjects] = useState(readStoredProjects)
   const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
   const [activeProjectToken, setActiveProjectToken] = useState(draft.activeProjectToken || null)
+  const [clientReply, setClientReply] = useState(draft.clientReply || '')
+  const [clientAnswers, setClientAnswers] = useState(draft.clientAnswers || {})
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
   const syncedProjects = useMemo(() => {
@@ -82,9 +84,11 @@ function App() {
         brief,
         briefEdits,
         deliverables,
+        clientReply,
+        clientAnswers,
       }
     })
-  }, [projects, activeProjectId, request, result, brief, briefEdits, deliverables])
+  }, [projects, activeProjectId, request, result, brief, briefEdits, deliverables, clientReply, clientAnswers])
   useEffect(() => {
     writeStoredValue('brief-lens-projects', JSON.stringify(syncedProjects))
   }, [syncedProjects])
@@ -97,8 +101,10 @@ function App() {
       deliverables,
       activeProjectId,
       activeProjectToken,
+      clientReply,
+      clientAnswers,
     }))
-  }, [request, result, brief, briefEdits, deliverables, activeProjectId, activeProjectToken])
+  }, [request, result, brief, briefEdits, deliverables, activeProjectId, activeProjectToken, clientReply, clientAnswers])
   const saveProject = async () => {
     if (!result) return
     const payload = {
@@ -107,6 +113,8 @@ function App() {
       brief,
       briefEdits,
       deliverables,
+      clientReply,
+      clientAnswers,
     }
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
     try {
@@ -166,11 +174,13 @@ function App() {
     setBrief(selected.brief || {})
     setBriefEdits(selected.briefEdits || {})
     setDeliverables(selected.deliverables || [])
+    setClientReply(selected.clientReply || '')
+    setClientAnswers(selected.clientAnswers || {})
     setReviewConfirmed(false)
     setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
   const startNewProject = () => {
-    setActiveProjectId(null); setActiveProjectToken(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
+    setActiveProjectId(null); setActiveProjectToken(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([]); setClientReply(''); setClientAnswers({})
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -309,6 +319,59 @@ function App() {
     )
   }
 
+  const applyClientResponses = () => {
+    if (!result) return
+    const entries = Object.entries(clientAnswers).filter(([, answer]) =>
+      answer && (answer.status === 'resolved' || answer.status === 'unclear' || answer.status === 'not_applicable')
+    )
+    if (!entries.length) {
+      setNotice('Add an answer and choose its resolution status for at least one open decision.')
+      return
+    }
+    const answerMap = new Map(entries)
+    const updatedMissing = (result.missing_fields || []).map(item => {
+      const answer = answerMap.get(item.field)
+      if (!answer) return item
+      return {
+        ...item,
+        resolution_status: answer.status,
+        client_answer: String(answer.text || '').trim(),
+        answer_provenance: 'Client follow-up manually entered by the project owner',
+      }
+    })
+    const resolvedCount = updatedMissing.filter(item => item.resolution_status === 'resolved' && item.client_answer).length
+    const notApplicableCount = updatedMissing.filter(item => item.resolution_status === 'not_applicable').length
+    const base = result.readiness_score || {}
+    const total = Math.max(0, Number(base.total_fields || 0) - notApplicableCount)
+    const resolved = Math.min(total, Number(base.resolved_fields || 0) + resolvedCount)
+    const updatedResult = {
+      ...result,
+      missing_fields: updatedMissing,
+      client_responses: [
+        ...(result.client_responses || []),
+        {
+          reply_text: clientReply.trim(),
+          answers: entries.map(([field, answer]) => ({
+            field,
+            answer: String(answer.text || '').trim(),
+            status: answer.status,
+            provenance: 'Client follow-up manually entered by the project owner',
+          })),
+          recorded_at: new Date().toISOString(),
+        },
+      ],
+      readiness_score: {
+        ...base,
+        total_fields: total,
+        resolved_fields: resolved,
+        score: total ? Math.round((resolved / total) * 100) : 100,
+      },
+    }
+    setResult(updatedResult)
+    setReviewConfirmed(false)
+    setNotice('Client answers recorded separately from the original request. Review the updated decisions, then save the project to create a version snapshot.')
+  }
+
   const copyText = async (text, label) => {
     if (!reviewConfirmed) {
       setNotice('Review the source evidence, open decisions, deliverables and questions, then confirm below before copying.')
@@ -423,6 +486,23 @@ function App() {
           </section>
           <section className="panel report-section" id="questions"><div className="card-title"><span className="number-tag">05</span><div><h3>Questions for the client</h3><p>Prioritised follow-ups connected to unresolved details.</p></div></div>
             {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
+          </section>
+          <section className="panel report-section" id="client-response">
+            <div className="card-title"><span className="number-tag">06</span><div><h3>Client response & decision updates</h3><p>Paste the client's reply, then map each answer to the open decision it resolves. These answers remain separate from the original request evidence.</p></div></div>
+            <label className="brief-field"><span>Paste the client's reply</span><textarea rows={4} value={clientReply} onChange={event => setClientReply(event.target.value)} placeholder="Paste the client's email or message here. Then record the relevant answer against each open decision below." /></label>
+            {(result.missing_fields || []).length === 0 ? <p className="empty-state">There are no open checklist fields to update.</p> : (result.missing_fields || []).map((item, index) => (
+              <div className="missing-row client-answer-row" key={item.field}>
+                <div><strong>{item.field}</strong><span>{item.resolution_status === 'resolved' ? 'Resolved from client follow-up' : item.resolution_status === 'not_applicable' ? 'Marked not applicable' : item.resolution_status === 'unclear' ? 'Still unclear' : item.value || 'TBC'}</span>
+                  <textarea rows={2} aria-label={`Client answer for ${item.field}`} value={clientAnswers[item.field]?.text || item.client_answer || ''} placeholder="Enter the client's answer for this decision" onChange={event => setClientAnswers(current => ({ ...current, [item.field]: { ...(current[item.field] || {}), text: event.target.value } }))} />
+                  <select aria-label={`Resolution status for ${item.field}`} value={clientAnswers[item.field]?.status || item.resolution_status || 'resolved'} onChange={event => setClientAnswers(current => ({ ...current, [item.field]: { ...(current[item.field] || {}), status: event.target.value } }))}>
+                    <option value="resolved">Resolved</option><option value="unclear">Still unclear</option><option value="not_applicable">Not applicable</option>
+                  </select>
+                </div>
+                <span className="priority">{item.priority} priority</span>
+              </div>
+            ))}
+            <button type="button" className="primary-button" onClick={applyClientResponses}>Apply client answers <span>→</span></button>
+            {(result.client_responses || []).length > 0 && <p className="review-note">{result.client_responses.length} client response update(s) recorded. Original request quotes have not been changed.</p>}
           </section>
           <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
             <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
