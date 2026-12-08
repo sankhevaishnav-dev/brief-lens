@@ -1,54 +1,76 @@
-# BriefLens demo script (2–3 minutes)
+# BriefLens judge demonstration (about 3 minutes)
 
-Use only the deployed build or local build that has been tested immediately before the demonstration. Do not imply that an unverified control or feature works.
+Use the production URL only after a fresh pre-demo smoke test. Keep the repository open in a second tab. This script uses a customer-support request that was manually exercised in production on 8 December 2026. The mobile-app regression is a short supporting example. Do not claim that these examples prove general model accuracy.
 
-## 1. Introduce the problem (15 seconds)
+## 0:00–0:20 — Problem and product
 
-“Client requests often arrive as short messages. Important details such as scope, deadlines, design preferences and acceptance criteria may be missing or unclear. BriefLens helps turn those messages into a reviewable starting brief without silently filling in the gaps.”
+Say:
 
-## 2. Analyse the bakery request (45 seconds)
+“Freelancers and small teams often receive informal project requests that leave important decisions unresolved. BriefLens turns one pasted request into an evidence-backed draft brief. It separates what the client actually said from what still needs clarification. It does not replace the human review or client agreement.”
 
-Paste this exact sample:
+Open https://brief-lens-nine.vercel.app.
 
-> Need a website for my bakery, modern look, online orders, by next month.
+## 0:20–1:15 — Paste and analyse a real request
 
-Run the analysis and show:
-- The original request, retained as the source of truth.
-- Confirmed requirements and their source quotes (bakery website and online orders).
-- Unclear wording (“modern look” and “by next month”) and the reasons clarification is needed.
-- Missing decisions such as payment method and delivery/pickup arrangements, where shown by the current result.
-- Critical blockers and the client questions linked to those gaps.
+Paste this previously tested production input:
 
-Do not claim that online orders automatically means online payment is required or already specified.
+> Build a customer support ticket management system for a small company. Customers should be able to submit tickets and track their status. Staff should be able to view, assign, prioritise, and resolve tickets. Managers should receive weekly operational reports. The system should send automated email notifications whenever a ticket's status changes. SMS notifications are explicitly excluded from the initial release. We want a simple, professional interface that works on desktop and mobile. The project should be completed within six weeks. The budget, hosting provider, authentication method, expected number of users, reporting format, and detailed acceptance criteria have not yet been decided.
 
-## 3. Review, edit and copy (35 seconds)
+Run analysis. Show:
+- Original request alongside the generated report.
+- Confirmed requirements and their source phrases.
+- SMS explicitly preserved as an exclusion, not converted into a feature.
+- “Simple, professional” treated as unclear wording requiring clarification.
+- Missing decisions marked TBC, plus critical blockers and linked client questions.
 
-- Open the editable brief and make one small, clearly identified edit.
-- Explain that a user edit is not new source evidence and must not be represented as verified against the original request.
-- Demonstrate the deliverables checklist and its completion control.
-- Demonstrate Copy Brief, Copy Checklist and Copy Questions only after verifying clipboard behaviour in the demo browser.
+Say:
 
-## 4. Demonstrate validation (20 seconds)
+“Confirmed means the source contains supporting wording. Unclear or missing decisions stay open. An explicit exclusion stays out of the initial scope.”
 
-Submit “Hello, how are you?” and show the helpful validation rejection. Explain that unrelated input is rejected before a Gemini analysis request is made.
+The production run previously showed eight client questions and three critical blockers. If the fresh run differs, describe what is on screen rather than quoting those historical counts.
 
-## 5. Explain safeguards and limits (25 seconds)
+## 1:15–2:00 — Human review and copy
 
-“BriefLens uses Gemini for structured extraction, then applies server-side schema validation, literal source-quote checks and deterministic checklist rules. A matching quote proves that the phrase appears in the request; it does not prove that the interpretation is correct. Human review is still required.”
+- Open the editable brief and make one small demonstration edit.
+- Point out the user-edit provenance warning: [User-edited; not verified against the original request].
+- Demonstrate Copy edited brief, Copy checklist and Copy questions. Paste each into a text editor if time permits.
 
-Disclose that pasted text is sent to Gemini and that drafts/saved projects are stored in the current browser profile's local storage. Advise against entering unnecessary sensitive or confidential information.
+These three copy actions and the provenance label were manually checked in production on 8 December 2026. Still verify them in the actual demo browser immediately before presenting.
 
-## 6. Close with evidence (15 seconds)
+Say:
 
-Show the repository README, architecture and testing documentation. State the manually reviewed T01–T10 result accurately and distinguish it from uncalculated quote-verification and gap-coverage percentages. Do not claim a metric that has not been calculated.
+“The generated brief is a draft. A user can edit and copy it, but an edit is not new evidence from the client.”
+
+## 2:00–2:25 — Show the mobile-app regression
+
+If time allows, run this second request:
+
+> Build a mobile application for students to manage their study schedules, set reminders, track completed study hours, and view weekly progress reports. The app should work on Android and iOS. The target launch is in three months. The budget and authentication requirements are not yet decided.
+
+Show that the app identifies a mobile application, does not introduce website-only fields, and leaves budget and authentication Unclear/TBC. This specific production regression was retested on 8 December 2026 after the deterministic fix. Do not generalise this one case into a claim of perfect semantic classification.
+
+## 2:25–3:00 — Technical design, evidence and honest limits
+
+Say:
+
+“The frontend is React and Vite. The API is Python FastAPI with Pydantic validation. Gemini produces structured candidate analysis; backend quote checks and deterministic rules then validate and enrich it. An optional Groq fallback is implemented and was exercised locally, but production Groq configuration has not been independently verified. The frontend is deployed on Vercel and the API on Render.”
+
+Show the repository README, docs/architecture.md and docs/testing.md.
+
+State the latest full backend test result as **120 passed, 1 warning**, developer-reported local execution. The warning text and exact environment details for that run were not supplied. Also state that the mobile-app regression and selected edit/copy workflows were manually retested in production. Do not present these as independent audits, user research, or a measured accuracy percentage.
+
+Close:
+
+“BriefLens helps make uncertainty visible before work begins. The final brief still needs human review and client confirmation.”
 
 ## Pre-demo checklist
 
-- [ ] Confirm the selected frontend and backend build are running and reachable.
-- [ ] Run one fresh bakery analysis and inspect the actual output.
-- [ ] Confirm the unrelated-input validation response.
-- [ ] Test brief editing and all three copy actions in the browser being used.
-- [ ] Confirm the demo browser is not a shared/public profile containing another user's saved workspace.
-- [ ] Keep the repository and live URL available.
-- [ ] Disclose Gemini, Vercel, Render and the relevant frameworks/libraries.
-- [ ] Do not display API keys, environment files, private client data or raw credentials.
+- [ ] Open the deployed frontend and confirm a fresh analysis succeeds.
+- [ ] Use a clean browser profile with no unrelated saved workspace.
+- [ ] Confirm backend availability; do not expose environment files or credentials.
+- [ ] Recheck edit provenance and all three copy actions in the demo browser.
+- [ ] Keep the exact tested customer-support and mobile-app inputs ready.
+- [ ] Keep the repository, README, architecture and testing records open.
+- [ ] Have a short screen recording or genuine screenshots as a backup, if captured from the tested build.
+- [ ] Disclose Gemini, optional Groq fallback, Vercel, Render, React, Vite, FastAPI, Pydantic and relevant dependencies.
+- [ ] Do not claim user research, WCAG conformance, accuracy percentages or production Groq failover without evidence.
