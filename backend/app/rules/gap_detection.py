@@ -93,6 +93,26 @@ def detect_missing_fields(
 
         value = extracted_data.get(field_name)
 
+        # Explicit source evidence can close fields even when the model leaves
+        # the corresponding project_details value blank. This prevents a long
+        # feature list or a named content owner from being reported as missing.
+        if field_name in {"features", "required_features"} and re.search(
+            r"\b(homepage|product listing|product detail|shopping cart|wishlist|"
+            r"product search|filters?|reviews?|order tracking|admin dashboard|"
+            r"registration|secure login|payment gateway|notifications?|analytics|"
+            r"inventory management|sales reports|task assignment|progress tracking)\b",
+            source_text := str(original_text).casefold(),
+        ):
+            value = "Explicit features stated in the original request"
+
+        if field_name in {"content_owner", "content_provider", "content_responsibility"} and re.search(
+            r"\b(?:the )?(?:business|client|customer|we|i)\\s+will\\s+provide\\b.{0,160}\\b(content|images?|descriptions?|branding|copy|text|materials?)\\b|"
+            r"\b(content|images?|descriptions?|branding|copy|text|materials?)\\b.{0,100}\\bprovided by\\s+(?:the )?(?:business|client|customer)\\b",
+            str(original_text),
+            re.IGNORECASE | re.DOTALL,
+        ):
+            value = "Content provider explicitly stated in the original request"
+
         # Online ordering does not determine either the payment policy or the
         # fulfilment method. Do not let an AI guess in project_details hide
         # these unresolved decisions; only explicit source wording closes them.
@@ -116,6 +136,8 @@ def detect_missing_fields(
             )
             if not explicit_payment or payment_still_undecided:
                 value = ""
+            else:
+                value = "Payment method explicitly stated in the original request"
 
         if field_name in {"delivery_pickup", "delivery_options", "fulfilment", "fulfillment"} and re.search(
             r"\b(e[ -]?commerce|online store|web ?shop|online ordering|online orders?|order online)\b",
@@ -132,6 +154,14 @@ def detect_missing_fields(
             )
             if not explicit_fulfilment or fulfilment_still_undecided:
                 value = ""
+
+        if field_name in {"acceptance_criteria", "completion_criteria"} and re.search(
+            r"\b(?:considered complete when|project is complete when|complete when|"
+            r"finished when|done when|acceptance criteria|completion criteria|"
+            r"definition of done)\b",
+            source,
+        ):
+            value = "Completion criteria explicitly stated in the original request"
 
         is_missing = (
             value is None

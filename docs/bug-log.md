@@ -17,7 +17,7 @@ This log distinguishes confirmed implementation/evidence gaps from defects that 
 | BL-009 | P1 | Provider outage response and previous-report preservation | Retryable Gemini API errors previously surfaced as generic 502 responses; starting a new analysis also cleared the previous report before a successful response. A change now returns HTTP 503 with `Retry-After: 30` and a user-safe message, and retains the previous report if a new request fails. | Implemented; focused regression tests pending local run | Run `py -m pytest tests/test_brief_route_errors.py -v`, then verify a simulated provider outage in the UI. |
 | BL-008 | P2 | Unused Anthropic SDK dependency | The inspected application imports Gemini, not Anthropic; repository code search returned no Anthropic references. The unused `anthropic` pin was removed from `backend/requirements.txt`; the earlier full backend suite reported 84 passed, 1 warning; the latest complete suite reported 95 passed, 1 warning. | Addressed and covered by full local suite | Reassess dependencies when provider integrations change. |
 
-## Submission evidence still required
+| BL-011 | P1 | Gemini server errors outside HTTP 503 did not reach fallback | Production analysis returned the safe HTTP 503 message while the provider logged a `ServerError`. Code review found the fallback gate only accepted status 503, even though transient retries already included 408, 500, 502 and 504. | Fix committed; local regression and production retest pending | Run the retry/fallback tests, then deploy and retest the live site. Confirm Groq credentials are configured in Render before expecting independent-provider failover. |\n\n## Submission evidence still required
 
 - [ ] Calculate quote-verification rate from item-level review.
 - [ ] Calculate gap coverage from item-level expected/detected fields.
@@ -30,6 +30,10 @@ This log distinguishes confirmed implementation/evidence gaps from defects that 
 - [ ] Complete truthful team contribution statements from each member's actual work.
 - [ ] Capture genuine screenshots or a short demo recording from the tested build.
 
-- [ ] Verify retryable provider-outage messaging and previous-report preservation after the latest changes.
+- [ ] Verify retryable provider-outage messaging and previous-report preservation after the latest changes.\n- [ ] Verify the expanded Gemini fallback gate (408/500/502/503/504) locally and in production; confirm Render Groq configuration.
 
 Last reviewed: 8 December 2026. Update statuses only when the corresponding evidence exists.
+
+
+| BL-012 | P1 | Provider token-per-minute exhaustion and truncated Groq fallback | Production logs show Gemini rate limiting, Groq TPM 429 responses, and Groq completions ending with `finish_reason=length`. The earlier fallback reused the full Gemini prompt and did not honour provider cooldowns. | Mitigation committed; production verification pending | Groq now receives a compact prompt containing the same source request and required response keys, retries one 429 after a bounded provider-directed cooldown, and uses the compact prompt for schema-correction retries. Confirm provider quota is sufficient; code cannot increase vendor account limits. |
+
