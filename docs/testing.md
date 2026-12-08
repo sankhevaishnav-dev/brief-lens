@@ -550,9 +550,12 @@ Following the production contradiction test, the Round 2 branch now includes two
 - [x] Add a regression test for unresolved capability leakage.
 - [x] Route generic web applications to the general-software checklist while retaining explicit website routing.
 - [x] Add project-type regression tests for web applications and explicit websites.
-- [ ] Run the focused backend regression tests locally.
+- [x] Run the focused backend regression tests locally — developer reported **53 passed** on 9 December 2026.
 - [ ] Run the complete backend suite and record the result.
 - [ ] Pull/deploy the verified branch changes to production.
 - [ ] Retest the contradictory email-notification request in production and confirm the deliverable excludes the disputed capability.
 - [ ] Retest the task-management web application and confirm general-software fields appear instead of website page-count/content-owner fields.
 - [ ] Re-run the production e-commerce and mobile-app smoke tests to check that routing changes caused no regressions.
+
+
+**Focused regression verification — 9 December 2026:** The developer reported that the focused backend regression command completed with **53 passed**. The exact command output, duration, environment details and warning count were not included in the report. This is a developer-reported local result, not independent CI verification. The complete backend suite remains pending.
