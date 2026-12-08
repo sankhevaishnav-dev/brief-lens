@@ -19,7 +19,7 @@ The extended round requires us to implement Round 1's core, optional and future-
 | Handle conflicting deadlines | Conflicting dates are marked unclear and the extracted deadline is cleared | Implemented |
 | Handle yearless dates | Day/month dates without a year are marked unclear; deadline stays TBC | Implemented; new regression tests added |
 | Detect exclusions and negation | Explicit exclusions are preserved and excluded from missing-field suggestions where applicable | Implemented |
-| Detect contradictions | Payment-policy and explicit-deadline conflicts are detected; broad semantic scope/platform conflict detection remains limited | Partial |
+| Detect contradictions | Explicit payment-policy/deadline conflicts plus bounded same-request feature inclusion/exclusion contradictions (contact form, blog, search, login, notifications, booking, delivery, pickup, admin dashboard, multiple languages) | Partial: semantic patterns outside this vocabulary remain human-reviewed |
 | Identify critical blockers | Checklist-driven blockers plus supported contradiction blockers | Implemented |
 | Generate prioritised client questions | Gap-linked questions, including targeted templates for the supported project types | Implemented |
 | Edit the project brief | Editable brief fields are present; provenance handling across every field still needs audit | Partial |
@@ -38,7 +38,7 @@ The extended round requires us to implement Round 1's core, optional and future-
 | Resolve / unclear / not applicable states | Each mapped answer has one of these states | Implemented |
 | Update TBC values | Client answer and provenance are retained separately; original source quote is not overwritten | Implemented |
 | Recalculate readiness | Uses the original baseline score and current resolution states | Implemented; verify edge cases |
-| Reconcile new conflicts | `POST /api/briefs/reconcile` detects opposing online-payment instructions and explicit deadline changes across original/follow-up messages | Partial: deterministic patterns only |
+| Reconcile new conflicts | `POST /api/briefs/reconcile` detects opposing payment instructions, explicit deadline changes and bounded feature-scope reversals across original/follow-up messages | Partial: deterministic patterns only |
 | Full AI re-analysis of replies | Follow-up replies are not yet semantically re-analysed by an LLM | Not implemented; do not claim |
 
 ## 3. SQLite persistence, APIs and version history
