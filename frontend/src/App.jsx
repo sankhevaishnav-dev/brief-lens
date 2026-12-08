@@ -625,8 +625,19 @@ function App() {
     const resolvedCount = updatedMissing.filter(item => item.resolution_status === 'resolved' && item.client_answer).length
     const notApplicableCount = updatedMissing.filter(item => item.resolution_status === 'not_applicable').length
     const base = result.base_readiness_score || result.readiness_score || {}
-    const total = Math.max(0, Number(base.total_fields || 0) + newConflictGaps.length - notApplicableCount)
-    const resolved = Math.min(total, Number(base.resolved_fields || 0) + resolvedCount)
+    const baseRequirements = result.base_requirements || result.requirements || []
+    const allConflicts = [...(result.followup_conflicts || []), ...conflicts]
+    const newlyUnresolvedConfirmedCount = new Set(allConflicts.filter(conflict =>
+      baseRequirements.some(requirement => {
+        if (requirement.status !== 'Confirmed') return false
+        const searchable = `${requirement.text || ''} ${requirement.source_quote || ''}`.toLowerCase()
+        if (conflict.type === 'payment_policy') return /payment|checkout/i.test(searchable)
+        if (conflict.type === 'deadline') return /deadline|launch|date/i.test(searchable)
+        return searchable.includes(normalizeGap(conflict.field))
+      })
+    ).map(conflict => normalizeGap(conflict.field))).size
+    const total = Math.max(0, Number(base.total_fields || 0) - notApplicableCount)
+    const resolved = Math.min(total, Math.max(0, Number(base.resolved_fields || 0) - newlyUnresolvedConfirmedCount) + resolvedCount)
     const resolvedLabels = updatedMissing
       .filter(item => item.resolution_status === 'resolved' || item.resolution_status === 'not_applicable')
       .map(item => String(item.label || item.field).replaceAll('_', ' ').toLowerCase())
@@ -637,6 +648,7 @@ function App() {
       ...result,
       missing_fields: updatedMissing,
       base_readiness_score: base,
+      base_requirements: baseRequirements,
       requirements: (result.requirements || []).map(requirement => {
         const searchable = `${requirement.text || ''} ${requirement.source_quote || ''}`.toLowerCase()
         const matchingConflict = conflicts.find(conflict => {
@@ -647,12 +659,12 @@ function App() {
         return matchingConflict ? { ...requirement, status: 'Unclear', reason: matchingConflict.reason } : requirement
       }),
       critical_blockers: [...new Set([...remainingBlockers, ...conflicts.map(item => item.reason)])],
-      followup_conflicts: [...(result.followup_conflicts || []), ...conflicts],
+      followup_conflicts: allConflicts.filter((item, index, list) => list.findIndex(other => normalizeGap(other.field) === normalizeGap(item.field) && other.type === item.type) === index),
       client_questions: [
         ...(result.client_questions || []).filter(question =>
           !updatedMissing.some(item =>
             ['resolved', 'not_applicable'].includes(item.resolution_status)
-            && String(question.linked_gap || '').toLowerCase().includes(String(item.label || item.field).toLowerCase())
+            && normalizeGap(question.linked_gap).includes(normalizeGap(item.label || item.field))
           )
         ),
         ...conflicts.map(item => ({ question: item.question, priority: 'high', linked_gap: item.field })),
