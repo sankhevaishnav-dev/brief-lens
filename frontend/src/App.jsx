@@ -146,7 +146,11 @@ function App() {
       setActiveProjectToken(token)
       setNotice(`Project saved securely to the server (version ${data.version}). Keep this browser profile private because it stores the project access token.`)
     } catch (err) {
-      // Preserve the existing local-only workflow if server persistence is not configured.
+      if (activeProjectId && activeProjectToken) {
+        setNotice(`Server update failed; your existing saved copy and access token were kept. ${err.message}`)
+        return
+      }
+      // Preserve the original local-only workflow when server storage is unavailable.
       const id = activeProjectId || crypto.randomUUID()
       const project = { id, title, savedAt: new Date().toISOString(), ...payload }
       setProjects(current => [project, ...current.filter(item => item.id !== id)])
@@ -557,8 +561,8 @@ function App() {
   const requirements = result?.requirements || []
   const confirmed = requirements.filter(item => item.status === 'Confirmed')
   const unclear = requirements.filter(item => item.status !== 'Confirmed')
-  const missing = result?.missing_fields || []
-  const questions = result?.client_questions || []
+  const missing = (result?.missing_fields || []).filter(item => !['resolved', 'not_applicable'].includes(item.resolution_status))
+  const questions = (result?.client_questions || []).filter(item => !(result?.missing_fields || []).some(field => field.resolution_status === 'resolved' && String(item.linked_gap || '').toLowerCase().includes(String(field.field || '').toLowerCase())))
   const blockers = result?.critical_blockers || []
   const readiness = result?.readiness_score || null
 
