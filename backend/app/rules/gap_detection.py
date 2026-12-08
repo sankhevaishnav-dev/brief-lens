@@ -30,7 +30,7 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         ))
 
     if "booking" in field or "reservation" in field:
-        return bool(re.search(r"\b(table booking|table reservation|restaurant reservation|book a table|reserve a table)\b", text))
+        return bool(re.search(r"\b(table booking|table reservation|restaurant booking|restaurant reservation|book a table|reserve a table)\b", text))
 
     if "design" in field or "aesthetic" in field or "visual style" in field:
         return bool(re.search(
