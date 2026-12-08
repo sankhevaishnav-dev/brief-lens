@@ -57,25 +57,26 @@ def api_error(error_type, status_code):
 
 
 def test_fails_over_immediately_on_gemini_rate_limit(monkeypatch):
-    client = FakeClient([
-        api_error(errors.ClientError, 429),
-        SimpleNamespace(text=VALID_RESPONSE),
-    ])
-    sleeps = []
+    client = FakeClient([api_error(errors.ClientError, 429)])
+    groq_calls = []
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
     monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-fallback-test")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
     monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
     monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
-    monkeypatch.setattr(ai_service.time, "sleep", sleeps.append)
+    monkeypatch.setattr(
+        ai_service,
+        "_generate_with_groq",
+        lambda prompt: groq_calls.append(prompt) or SimpleNamespace(text=VALID_RESPONSE),
+    )
 
     result = ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert result["original_request"] == "Build a website for a bakery."
-    assert client.models.models_used == ["gemini-primary-test", "gemini-fallback-test"]
-    assert sleeps == []
-
+    assert client.models.models_used == ["gemini-primary-test"]
+    assert len(groq_calls) == 1
 
 def test_does_not_retry_non_transient_gemini_errors(monkeypatch):
     client = FakeClient([api_error(errors.ClientError, 400)])
@@ -272,7 +273,7 @@ def test_does_not_use_fallback_for_non_transient_gemini_errors(monkeypatch):
 
 
 
-def test_groq_uses_strict_json_schema_response_format(monkeypatch):
+def test_groq_uses_prompt_only_json_contract(monkeypatch):
     captured = {}
     payload = {"choices": [{"message": {"content": VALID_RESPONSE}}]}
 
@@ -294,70 +295,39 @@ def test_groq_uses_strict_json_schema_response_format(monkeypatch):
     monkeypatch.delenv("GROQ_MODEL", raising=False)
     monkeypatch.setattr(ai_service.requests, "post", fake_post)
 
-    result = ai_service._generate_with_groq(
-        "Return a brief analysis as JSON.",
-        {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    )
+    result = ai_service._generate_with_groq("Return a brief analysis as JSON.")
 
     assert result.text == VALID_RESPONSE
-    assert captured["json"]["model"] == "openai/gpt-oss-120b"
-    assert captured["json"]["response_format"]["type"] == "json_schema"
-    schema_config = captured["json"]["response_format"]["json_schema"]
-    assert schema_config["name"] == "brief_analysis"
-    assert schema_config["strict"] is True
-    assert schema_config["schema"]["additionalProperties"] is False
+    assert captured["url"].endswith("/chat/completions")
+    assert captured["json"]["model"] == "openai/gpt-oss-20b"
+    assert "response_format" not in captured["json"]
+    assert captured["json"]["max_tokens"] == 4096
 
-
-def test_groq_retries_json_validate_failed_in_json_object_mode(monkeypatch):
-    captured_formats = []
-    payloads = [
-        {
-            "error": {
-                "message": "Failed to validate JSON.",
-                "type": "invalid_request_error",
-                "code": "json_validate_failed",
-                "failed_generation": "",
-            }
-        },
-        {"choices": [{"message": {"content": VALID_RESPONSE}}]},
-    ]
+def test_groq_does_not_request_unsupported_provider_json_schema(monkeypatch):
+    captured = {}
+    payload = {"choices": [{"message": {"content": VALID_RESPONSE}}]}
 
     class FakeResponse:
-        def __init__(self, payload, ok, status_code):
-            self._payload = payload
-            self.ok = ok
-            self.status_code = status_code
-            self.text = json.dumps(payload)
-
-        def json(self):
-            return self._payload
+        ok = True
 
         def raise_for_status(self):
-            if not self.ok:
-                raise AssertionError("Unexpected failed response")
+            return None
+
+        def json(self):
+            return payload
 
     def fake_post(url, **kwargs):
-        captured_formats.append(kwargs["json"]["response_format"])
-        payload = payloads.pop(0)
-        return FakeResponse(
-            payload,
-            ok="choices" in payload,
-            status_code=200 if "choices" in payload else 400,
-        )
+        captured.update(kwargs)
+        return FakeResponse()
 
     monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
     monkeypatch.setattr(ai_service.requests, "post", fake_post)
 
-    result = ai_service._generate_with_groq(
-        "Return a brief analysis as JSON.",
-        {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
-    )
+    result = ai_service._generate_with_groq("Return a brief analysis as JSON.")
 
     assert result.text == VALID_RESPONSE
-    assert captured_formats[0]["type"] == "json_schema"
-    assert captured_formats[0]["json_schema"]["strict"] is True
-    assert captured_formats[1] == {"type": "json_object"}
-
+    assert "response_format" not in captured["json"]
+    assert len(captured["json"]["messages"]) == 2
 
 def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch):
     client = FakeClient([
@@ -375,7 +345,7 @@ def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch
     monkeypatch.setattr(
         ai_service,
         "_generate_with_groq",
-        lambda prompt, schema: groq_calls.append((prompt, schema)) or SimpleNamespace(text=VALID_RESPONSE),
+        lambda prompt: groq_calls.append(prompt) or SimpleNamespace(text=VALID_RESPONSE),
     )
     monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
 
@@ -383,9 +353,8 @@ def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch
 
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_calls) == 1
-    assert groq_calls[0][1]["type"] == "object"
+    assert "Build a website for a bakery." in groq_calls[0]
     assert client.models.models_used == ["gemini-primary-test", "gemini-fallback-test"]
-
 
 def test_does_not_attempt_groq_without_api_key_when_gemini_fallback_fails(monkeypatch):
     client = FakeClient([
@@ -667,11 +636,7 @@ def test_embedded_instructions_are_delimited_as_untrusted_client_data(monkeypatc
 
 
 def test_uses_groq_directly_when_gemini_primary_is_rate_limited(monkeypatch):
-    client = FakeClient([
-        api_error(errors.ClientError, 429),
-        api_error(errors.ClientError, 429),
-        api_error(errors.ClientError, 429),
-    ])
+    client = FakeClient([api_error(errors.ClientError, 429)])
     groq_calls = []
 
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
@@ -684,14 +649,12 @@ def test_uses_groq_directly_when_gemini_primary_is_rate_limited(monkeypatch):
         "_generate_with_groq",
         lambda prompt: groq_calls.append(prompt) or SimpleNamespace(text=VALID_RESPONSE),
     )
-    monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
 
     result = ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_calls) == 1
-    assert client.models.models_used == ["gemini-primary-test"] * 3
-
+    assert client.models.models_used == ["gemini-primary-test"]
 
 def test_uses_groq_when_gemini_secondary_fails_with_non_api_exception(monkeypatch):
     client = FakeClient([
@@ -793,11 +756,7 @@ def test_explicitly_requested_documentation_deliverable_is_preserved(monkeypatch
 
 
 def test_groq_schema_correction_retry_stays_on_groq_after_gemini_rate_limit(monkeypatch):
-    client = FakeClient([
-        api_error(errors.ClientError, 429),
-        api_error(errors.ClientError, 429),
-        api_error(errors.ClientError, 429),
-    ])
+    client = FakeClient([api_error(errors.ClientError, 429)])
     groq_prompts = []
     groq_responses = iter([
         SimpleNamespace(text="{invalid json"),
@@ -813,16 +772,13 @@ def test_groq_schema_correction_retry_stays_on_groq_after_gemini_rate_limit(monk
     monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
     monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
     monkeypatch.setattr(ai_service, "_generate_with_groq", fake_groq)
-    monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
 
     result = ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_prompts) == 2
     assert "previous response was invalid" in groq_prompts[1]
-    assert client.models.calls == 3
-
-
+    assert client.models.calls == 1
 
 def test_groq_fallback_prompt_is_compact_and_preserves_request_evidence():
     from app.services.ai_service import build_groq_fallback_prompt
