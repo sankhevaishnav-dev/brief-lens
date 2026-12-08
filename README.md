@@ -14,22 +14,25 @@ BriefLens turns informal client project requests into structured, reviewable pro
 - Generate follow-up questions linked to unresolved fields.
 - Review deliverables and edit the generated project brief.
 - Copy the brief, checklist and questions separately.
+- Save and reopen projects in the current browser workspace.
 
 ## Live application
 
 Production frontend: https://brief-lens-nine.vercel.app
 
-The deployed frontend and backend must be tested together before relying on the live service. See [Round 3 team work allocation](docs/team-work-allocation.md) for responsibilities assigned from the project plan. See [Testing](docs/testing.md) for the current verification status.
+Production backend: https://brief-lens-api.onrender.com
+
+The live frontend and backend have been exercised together. On 8 December 2026, the mobile-app regression request explicitly stating that budget and authentication were “not yet decided” returned both fields as **Unclear**, kept them in the open decisions as **TBC**, and preserved the source quote. This verifies that specific production regression scenario; it is not a complete independent audit of every project type or failure mode. See [Testing](docs/testing.md) for the evidence and limitations.
 
 ## Technology stack
 
 - Frontend: React 19 and Vite
 - Backend: Python, FastAPI and Pydantic
-- AI providers: Google Gemini (primary) and optional Groq (independent fallback)
+- AI providers: Google Gemini (primary, with a second Gemini model as same-provider fallback) and optional Groq (independent fallback when configured)
 - Frontend hosting: Vercel
-- Backend hosting: Render (configured separately)
+- Backend hosting: Render
 
-The current implementation uses Gemini as primary, a second Gemini model as a same-provider fallback, and optional Groq as an independent fallback. The Groq fallback has been exercised successfully through the local BriefLens workflow when both Gemini models were unavailable; production Render configuration and deployment of the latest branch still need separate verification.
+The actual implementation uses Gemini and optional Groq; the Round 1 proposal named Claude and OpenAI. The provider change should be disclosed in the submission. Do not describe Groq as active in production unless its production environment configuration is confirmed.
 
 ## Repository structure
 
@@ -39,12 +42,12 @@ backend/
   app/
     routes/     FastAPI endpoints
     schemas/    Pydantic request/response models
-    services/   Gemini analysis pipeline
+    services/   AI analysis pipeline
     rules/      Project classification, gaps, blockers and questions
     validator/  Source quote verification
     checklists/ Project-type checklist JSON files
   tests/        Backend automated tests
-docs/           Architecture, testing, evaluation, demo, team allocation and issue log
+docs/           Architecture, testing, evaluation, demo and issue log
 ```
 
 ## Local setup
@@ -63,11 +66,11 @@ Create `backend/.env` and set the Gemini API key. To enable the independent Groq
 
 ```dotenv
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.5-flash-lite
-GEMINI_FALLBACK_MODEL=gemini-3.8-flash
+GEMINI_MODEL=your_configured_gemini_model
+GEMINI_FALLBACK_MODEL=your_configured_fallback_model
 # Optional independent provider fallback (Groq)
 GROQ_API_KEY=your_groq_api_key
-GROQ_MODEL=openai/gpt-oss-20b
+GROQ_MODEL=your_configured_groq_model
 FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
@@ -114,7 +117,7 @@ Request:
 }
 ```
 
-The request must contain 10–10,000 characters. The response model includes the original request, requirements, missing fields, critical blockers, deliverables, client questions, project details and an editable brief.
+The API validates the request and returns structured analysis including the original request, requirements, missing fields, critical blockers, deliverables, client questions, project details and an editable brief. Check the current Pydantic schema for the exact response contract and validation limits.
 
 ### Health endpoints
 
@@ -129,17 +132,17 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project developer most recently reported **109 passed, 1 warning** after adding the payment-conflict clarification regression test on 7 December 2026. The exact duration, Python/pytest versions and warning text for this latest run were not supplied. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The developer-reported full backend test run on 8 December 2026 completed with **120 passed and 1 warning**. The warning text and test-environment metadata were not supplied, so they are not characterised here. A separate live production regression check on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements are classified as **Unclear** and remain **TBC**. These are developer-reported results, not an independent audit or a complete accuracy benchmark. See [docs/testing.md](docs/testing.md) for the test record and evidence limitations.
 
 ## Environment variables
 
 | Variable | Used by | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | Backend | Secret key for Gemini; keep server-side |
-| `GEMINI_MODEL` | Backend | Primary Gemini model; defaults in the service if omitted |
-| `GEMINI_FALLBACK_MODEL` | Backend | Alternate Gemini model attempted after repeated primary-model 503 responses |
-| `GROQ_API_KEY` | Backend | Optional secret key enabling independent Groq fallback after both Gemini models fail |
-| `GROQ_MODEL` | Backend | Groq chat model; defaults to `openai/gpt-oss-20b` |
+| `GEMINI_MODEL` | Backend | Primary Gemini model |
+| `GEMINI_FALLBACK_MODEL` | Backend | Alternate Gemini model |
+| `GROQ_API_KEY` | Backend | Optional secret key enabling independent Groq fallback |
+| `GROQ_MODEL` | Backend | Groq chat model |
 | `FRONTEND_ORIGINS` | Backend | Comma-separated allowed browser origins |
 | `VITE_API_URL` | Frontend | Base URL of the FastAPI backend |
 
@@ -147,16 +150,17 @@ Never commit actual API keys or environment files. Variables prefixed with `VITE
 
 ## Privacy and responsible use
 
-Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if both configured Gemini models fail and `GROQ_API_KEY` is set. The frontend also saves the current draft, generated result, edited brief, deliverable checkboxes, theme and saved projects in this browser's `localStorage`; this is browser-local persistence, not a server-side account or cloud-sync feature. Anyone with access to the same browser profile may be able to view that stored workspace. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review the generated output with the client before sharing or treating it as an agreed specification.
+Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if the independent fallback is configured and invoked. The frontend saves workspace data, including saved projects, in this browser's `localStorage`; this is browser-local persistence, not a server-side account or cloud-sync feature. Anyone with access to the same browser profile may be able to view that stored workspace. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review generated output with the client before sharing or treating it as an agreed specification.
 
 ## Known limitations
 
 - Literal quote matching checks phrase presence, not semantic correctness.
 - Vague-language and exclusion detection use deterministic patterns and may miss paraphrases or context.
-- Project classification uses phrase matching and supports only the implemented checklist categories.
+- Project classification and checklist selection support only the implemented categories and patterns.
 - Contradiction detection is not a complete semantic capability; ambiguous or conflicting requests require human review.
 - AI output can be incomplete or incorrect. Missing information should remain TBC until confirmed.
-- Live end-to-end verification, labelled evaluation metrics and judge-accessible deployment checks must be recorded separately; passing unit tests alone do not establish these.
+- A completeness score measures checklist information coverage, not project success or semantic correctness; critical blockers must be reviewed separately.
+- Passing automated tests does not establish production accuracy across all possible requests.
 
 ## Project documentation
 
@@ -168,4 +172,4 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 
 ## Contribution and disclosure
 
-BriefLens was developed by the project team. Record each member's actual code, testing, design and documentation contributions in the submission materials; do not treat planned assignments as evidence of completed work. Disclose Gemini, Vercel, Render, frameworks, libraries and material AI assistance according to the hackathon rules.
+BriefLens was developed by the Techno Titans project team. Record each member's actual code, testing, design and documentation contributions in the submission materials; planned assignments are not proof of completed work. Disclose Gemini, Groq when configured/used, Vercel, Render, frameworks, libraries and material AI assistance according to the hackathon rules.
