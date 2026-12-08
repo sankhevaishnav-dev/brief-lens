@@ -321,6 +321,70 @@ function App() {
     )
   }
 
+  const exportProjectPdf = async () => {
+    if (!result) return
+    setNotice('Preparing your PDF export…')
+    try {
+      const payload = {
+        request: result.original_request,
+        result,
+        brief,
+        briefEdits,
+        deliverables,
+        clientReply,
+        clientAnswers,
+      }
+      let id = activeProjectId
+      let token = activeProjectToken
+      const method = id && token ? 'PATCH' : 'POST'
+      const saveResponse = await fetch(
+        method === 'PATCH'
+          ? `${API_BASE_URL}/api/briefs/${encodeURIComponent(id)}`
+          : `${API_BASE_URL}/api/briefs`,
+        {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'X-Project-Token': token } : {}),
+          },
+          body: JSON.stringify({ data: payload }),
+        },
+      )
+      const saved = await saveResponse.json().catch(() => ({}))
+      if (!saveResponse.ok) throw new Error(saved.detail || 'Save the project before exporting.')
+      id = saved.id
+      token = saved.access_token || token
+      setActiveProjectId(id)
+      setActiveProjectToken(token)
+      setProjects(current => [{
+        id, accessToken: token,
+        title: String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').slice(0, 55),
+        savedAt: saved.created_at || new Date().toISOString(),
+        updatedAt: saved.updated_at || new Date().toISOString(),
+        ...payload,
+      }, ...current.filter(item => item.id !== id)])
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${encodeURIComponent(id)}/export`, {
+        headers: { 'X-Project-Token': token },
+      })
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data.detail || 'PDF export failed.')
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = 'brief-lens-project.pdf'
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      URL.revokeObjectURL(url)
+      setNotice('PDF export generated.')
+    } catch (err) {
+      setNotice(`PDF export unavailable: ${err.message}`)
+    }
+  }
+
   const applyClientResponses = () => {
     if (!result) return
     const entries = Object.entries(clientAnswers).map(([field, answer]) => [field, { ...answer, status: answer.status || 'resolved' }]).filter(([, answer]) =>
@@ -459,7 +523,7 @@ function App() {
 
       {result && (
         <div className="report" aria-live="polite" ref={reportRef}>
-          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
