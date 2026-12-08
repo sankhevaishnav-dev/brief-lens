@@ -135,13 +135,21 @@ def get_project(project_id: str, access_token: str) -> dict[str, Any] | None:
 
 
 def update_project(project_id: str, access_token: str, payload: dict[str, Any]) -> dict[str, Any] | None:
-    row = _authorized_row(project_id, access_token)
-    if row is None:
-        return None
+    """Atomically authorize, increment the version and persist its snapshot."""
     now = _now()
-    next_version = row["version"] + 1
     serialized = json.dumps(payload, ensure_ascii=False)
     with _connection() as connection:
+        # Serialise competing writers so two requests cannot allocate the same
+        # next version or overwrite one another using a stale version number.
+        connection.execute("BEGIN IMMEDIATE")
+        row = connection.execute(
+            "SELECT * FROM projects WHERE id = ?", (project_id,)
+        ).fetchone()
+        if row is None or not hmac.compare_digest(
+            row["token_hash"], _token_hash(access_token)
+        ):
+            return None
+        next_version = row["version"] + 1
         connection.execute(
             """UPDATE projects SET payload = ?, updated_at = ?, version = ?
                WHERE id = ?""",
@@ -152,14 +160,14 @@ def update_project(project_id: str, access_token: str, payload: dict[str, Any]) 
                VALUES (?, ?, ?, ?)""",
             (project_id, next_version, serialized, now),
         )
+        created_at = row["created_at"]
     return {
         "id": project_id,
         "version": next_version,
-        "created_at": row["created_at"],
+        "created_at": created_at,
         "updated_at": now,
         "data": payload,
     }
-
 
 def list_versions(project_id: str, access_token: str) -> list[dict[str, Any]] | None:
     if _authorized_row(project_id, access_token) is None:
