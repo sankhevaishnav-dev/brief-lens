@@ -33,3 +33,7 @@ This log distinguishes confirmed implementation/evidence gaps from defects that 
 - [ ] Verify retryable provider-outage messaging and previous-report preservation after the latest changes.\n- [ ] Verify the expanded Gemini fallback gate (408/500/502/503/504) locally and in production; confirm Render Groq configuration.
 
 Last reviewed: 8 December 2026. Update statuses only when the corresponding evidence exists.
+
+
+| BL-012 | P1 | Provider token-per-minute exhaustion and truncated Groq fallback | Production logs show Gemini rate limiting, Groq TPM 429 responses, and Groq completions ending with `finish_reason=length`. The earlier fallback reused the full Gemini prompt and did not honour provider cooldowns. | Mitigation committed; production verification pending | Groq now receives a compact prompt containing the same source request and required response keys, retries one 429 after a bounded provider-directed cooldown, and uses the compact prompt for schema-correction retries. Confirm provider quota is sufficient; code cannot increase vendor account limits. |
+
