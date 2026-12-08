@@ -490,3 +490,23 @@ The developer submitted a task-management software request through the productio
 **Result: PASS with minor issue** for this specific production analysis output. General-software routing, explicit requirement extraction, unresolved-field handling, blocker prioritisation and question-to-gap linking behaved as expected; the generic core-features question needs refinement.
 
 **Evidence limitations:** This is a developer-supplied production output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run. This single case does not establish general accuracy across all software requests.
+
+## Production smoke test — vague general-software request (9 December 2026)
+
+The developer submitted the deliberately vague request below through the production application and supplied the resulting analysis:
+
+> Build a modern and powerful software solution quickly.
+
+**Observed correct behaviour:**
+- The request was marked **Unclear**, not Confirmed.
+- The word “quickly” was not converted into an invented date; the output identified the completion date as unclear and kept Project deadline as Missing/TBC.
+- Purpose, intended users/roles, core features, target platform, deadline and definition of completion were surfaced as high-priority missing fields and critical blockers.
+- Integrations, data/storage and budget were also surfaced as medium-priority missing fields.
+- Nine relevant clarification questions were generated, each linked to its corresponding missing field.
+- No unsupported feature list, target date or budget was invented.
+
+**Minor issue:** The Unclear reason only explains that the required completion date is unclear. It does not separately explain that “modern” and “powerful” are subjective terms requiring concrete clarification. The output avoids treating them as confirmed specifications, but could make the ambiguity more actionable by asking what design qualities or capabilities those terms mean.
+
+**Result: PASS with minor issue** for this specific production vague-input test. Unclear classification, non-invention, gap detection, blocker prioritisation and question-to-gap linking behaved as expected; the explanation should explicitly address subjective descriptors as well as the vague timing.
+
+**Evidence limitations:** This is a developer-supplied production output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run. This single case does not establish general accuracy for all vague requests.
