@@ -4,7 +4,7 @@ import re
 _PAYMENT_POSITIVE = re.compile(
     r"[^.!?]*(?:wants?\s+(?:customers?\s+)?to\s+pay\s+online|"
     r"online payments?\s+(?:must|should|need to)\s+be\s+enabled|"
-    r"accept\s+online payments?|enable\s+online payments?)[^.!?]*[.!?]?",
+    r"accept\s+online payments?|(?<!do not )enable\s+online payments?)[^.!?]*[.!?]?",
     re.IGNORECASE,
 )
 _PAYMENT_NEGATIVE = re.compile(
