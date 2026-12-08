@@ -321,6 +321,31 @@ function App() {
     )
   }
 
+  const exportCalendarEvent = () => {
+    const deadline = result?.project_details?.deadline || brief.deadline || ''
+    const dateMatch = String(deadline).match(/\b(\d{4})-(\d{2})-(\d{2})\b/)
+    if (!dateMatch) {
+      setNotice('Calendar export needs a confirmed deadline with a year (for example, 2026-12-20). Relative or yearless dates are not exported.')
+      return
+    }
+    const start = dateMatch[1] + dateMatch[2] + dateMatch[3]
+    const endDate = new Date(Date.UTC(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]) + 1))
+    const end = endDate.toISOString().slice(0, 10).replaceAll('-', '')
+    const escapeIcs = value => String(value || '').replaceAll('\\', '\\\\').replaceAll(';', '\\;').replaceAll(',', '\\,').replaceAll('\n', '\\n')
+    const now = new Date().toISOString().replaceAll('-', '').replaceAll(':', '').replace(/\.\d{3}Z$/, 'Z')
+    const title = escapeIcs('BriefLens project deadline: ' + (brief.project_name || brief.project_title || 'Project'))
+    const description = escapeIcs('Confirmed project deadline. Review the BriefLens brief and client agreement. ' + (result.original_request || ''))
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BriefLens//Project Deadline//EN', 'BEGIN:VEVENT', 'UID:' + crypto.randomUUID() + '@brief-lens', 'DTSTAMP:' + now, 'DTSTART;VALUE=DATE:' + start, 'DTEND;VALUE=DATE:' + end, 'SUMMARY:' + title, 'DESCRIPTION:' + description, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }))
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'brief-lens-deadline.ics'
+    document.body.appendChild(anchor)
+    anchor.click()
+    anchor.remove()
+    URL.revokeObjectURL(url)
+    setNotice('Calendar event exported. Import the .ics file into your calendar to add it.')
+  }
   const exportTasksCsv = () => {
     if (!deliverables.length) {
       setNotice('There are no deliverables to export yet.')
@@ -544,7 +569,7 @@ function App() {
 
       {result && (
         <div className="report" aria-live="polite" ref={reportRef}>
-          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={exportTasksCsv}>Export tasks CSV</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={exportTasksCsv}>Export tasks CSV</button><button className="secondary-button" type="button" onClick={exportCalendarEvent}>Add deadline to calendar</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
