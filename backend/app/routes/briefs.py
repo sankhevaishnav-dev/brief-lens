@@ -1,15 +1,19 @@
 import re
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from google.genai import errors
 
-from app.schemas.brief import BriefRequest, BriefAnalysisResponse
-from app.services.ai_service import analyze_with_ai
-
-router = APIRouter(
-    prefix="/api/briefs",
-    tags=["Brief Analysis"]
+from app.schemas.brief import (
+    BriefRequest,
+    BriefAnalysisResponse,
+    ProjectSaveRequest,
+    ProjectUpdateRequest,
+    RestoreVersionRequest,
 )
+from app.services.ai_service import analyze_with_ai
+from app.services import project_store
+
+router = APIRouter(prefix="/api/briefs", tags=["Brief Analysis"])
 
 PROJECT_TERMS = re.compile(
     r"\b(website|web site|webpage|web page|web app|application|"
@@ -24,19 +28,15 @@ PROJECT_TERMS = re.compile(
 @router.post("/analyze", response_model=BriefAnalysisResponse)
 def analyze_brief(request: BriefRequest):
     original_text = request.original_request.strip()
-
-    # Reject greetings and unrelated text before spending an AI request.
     if not PROJECT_TERMS.search(original_text):
         raise HTTPException(
             status_code=422,
             detail="Please enter a project request (for example, a website, app, or software requirement).",
         )
-
     try:
         result = analyze_with_ai(original_text)
         result["original_request"] = original_text
         return result
-
     except errors.APIError as error:
         print(f"Brief analysis provider error ({type(error).__name__}); provider details redacted.")
         status_code = getattr(error, "code", None)
@@ -54,10 +54,74 @@ def analyze_brief(request: BriefRequest):
             status_code=502,
             detail="The AI provider could not complete this analysis. Please try again later.",
         ) from error
-
     except Exception as error:
         print(f"Brief analysis failed ({type(error).__name__}); exception details redacted.")
         raise HTTPException(
             status_code=502,
             detail="Brief analysis failed unexpectedly. Please try again."
         ) from error
+
+
+@router.post("", status_code=201, tags=["Project Storage"])
+def save_project(request: ProjectSaveRequest):
+    try:
+        return project_store.create_project(request.data)
+    except Exception as error:
+        print(f"Project save failed ({type(error).__name__}); details redacted.")
+        raise HTTPException(status_code=503, detail="Project storage is temporarily unavailable.") from error
+
+
+@router.get("/{project_id}", tags=["Project Storage"])
+def retrieve_project(
+    project_id: str,
+    project_token: str = Header(default="", alias="X-Project-Token"),
+):
+    project = project_store.get_project(project_id, project_token)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return project
+
+
+@router.patch("/{project_id}", tags=["Project Storage"])
+def edit_project(
+    project_id: str,
+    request: ProjectUpdateRequest,
+    project_token: str = Header(default="", alias="X-Project-Token"),
+):
+    project = project_store.update_project(project_id, project_token, request.data)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return project
+
+
+@router.get("/{project_id}/versions", tags=["Project Storage"])
+def project_versions(
+    project_id: str,
+    project_token: str = Header(default="", alias="X-Project-Token"),
+):
+    versions = project_store.list_versions(project_id, project_token)
+    if versions is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return {"versions": versions}
+
+
+@router.post("/{project_id}/restore", tags=["Project Storage"])
+def restore_project_version(
+    project_id: str,
+    request: RestoreVersionRequest,
+    project_token: str = Header(default="", alias="X-Project-Token"),
+):
+    project = project_store.restore_version(project_id, project_token, request.version)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project or requested version not found.")
+    return project
+
+
+@router.delete("/{project_id}", status_code=204, tags=["Project Storage"])
+def remove_project(
+    project_id: str,
+    project_token: str = Header(default="", alias="X-Project-Token"),
+):
+    if not project_store.delete_project(project_id, project_token):
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return None
