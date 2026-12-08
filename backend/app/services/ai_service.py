@@ -71,12 +71,13 @@ def load_project_checklist(project_type: str) -> dict:
     checklist_dir = Path(__file__).resolve().parent.parent / "checklists"
     checklist_path = checklist_dir / f"{project_type}.json"
 
+    selected_type = project_type if checklist_path.exists() else "general_software"
     if not checklist_path.exists():
         checklist_path = checklist_dir / "general_software.json"
 
     with checklist_path.open("r", encoding="utf-8") as file:
         checklist = json.load(file)
-    return validate_project_checklist(checklist, project_type)
+    return validate_project_checklist(checklist, selected_type)
 
 
 def build_gemini_response_json_schema(project_detail_fields: dict) -> dict:
