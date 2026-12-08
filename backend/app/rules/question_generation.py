@@ -5,6 +5,22 @@ def _normalize(value: str) -> str:
 def canonical_gap(value: str) -> str:
     """Map alternate AI/checklist labels to one stable requirement key."""
     label = _normalize(value).replace("_", " ")
+    if label in {"payment method", "payment"}:
+        return "payment"
+    if label in {"fulfillment", "fulfilment"}:
+        return "fulfillment"
+    if label in {"reservation slots", "reservation slot"}:
+        return "reservation_slots"
+    if label in {"party size", "maximum party size"}:
+        return "party_size"
+    if label in {"availability rules", "table availability"}:
+        return "availability_rules"
+    if label in {"booking window"}:
+        return "booking_window"
+    if label in {"cancellation policy"}:
+        return "booking_cancellation"
+    if label in {"shipping regions"}:
+        return "shipping_regions"
     if "class capacity" in label or "booking limit" in label:
         return "class_capacity"
     if "cancellation" in label or "booking rule" in label:
@@ -138,20 +154,21 @@ def _build_question(gap: str, project_type: str = "website") -> str:
         },
         "ecommerce": {
             "product_catalog": "What products, variants and catalogue attributes must customers be able to browse?",
-            "payment_method": "Which payment methods should be available at launch, and should guest checkout be supported?",
+            "payment": "Which payment methods should be available at launch, and should guest checkout be supported?",
             "fulfillment": "Will orders be delivered, shipped, collected in store, or handled through more than one method?",
             "tax_rules": "Which tax jurisdictions, rates and invoice rules must checkout support?",
             "inventory_sync": "Should stock levels sync with an existing inventory, POS or warehouse system?",
             "customer_accounts": "Should customers check out as guests, create accounts, or both?",
             "returns_policy": "What return, refund and cancellation rules should the store apply?",
             "shipping_regions": "Which delivery regions and shipping charges should be supported?",
+            "delivery": "Which delivery, pickup or shipping methods and charges should be supported?",
         },
         "restaurant_booking": {
             "reservation_slots": "What opening hours, booking durations and reservation slots should be available?",
             "party_size": "What minimum and maximum party sizes can a customer reserve?",
             "availability_rules": "How should tables, capacity, overlapping bookings and unavailable dates be handled?",
             "booking_details": "What customer details are required, and how should a reservation be confirmed?",
-            "cancellation_policy": "What are the cancellation, late-arrival and no-show rules?",
+            "booking_cancellation": "What are the cancellation, late-arrival and no-show rules?",
             "notifications": "Should confirmations and reminders be sent by email, SMS or another channel?",
             "deposit_policy": "Are deposits or prepayments required for any reservation types?",
             "staff_controls": "Which staff roles can create, change, confirm or cancel bookings?",
