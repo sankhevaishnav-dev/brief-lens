@@ -230,8 +230,8 @@ def build_gemini_response_json_schema(project_detail_fields: dict) -> dict:
     }
 
 
-def _generate_with_groq(prompt: str):
-    """Use Groq's OpenAI-compatible chat API as an independent provider fallback."""
+def _generate_with_groq(prompt: str, response_json_schema: dict):
+    """Use Groq strict structured output as an independent provider fallback."""
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         raise ValueError("GROQ_API_KEY is not configured.")
@@ -252,10 +252,17 @@ def _generate_with_groq(prompt: str):
                 },
                 {"role": "user", "content": prompt},
             ],
-            "response_format": {"type": "json_object"},
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "brief_analysis",
+                    "strict": True,
+                    "schema": response_json_schema,
+                },
+            },
             "temperature": 0.1,
         },
-        timeout=45,
+        timeout=30,
     )
     if not response.ok:
         # Keep provider diagnostics useful without logging credentials or request headers.
@@ -410,47 +417,28 @@ IMPORTANT RULES:
         response_json_schema=response_json_schema,
     )
 
+    retryable_gemini_statuses = {408, 429, 500, 502, 503, 504}
     try:
-        for attempt in range(3):
-            try:
-                response = client.models.generate_content(
-                    model=primary_model,
-                    contents=prompt,
-                    config=generation_config,
-                )
-                active_provider = "Gemini"
-                active_model = primary_model
-                break
-
-            except errors.APIError as e:
-                # A 503 means the primary model is unavailable: fail over immediately.
-                # Keep the established retry policy for rate limits and other transient errors.
-                status_code = getattr(e, "code", None)
-                if status_code == 503:
-                    raise
-                if status_code not in (408, 429, 500, 502, 504):
-                    raise
-                if attempt == 2:
-                    raise
-
-                wait_time = 2 ** (attempt + 1)
-                print(
-                    f"Gemini model {primary_model} temporarily unavailable. "
-                    f"Retrying in {wait_time} seconds..."
-                )
-                time.sleep(wait_time)
+        response = client.models.generate_content(
+            model=primary_model,
+            contents=prompt,
+            config=generation_config,
+        )
+        active_provider = "Gemini"
+        active_model = primary_model
 
     except errors.APIError as primary_error:
-        # Switch models only for sustained service overload; do not mask quota,
-        # authentication, validation, or other provider errors with a fallback.
-        if getattr(primary_error, "code", None) != 503:
+        # Fail over immediately for transient provider failures. Repeatedly
+        # retrying an overloaded model adds latency without improving availability.
+        status_code = getattr(primary_error, "code", None)
+        if status_code not in retryable_gemini_statuses:
             raise
         if fallback_model == primary_model:
             raise
 
         print(
-            f"Gemini primary model {primary_model} returned 503; "
-            f"trying fallback model {fallback_model}."
+            f"Gemini primary model {primary_model} failed (HTTP {status_code}); "
+            f"switching immediately to {fallback_model}."
         )
         try:
             response = client.models.generate_content(
@@ -462,15 +450,15 @@ IMPORTANT RULES:
             active_model = fallback_model
         except errors.APIError as fallback_error:
             # Gemini's second model is not an independent provider. If it also
-            # fails, try Groq when a separate provider key is configured.
-            if not os.getenv("GROQ_API_KEY"):
+            # fails transiently, use Groq's strict JSON Schema mode.
+            fallback_status = getattr(fallback_error, "code", None)
+            if fallback_status not in retryable_gemini_statuses or not os.getenv("GROQ_API_KEY"):
                 raise
             print(
                 f"Gemini fallback model {fallback_model} failed "
-                f"(HTTP {getattr(fallback_error, 'code', 'unknown')}); "
-                "trying configured independent provider Groq."
+                f"(HTTP {fallback_status}); switching to Groq structured output."
             )
-            response = _generate_with_groq(prompt)
+            response = _generate_with_groq(prompt, response_json_schema)
             active_provider = "Groq"
             active_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 
@@ -500,7 +488,7 @@ IMPORTANT RULES:
                 "the supplied schema and includes every required field."
             )
             if active_provider == "Groq":
-                response = _generate_with_groq(correction_prompt)
+                response = _generate_with_groq(correction_prompt, response_json_schema)
             else:
                 response = client.models.generate_content(
                     model=active_model,
