@@ -10,10 +10,12 @@ from app.schemas.brief import (
     ProjectSaveRequest,
     ProjectUpdateRequest,
     RestoreVersionRequest,
+    FollowUpReconciliationRequest,
 )
 from app.services.ai_service import analyze_with_ai
 from app.services import project_store
 from app.services.pdf_export import build_project_pdf
+from app.rules.contradiction_detection import detect_followup_conflicts
 
 router = APIRouter(prefix="/api/briefs", tags=["Brief Analysis"])
 
@@ -62,6 +64,20 @@ def analyze_brief(request: BriefRequest):
             status_code=502,
             detail="Brief analysis failed unexpectedly. Please try again."
         ) from error
+
+
+@router.post("/reconcile", tags=["Client Follow-up"])
+def reconcile_client_reply(request: FollowUpReconciliationRequest):
+    conflicts = detect_followup_conflicts(request.original_request, request.client_reply)
+    return {
+        "conflicts": conflicts,
+        "review_required": bool(conflicts),
+        "message": (
+            "Conflicts were detected. Keep the affected decisions unresolved until the client confirms one option."
+            if conflicts else
+            "No supported payment-policy or explicit-deadline conflict was detected. This does not prove the reply is conflict-free."
+        ),
+    }
 
 
 @router.post("", status_code=201, tags=["Project Storage"])
