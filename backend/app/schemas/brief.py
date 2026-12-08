@@ -1,3 +1,4 @@
+import json
 from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
@@ -54,9 +55,20 @@ class BriefAnalysisResponse(BaseModel):
 class ProjectSaveRequest(BaseModel):
     data: dict[str, Any]
 
+    @field_validator("data")
+    @classmethod
+    def validate_payload_size(cls, value):
+        try:
+            serialized = json.dumps(value, ensure_ascii=False)
+        except (TypeError, ValueError) as error:
+            raise ValueError("Project data must be JSON serializable.") from error
+        if len(serialized.encode("utf-8")) > 500_000:
+            raise ValueError("Project data must be smaller than 500 KB.")
+        return value
 
-class ProjectUpdateRequest(BaseModel):
-    data: dict[str, Any]
+
+class ProjectUpdateRequest(ProjectSaveRequest):
+    pass
 
 
 class RestoreVersionRequest(BaseModel):
