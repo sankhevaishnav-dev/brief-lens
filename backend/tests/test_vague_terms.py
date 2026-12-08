@@ -1,5 +1,7 @@
-
-from app.rules.vague_terms import detect_vague_terms
+from app.rules.vague_terms import (
+    apply_vague_terms_to_requirements,
+    detect_vague_terms,
+)
 
 
 def test_detects_modern_and_quickly():
@@ -31,6 +33,7 @@ def test_no_vague_terms():
 
     assert result == []
 
+
 def test_preserves_exact_source_quote():
     request = "Build a Modern website."
 
@@ -38,3 +41,111 @@ def test_preserves_exact_source_quote():
 
     assert len(result) == 1
     assert result[0]["source_quote"] == "Modern"
+
+
+def test_marks_existing_requirement_unclear_without_adding_duplicate():
+    requirements = [{
+        "text": "Create a simple website design",
+        "status": "Confirmed",
+        "source_quote": "Create a simple",
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+    vague_results = detect_vague_terms("Create a simple website design.")
+
+    result = apply_vague_terms_to_requirements(requirements, vague_results)
+
+    assert len(result) == 1
+    assert result[0]["status"] == "Unclear"
+    assert result[0]["source_quote"] == "Create a simple"
+    assert result[0]["reason"] == "The expected level of simplicity is unclear."
+
+
+def test_vague_term_matching_is_case_insensitive_and_word_bounded():
+    requirements = [{
+        "text": "Build a simpleton-themed website",
+        "status": "Confirmed",
+        "source_quote": "simpleton-themed",
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+    vague_results = detect_vague_terms("Build a simpleton-themed website.")
+
+    result = apply_vague_terms_to_requirements(requirements, vague_results)
+
+    assert len(result) == 1
+    assert result[0]["status"] == "Confirmed"
+
+
+def test_relative_deadline_is_detected_as_unclear():
+    request = "Need a bakery website by next month."
+
+    result = detect_vague_terms(request)
+
+    deadline_item = next(item for item in result if item["term"] == "next month")
+    assert deadline_item["source_quote"] == "next month"
+    assert deadline_item["status"] == "Unclear"
+    assert "exact calendar date" in deadline_item["reason"]
+
+
+def test_relative_deadline_downgrades_existing_requirement_without_duplicate():
+    requirements = [{
+        "text": "Project deadline",
+        "status": "Confirmed",
+        "source_quote": "by next month",
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+    vague_results = detect_vague_terms("Finish the website by next month.")
+
+    result = apply_vague_terms_to_requirements(requirements, vague_results)
+
+    assert len(result) == 1
+    assert result[0]["status"] == "Unclear"
+    assert result[0]["source_quote"] == "by next month"
+
+
+def test_exact_calendar_date_is_not_treated_as_relative_deadline():
+    request = "Launch the website by 15 December 2026."
+
+    result = detect_vague_terms(request)
+
+    assert not any(item["term"] in {"next month", "next week", "soon"} for item in result)
+
+
+def test_quickly_is_detected_as_an_ambiguous_deadline():
+    from app.rules.vague_terms import has_ambiguous_deadline
+
+    request = "Build a modern website quickly."
+
+    assert has_ambiguous_deadline(request) is True
+    assert any(item["term"] == "quickly" for item in detect_vague_terms(request))
+
+
+
+def test_premium_is_detected_as_a_subjective_design_term():
+    request = "Create a website with a premium design."
+
+    result = detect_vague_terms(request)
+
+    premium = next(item for item in result if item["term"] == "premium")
+    assert premium["source_quote"] == "premium"
+    assert premium["status"] == "Unclear"
+    assert "subjective" in premium["reason"]
+
+
+def test_premium_term_downgrades_existing_design_requirement():
+    requirements = [{
+        "text": "Premium design",
+        "status": "Confirmed",
+        "source_quote": "premium design",
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+    vague_results = detect_vague_terms("Create a website with a premium design.")
+
+    result = apply_vague_terms_to_requirements(requirements, vague_results)
+
+    assert len(result) == 1
+    assert result[0]["status"] == "Unclear"
+    assert "subjective" in result[0]["reason"]

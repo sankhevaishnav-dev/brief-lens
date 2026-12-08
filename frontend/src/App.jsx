@@ -4,42 +4,90 @@ import './App.css'
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
 const SAMPLE_REQUEST = 'Need a website for my bakery, modern look, online orders, by next month.'
 
+const readStoredValue = (key, fallback) => {
+  try {
+    const value = localStorage.getItem(key)
+    return value === null ? fallback : value
+  } catch {
+    return fallback
+  }
+}
+
+const readStoredProjects = () => {
+  try {
+    const value = JSON.parse(readStoredValue('brief-lens-projects', '[]'))
+    return Array.isArray(value) ? value.filter(project => project && typeof project.id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+const readStoredDraft = () => {
+  try {
+    const value = JSON.parse(readStoredValue('brief-lens-current-draft', 'null'))
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
+  } catch {
+    return {}
+  }
+}
+
+const writeStoredValue = (key, value) => {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // The workspace remains usable when browser storage is unavailable or full.
+  }
+}
+
 function App() {
-  const [theme, setTheme] = useState(() => localStorage.getItem('brief-lens-theme') || 'light')
+  const [theme, setTheme] = useState(() => {
+    const storedTheme = readStoredValue('brief-lens-theme', 'light')
+    return storedTheme === 'dark' ? 'dark' : 'light'
+  })
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('brief-lens-theme', theme)
+    writeStoredValue('brief-lens-theme', theme)
   }, [theme])
-  const [request, setRequest] = useState('')
-  const [result, setResult] = useState(null)
-  const [brief, setBrief] = useState({})
-  const [deliverables, setDeliverables] = useState([])
+  const [draft] = useState(readStoredDraft)
+  const [request, setRequest] = useState(draft.request || '')
+  const [result, setResult] = useState(draft.result || null)
+  const [brief, setBrief] = useState(draft.brief || {})
+  const [briefEdits, setBriefEdits] = useState(draft.briefEdits || {})
+  const [deliverables, setDeliverables] = useState(Array.isArray(draft.deliverables) ? draft.deliverables : [])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [projects, setProjects] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('brief-lens-projects') || '[]') } catch { return [] }
-  })
+  const [projects, setProjects] = useState(readStoredProjects)
   const [activeProjectId, setActiveProjectId] = useState(null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
-  useEffect(() => { localStorage.setItem('brief-lens-projects', JSON.stringify(projects)) }, [projects])
+  useEffect(() => { writeStoredValue('brief-lens-projects', JSON.stringify(projects)) }, [projects])
+  useEffect(() => {
+    writeStoredValue('brief-lens-current-draft', JSON.stringify({
+      request,
+      result,
+      brief,
+      briefEdits,
+      deliverables,
+      activeProjectId,
+    }))
+  }, [request, result, brief, briefEdits, deliverables, activeProjectId])
   const saveProject = () => {
     if (!result) return
     const id = activeProjectId || crypto.randomUUID()
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
-    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, deliverables }
+    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, briefEdits, deliverables }
     setProjects(current => [project, ...current.filter(item => item.id !== id)])
     setActiveProjectId(id)
     setNotice('Project saved in this browser.')
   }
   const openProject = (project) => {
     setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
-    setBrief(project.brief || {}); setDeliverables(project.deliverables || []); setNotice('')
+    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice('')
     setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
   const startNewProject = () => {
-    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setDeliverables([])
+    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
     setError(''); setNotice('')
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -48,9 +96,11 @@ function App() {
     if (activeProjectId === id) setActiveProjectId(null)
   }
 
+  const originalRequest = result?.original_request
+
   useEffect(() => {
-    if (result) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [result])
+    if (originalRequest) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [originalRequest])
 
   const analyzeBrief = async (event) => {
     event.preventDefault()
@@ -61,7 +111,7 @@ function App() {
     setLoading(true)
     setError('')
     setNotice('')
-    setResult(null)
+    // Keep the previous report visible if a retry fails during a provider outage.
     try {
       const response = await fetch(`${API_BASE_URL}/api/briefs/analyze`, {
         method: 'POST',
@@ -69,15 +119,92 @@ function App() {
         body: JSON.stringify({ original_request: request.trim() }),
       })
       const data = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(data.detail || 'Analysis failed. Please try again.')
-      setResult(data)
-      setBrief(data.brief || {})
-      setDeliverables((data.deliverables || []).map((item, index) => ({ ...item, id: index, done: false })))
+      if (!response.ok) {
+        const detail = typeof data.detail === 'string' ? data.detail : 'Analysis failed. Please try again.'
+        throw new Error(detail)
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('The analysis service returned an unexpected response. Please try again.')
+      }
+      setResult({
+        ...data,
+        requirements: Array.isArray(data.requirements) ? data.requirements : [],
+        missing_fields: Array.isArray(data.missing_fields) ? data.missing_fields : [],
+        critical_blockers: Array.isArray(data.critical_blockers) ? data.critical_blockers : [],
+        client_questions: Array.isArray(data.client_questions) ? data.client_questions : [],
+      })
+      setBrief(data.brief && typeof data.brief === 'object' && !Array.isArray(data.brief) ? data.brief : {})
+      setBriefEdits({})
+      setDeliverables((Array.isArray(data.deliverables) ? data.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
     } catch (err) {
       setError(err.message || 'Could not connect to the BriefLens API. Please try again.')
     } finally {
       setLoading(false)
     }
+  }
+
+  const updateBriefField = (key, value) => {
+    setBrief(current => ({ ...current, [key]: value }))
+    setBriefEdits(current => ({ ...current, [key]: true }))
+  }
+
+  const syncEditedOverview = (key, value) => {
+    if (!/overview/i.test(key)) return
+    const updatedOverview = String(value || '').trim()
+    if (!updatedOverview) return
+
+    const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
+    const projectType = updatedOverview.match(
+      /\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i
+    )?.[1]
+
+    if (!pageMatch || !projectType) return
+
+    const replacementText = pageMatch[1] + '-page ' + projectType + ' website'
+    const editReason = 'Updated in the editable brief; this change has not been verified against the original request.'
+
+    setResult(current => {
+      if (!current) return current
+
+      const isOldBusinessWebsite = text =>
+        /\b\d+[- ]page\s+business\s+website\b/i.test(String(text || ''))
+
+      const updatedRequirements = (current.requirements || []).map(item =>
+        isOldBusinessWebsite(item.text)
+          ? {
+              ...item,
+              text: replacementText,
+              status: 'Unclear',
+              source_quote: '',
+              verification_status: 'quote_not_found',
+              reason: editReason,
+            }
+          : item
+      )
+
+      const seen = new Set()
+      const deduplicatedRequirements = updatedRequirements.filter(item => {
+        const normalized = String(item.text || '').trim().toLowerCase()
+        if (normalized === replacementText.toLowerCase()) {
+          if (seen.has(normalized)) return false
+          seen.add(normalized)
+        }
+        return true
+      })
+
+      return { ...current, requirements: deduplicatedRequirements }
+    })
+
+    setDeliverables(current =>
+      current.map(item => {
+        if (!/\b\d+[- ]page\s+business\s+website\b/i.test(String(item.item || ''))) return item
+        return {
+          ...item,
+          item: replacementText,
+          desc: 'A ' + replacementText + ' as specified in the edited project overview.',
+        }
+      })
+    )
   }
 
   const copyText = async (text, label) => {
@@ -88,7 +215,7 @@ function App() {
       setNotice('Clipboard access was blocked. Please select and copy the text manually.')
     }
   }
-  const copyBrief = () => copyText(Object.entries(brief).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value || 'TBC'}`).join('\n\n'), 'Project brief')
+  const copyBrief = () => copyText(Object.entries(brief).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value || 'TBC'}${briefEdits[key] ? '\n[User-edited; not verified against the original request]' : ''}`).join('\n\n'), 'Project brief')
   const copyChecklist = () => {
     const requirements = (result.requirements || []).map(item => `${item.status}: ${item.text}\nSource: ${item.source_quote || 'Not provided'}${item.reason ? `\nReason: ${item.reason}` : ''}`)
     const missing = (result.missing_fields || []).map(item => `Missing: ${item.field} — ${item.value || 'TBC'} (${item.priority})`)
@@ -104,6 +231,7 @@ function App() {
   const missing = result?.missing_fields || []
   const questions = result?.client_questions || []
   const blockers = result?.critical_blockers || []
+  const readiness = result?.readiness_score || null
 
   return (
     <main className="app-shell">
@@ -167,6 +295,13 @@ function App() {
             <div className="summary-card"><span className="summary-icon amber">!</span><span className="summary-label">Needs clarity</span><strong>{unclear.length}</strong><small>Review before sign-off</small></div>
             <div className="summary-card"><span className="summary-icon slate">?</span><span className="summary-label">Open decisions</span><strong>{missing.length}</strong><small>Still to confirm with client</small></div>
           </div>
+          {readiness && readiness.total_fields > 0 && <section className="panel readiness-panel" aria-labelledby="readiness-heading">
+            <div className="readiness-heading"><div><span className="field-label">PROJECT READINESS</span><h3 id="readiness-heading">Brief completeness</h3><p>Resolved applicable checklist fields, based on the current analysis.</p></div><strong className="readiness-value">{readiness.score}%</strong></div>
+            <div className="readiness-track" role="progressbar" aria-label="Project brief completeness" aria-valuemin="0" aria-valuemax="100" aria-valuenow={readiness.score}><span style={{ width: `${readiness.score}%` }} /></div>
+            <p className="readiness-count">{readiness.resolved_fields} of {readiness.total_fields} applicable required fields resolved</p>
+            {readiness.critical_unresolved?.length > 0 && <div className="readiness-blockers"><strong>Critical unresolved blockers</strong>{readiness.critical_unresolved.map((field, index) => <span key={index}>{field}</span>)}</div>}
+            <p className="readiness-note">This score measures checklist information completeness, not project success or whether each detail was interpreted correctly. Review the source evidence and blockers before agreeing on scope.</p>
+          </section>}
           <section className="panel report-section" id="evidence"><div className="card-title"><span className="number-tag">02</span><div><h3>Requirements evidence</h3><p>See what was found and the exact wording behind it.</p></div></div>
             {requirements.length === 0 && <p className="empty-state">No requirements were returned for this request.</p>}
             {requirements.map((item, index) => <article className="requirement-row" key={index}><div className="requirement-top"><span className={item.status === 'Confirmed' ? 'status-pill confirmed' : 'status-pill unclear'}>{item.status}</span><span className="verification">{item.verification_status === 'quote_found' ? '✓ Source quote found' : '○ Quote not verified'}</span></div><h4>{item.text}</h4><div className="quote-box"><span>SOURCE EVIDENCE</span><p>{item.source_quote ? `“${item.source_quote}”` : 'No source quote provided'}</p></div>{item.reason && <p className="reason">{item.reason}</p>}</article>)}
@@ -183,7 +318,7 @@ function App() {
             {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
           </section>
           <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
-            <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => setBrief(current => ({ ...current, [key]: event.target.value }))} /></label>)}</div>
+            <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
             <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions}>Copy questions</button></div>
             <p className="review-note">Review all generated content with the client. AI analysis is a starting point, not an agreed project specification.</p>
           </section>

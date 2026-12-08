@@ -2,26 +2,48 @@ def _normalize(value: str) -> str:
     return " ".join(str(value).strip().casefold().split())
 
 
-def _canonical_gap(value: str) -> str:
-    label = _normalize(value)
-
+def canonical_gap(value: str) -> str:
+    """Map alternate AI/checklist labels to one stable requirement key."""
+    label = _normalize(value).replace("_", " ")
+    if "class capacity" in label or "booking limit" in label:
+        return "class_capacity"
+    if "cancellation" in label or "booking rule" in label:
+        return "booking_cancellation"
+    if "class schedule" in label or "schedule and time" in label or "time zone" in label or "timezone" in label:
+        return "class_schedule_details"
+    if "notification channel" in label or "booking notification" in label:
+        return "notification_channels"
+    if "low stock" in label or "reorder threshold" in label or "stock threshold" in label:
+        return "low_stock_thresholds"
+    if "stock adjustment" in label or "inventory correction" in label:
+        return "stock_adjustments"
+    if "audit history" in label or "stock movement history" in label or "inventory history" in label:
+        return "inventory_audit_history"
+    if "inventory report" in label or "report format" in label or "report frequency" in label:
+        return "inventory_reports"
+    if "inventory unit" in label or "item identifier" in label or "sku" in label:
+        return "inventory_units"
     if any(word in label for word in ("deadline", "timeline", "launch date")):
         return "deadline"
     if "platform" in label:
         return "platform"
-    if any(word in label for word in ("page", "pages")):
+    if "page" in label:
         return "pages"
     if "payment" in label or "checkout" in label:
         return "payment"
     if "budget" in label:
         return "budget"
-    if "delivery" in label or "pickup" in label or "shipping" in label:
+    if any(word in label for word in ("delivery", "pickup", "shipping")):
         return "delivery"
     if "content" in label:
         return "content"
     if "completion" in label or "acceptance" in label:
         return "acceptance"
-    if "feature" in label:
+    if "booking" in label or "reservation" in label:
+        return "booking_details"
+    if any(word in label for word in ("design", "aesthetic", "visual style")):
+        return "design_preferences"
+    if "feature" in label or "functionality" in label:
         return "features"
     if "user role" in label or "intended users" in label:
         return "user_roles"
@@ -33,13 +55,47 @@ def _canonical_gap(value: str) -> str:
         return "data_requirements"
     if "purpose" in label:
         return "software_purpose"
-
+    if "target audience" in label:
+        return "target_audience"
     return label
 
 
-def _build_question(gap: str, project_type: str = "website") -> str:
-    label = _canonical_gap(gap)
+def _question_mentions_gap(question: str, gap: str) -> bool:
+    """Check whether question wording explicitly covers a gap category."""
+    text = _normalize(question)
+    markers = {
+        "deadline": ("deadline", "timeline", "launch date", "ready by", "what date", "when should", "when is"),
+        "pages": ("page", "pages", "site structure"),
+        "features": ("feature", "functionality", "capabilities", "should the website include"),
+        "budget": ("budget", "cost", "spend"),
+        "payment": ("payment", "checkout", "pay"),
+        "delivery": ("delivery", "pickup", "shipping"),
+        "content": ("content", "copy", "text", "who will provide"),
+        "acceptance": ("approve", "approval", "acceptance", "completion criteria"),
+        "booking_details": ("booking", "reservation", "party size", "time slot"),
+        "design_preferences": ("design", "visual style", "colours", "colors", "typography", "reference website"),
+        "target_audience": ("target audience", "intended audience", "who is the audience"),
+        "platform": ("platform", "ios", "android", "web, desktop"),
+        "user_roles": ("user role", "permissions", "types of users"),
+        "authentication": ("authentication", "sign in", "login"),
+        "integrations": ("integration", "external service", "external system"),
+        "data_requirements": ("data", "storage", "store", "process"),
+        "software_purpose": ("problem", "purpose", "solve"),
+        "class_capacity": ("class capacity", "maximum participants", "booking limit", "waitlist"),
+        "booking_cancellation": ("cancel", "cancellation", "late cancellation", "no-show"),
+        "class_schedule_details": ("class schedule", "time zone", "timezone", "recurring schedule", "class duration"),
+        "notification_channels": ("notification", "push", "email", "sms"),
+        "low_stock_thresholds": ("low-stock", "low stock", "reorder threshold", "alert threshold"),
+        "stock_adjustments": ("stock adjustment", "correct stock", "damaged", "write-off"),
+        "inventory_audit_history": ("audit history", "stock movement", "inventory history", "who changed"),
+        "inventory_reports": ("report format", "report frequency", "export", "inventory report"),
+        "inventory_units": ("unit of measure", "units", "sku", "item identifier", "barcode"),
+    }
+    return any(marker in text for marker in markers.get(gap, (gap.replace("_", " "),)))
 
+
+def _build_question(gap: str, project_type: str = "website") -> str:
+    label = canonical_gap(gap)
     common_templates = {
         "deadline": "What is the exact deadline for completing the project?",
         "budget": "What budget has been allocated for this project?",
@@ -48,10 +104,13 @@ def _build_question(gap: str, project_type: str = "website") -> str:
     project_templates = {
         "website": {
             "pages": "How many pages should the website include?",
-            "payment": "Which payment methods should the website support?",
+            "payment": "Should online payments be enabled at launch, or should customers place orders and pay on delivery? Please confirm the launch payment policy.",
             "delivery": "Should the website support delivery, pickup, or both?",
             "content": "Who will provide the website content?",
             "features": "Which features should the website include?",
+            "target_audience": "Who is the intended target audience for the website?",
+            "booking_details": "What party sizes, available dates and time slots, and booking confirmation or cancellation rules should the table-booking system support?",
+            "design_preferences": "What visual style should the website use? Please share reference websites, preferred colours, typography, or other examples of the look you want.",
         },
         "mobile_app": {
             "platform": "Should the app support iOS, Android, or both?",
@@ -59,6 +118,10 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "user_roles": "Which types of users will use the app, and what can each do?",
             "authentication": "How should users sign in to the app?",
             "integrations": "Which external services or systems must the app integrate with?",
+            "class_capacity": "How many participants can book each fitness class, and should the app support a waitlist?",
+            "booking_cancellation": "What are the booking, cancellation and no-show rules, including any cutoff times?",
+            "class_schedule_details": "Who manages class schedules, what class durations or recurring times apply, and which time zone should be used?",
+            "notification_channels": "Should booking notifications be sent by push notification, email, SMS, or a combination?",
         },
         "general_software": {
             "software_purpose": "What problem should the software solve?",
@@ -67,9 +130,13 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "platform": "Where should the software run (web, desktop, mobile, or another environment)?",
             "integrations": "Which external systems must the software integrate with?",
             "data_requirements": "What data must the software store, process, or manage?",
+            "inventory_units": "How should stock items be identified and measured (for example, SKU or barcode, and unit of measure)?",
+            "low_stock_thresholds": "Who sets low-stock or reorder thresholds, and should alerts be generated when stock reaches them?",
+            "stock_adjustments": "Who can adjust stock counts, and how should damaged, lost or corrected stock be recorded?",
+            "inventory_audit_history": "Should the system keep a history of every stock movement and identify who made each change?",
+            "inventory_reports": "Which inventory reports are required, and should they be viewable, downloadable or scheduled?",
         },
     }
-
     templates = {**common_templates, **project_templates.get(project_type, {})}
     return templates.get(label, f"Could you clarify {gap}?")
 
@@ -80,38 +147,63 @@ def generate_questions_for_blockers(
     existing_questions: list[dict],
     project_type: str = "website",
 ) -> list[dict]:
-    """Keep one question per gap and align its priority with the missing-field record."""
-    priority_by_gap = {
-        _canonical_gap(item.get("field", "")): item.get("priority", "medium")
-        for item in missing_fields or []
-        if item.get("field")
-    }
+    """Return one focused question per distinct unresolved field."""
+    del critical_blockers  # Priority is sourced from the final, authoritative missing-field list.
+    missing_by_gap = {}
+    for item in missing_fields or []:
+        field = str(item.get("field", "")).strip()
+        gap = canonical_gap(field)
+        if field and gap and gap not in missing_by_gap:
+            missing_by_gap[gap] = item
+
+    questions_by_gap = {}
+    for item in existing_questions or []:
+        linked_gap = str(item.get("linked_gap", "")).strip()
+        question_text = str(item.get("question", "")).strip()
+        gap = canonical_gap(linked_gap)
+        if gap not in missing_by_gap or not question_text or gap in questions_by_gap:
+            continue
+
+        # Reject compound AI questions that ask about multiple unresolved topics.
+        mentioned_gaps = {
+            candidate for candidate in missing_by_gap
+            if _question_mentions_gap(question_text, candidate)
+        }
+        if mentioned_gaps - {gap}:
+            continue
+
+        questions_by_gap[gap] = {
+            "question": question_text,
+            "priority": missing_by_gap[gap].get("priority", "medium"),
+            "linked_gap": missing_by_gap[gap].get("field", linked_gap),
+        }
+
     questions = []
-    seen_gaps = set()
-
-    for question in existing_questions or []:
-        gap = _canonical_gap(question.get("linked_gap", ""))
-        text = _normalize(question.get("question", ""))
-
-        if not text or not gap or gap not in priority_by_gap or gap in seen_gaps:
-            continue
-
-        normalized = dict(question)
-        normalized["priority"] = priority_by_gap[gap]
-        questions.append(normalized)
-        seen_gaps.add(gap)
-
-    for blocker in critical_blockers or []:
-        gap = _canonical_gap(blocker)
-
-        if not gap or gap not in priority_by_gap or gap in seen_gaps:
-            continue
-
-        questions.append({
-            "question": _build_question(blocker, project_type),
-            "priority": priority_by_gap[gap],
-            "linked_gap": blocker,
+    for gap, item in missing_by_gap.items():
+        field = str(item.get("field", "")).strip()
+        questions.append(questions_by_gap.get(gap) or {
+            "question": _build_question(field, project_type),
+            "priority": item.get("priority", "medium"),
+            "linked_gap": field,
         })
-        seen_gaps.add(gap)
-
+    # Keep critical decisions first while preserving the original order within
+    # each priority level for a predictable, readable client review.
+    priority_order = {"high": 0, "medium": 1, "low": 2}
+    questions.sort(
+        key=lambda item: priority_order.get(
+            str(item.get("priority", "medium")).casefold(), 1
+        )
+    )
     return questions
+
+
+
+def sort_missing_fields_by_priority(missing_fields: list[dict]) -> list[dict]:
+    """Sort unresolved decisions high-to-low, preserving order within each tier."""
+    priority_order = {"high": 0, "medium": 1, "low": 2}
+    return sorted(
+        missing_fields or [],
+        key=lambda item: priority_order.get(
+            str(item.get("priority", "medium")).casefold(), 1
+        ),
+    )

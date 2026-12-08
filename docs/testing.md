@@ -2,26 +2,63 @@
 
 ## Automated backend tests
 
-**Reported date:** 6 December 2026  
-**Reported result:** 31 passed  
-**Environment:** Local backend virtual environment, Python/pytest  
+The latest complete backend suite result was **109 passed, 1 warning**, reported by the project developer after adding the payment-conflict clarification regression test on 7 December 2026. The exact duration, Python/pytest versions and warning text for this latest run were not supplied. Earlier counts are historical snapshots only; they are not the current result.
+
+**Environment:** Local Windows backend environment. The exact Python version and warning text for this latest run were not supplied.  
 **Command:**
 
 ```powershell
-.\venv\Scripts\python.exe -m pytest
+py -m pytest
 ```
 
-This result was reported by the project developer in the project conversation. The raw terminal output and exact commit/build identifier were not independently captured in this document. Do not interpret 31 passing unit tests as proof of production reliability or model accuracy.
+This is a developer-reported local result, not independent CI or production verification. Passing unit tests do not prove production reliability or model accuracy.
 
-Coverage added in the latest classification tests:
+Coverage represented in the backend suite includes:
 - Website request classification.
 - Android app request classification.
 - iOS app request classification.
 - General software fallback.
 - Mobile-app precedence when a website is also mentioned.
 - Case-insensitive matching.
+- Explicit feature exclusions and contrastive clauses, including delivery, online ordering and table booking.
+- Project-specific gap applicability and conditional booking/payment/delivery fields.
+- Request-vocabulary validation for software systems and automation/workflow requests.
+- Quote verification, vague-term detection, question-to-gap linking and blocker filtering.
 
 Question-generation tests cover deadline clarification, deduplication, preserving existing questions, multiple blockers, empty labels, blockers absent from missing fields, and mobile-app-specific questions.
+
+## Historical automated verification (7 December 2026)
+
+Earlier local snapshots included 72 and 79 passing backend tests. These counts predate the latest regression tests and are retained only as historical context. Manual regression observations T15, T18 and T20 are recorded separately below.
+
+## Latest local verification (7 December 2026)
+
+The project developer subsequently reported the complete backend suite as **104 passed, 1 warning in 0.75s** on 7 December 2026, after pulling the live Groq fallback documentation. The environment was Windows, Python 3.14.8 and pytest 9.2.0. The warning was a FastAPI telemetry dependency deprecation warning for `opentelemetry._logs`. This is a developer-reported local Windows test run, not independent CI verification. Earlier 56-, 69-, 72-, 79-, 84- and 87-test results are historical snapshots and must not be presented as the latest result.
+
+The warning count is not a test failure. Passing unit tests do not replace live Gemini integration or production end-to-end verification.
+
+### Gemini transient-error retry regression tests
+
+Added automated tests for the Gemini retry policy:
+
+- HTTP 429 represented by the SDK's `ClientError` must retry.
+- HTTP 503 represented by the SDK's `ServerError` must retry.
+- Non-transient HTTP 400 must not retry.
+
+These tests were run locally as part of the focused Gemini reliability suite; see the result below.
+
+## Frontend static verification (7 December 2026)
+
+The project developer reported that both frontend commands completed without errors after pulling the latest branch:
+
+- `npm.cmd run lint` — completed without errors.
+- `npm.cmd run build` — completed without errors.
+
+This is a developer-reported local result. Exact command output, build duration and generated bundle details were not supplied. It verifies lint/build only; it does not replace browser-based functional, accessibility or production smoke testing.
+
+## Manual evaluation protocol
+
+The ten manually labelled Round 2 cases and their expected observations are maintained in [evaluation-set.md](evaluation-set.md). The team has now run and manually reviewed T01–T10; the observed outcomes are recorded below. Quote-verification and gap-coverage percentages remain unmeasured because field-level numerators and denominators have not been calculated. Keep supplementary edge-case results separate from the ten-case set.
 
 ## Required labelled evaluation set
 
@@ -29,9 +66,9 @@ The Round 2 task plan calls for at least ten manually labelled requests. The fol
 
 | ID | Input scenario | Expected checks |
 |---|---|---|
-| T01 | 3-page portfolio website with contact form | Extract explicit page count and contact form with valid quotes |
+| T01 | 5-page portfolio website with gallery, contact form, launch date and client-provided content | Extract each explicit detail with valid source quotes; do not invent unspecified fields |
 | T02 | Modern website needed quickly | Flag vague wording; do not invent scope |
-| T03 | E-commerce website | Detect missing decisions using website checklist |
+| T03 | Small-business website request with no other detail | Keep scope unresolved; surface missing fields and questions without inventing details |
 | T04 | Bakery website, modern look, online orders, by next month | Preserve quoted facts; clarify style and relative date; identify relevant gaps |
 | T05 | Website with no online payment functionality | Preserve exclusion; do not ask for an unnecessary payment provider |
 | T06 | 5-page website, blog, contact form, by 15 December | Extract each explicit detail with exact quote |
@@ -39,6 +76,20 @@ The Round 2 task plan calls for at least ten manually labelled requests. The fol
 | T08 | Restaurant website with table booking | Extract booking requirement and relevant missing booking details |
 | T09 | Website for a business | Identify substantial gaps without fabrication |
 | T10 | Greeting or unrelated text | Return helpful input validation rather than performing analysis |
+
+## Manual regression results (7 December 2026)
+
+The following outcomes were observed by the project developer while exercising the local BriefLens interface. These are qualitative manual checks, not a statistically representative accuracy evaluation. The test identifiers below extend the original T01–T10 scenario list.
+
+| ID | Scenario | Observed result | Status / notes |
+|---|---|---|---|
+| T14 | Repeated e-commerce requirements (blog, cart, contact form each repeated) | Each requirement appeared once under Confirmed; no duplicate requirement rows were shown. | PASS |
+| T15 | Conflicting launch dates (15 and 30 December 2026) | Both date statements were extracted, and an Unclear Project deadline entry explained the conflict. Deadline remained TBC and a critical blocker. | PASS with minor issue: the two conflicting date statements still appear individually as Confirmed; the interface should make their disputed status clearer. |
+| T18 | Edit brief description and copy updated brief | Page count remained 3 after editing the description. Copy action produced the edited overview and retained the original scope/contact-form detail. | PARTIAL: copied scope still described a 3-page business website rather than consistently reflecting the photography portfolio wording. |
+| T19 | Four-page photography portfolio with gallery, booking form, explicit no-payments exclusion and deadline | Page count, gallery, booking form, payment exclusion and 20 December 2026 deadline were extracted; only unresolved content, budget and completion criteria remained missing. | PASS |
+| T20 | Six-page restaurant site with online menu and table booking; explicitly excludes online ordering and payment functionality | Menu and table booking were confirmed; online ordering and payment were retained as exclusions; deliverable described reservations without ordering/payments. | PASS with minor issue: delivery/pickup was still asked as a missing field although online ordering was explicitly excluded. |
+
+These manual checks do not replace the full labelled evaluation set. In particular, T16 (injected fabricated-quote verifier test), API failure handling, fresh production end-to-end verification, accessibility checks and quantitative quote/gap metrics remain to be evidenced.
 
 ## Additional edge cases
 
@@ -67,12 +118,12 @@ Do not report targets as achieved results. For each manually labelled test, reco
 
 ## Production verification status
 
-The project team previously reported that the production frontend loaded and analysis completed. A fresh, unauthenticated browser test with captured request/response, editing, copy actions, CORS/console checks and screenshots has not been documented here.
+The developer-reported production checks below confirm homepage loading in Chrome Incognito and one successful portfolio analysis. Production edit/copy checks, captured request/response, CORS/network evidence, console output and screenshots remain undocumented.
 
 Vercel deployment inspection on 6 December 2026:
 - Existing production alias `brief-lens-nine.vercel.app` was associated with a READY production deployment.
 - New Git-connected preview deployments for the frontend redesign encountered `git_clone_failed` / "There was a permanent problem cloning the repo." This is a deployment-source/integration issue; it does not establish a frontend build failure.
-- Re-test deployment after the Git/Vercel connection issue is resolved or deploy using the team's verified CLI workflow.
+- The team preference is CLI-only deployment, and deployment should be attempted only when required. Revisit the Git/Vercel preview integration issue only if a new deployment is necessary.
 
 ## Test log template
 
@@ -83,3 +134,189 @@ Vercel deployment inspection on 6 December 2026:
 ## Known limitations
 
 Literal quote matching validates exact phrase presence, not whether a requirement is correctly inferred. Phrase-based classification and deterministic language rules can miss paraphrases, negation scope and context. Conflicts require human review. A passing unit-test suite does not replace the labelled evaluation set or live deployment verification.
+
+
+## Focused regression verification after documentation and reliability updates
+
+On 7 December 2026, the project developer reported running `py -m pytest tests/test_evaluation_runner.py -v` from the backend directory after pulling the output-preservation change. Result: **2 passed, 1 warning in 0.78s**. This verifies the two new tests for retaining existing evaluation JSON files and selecting the next unused versioned output path. The warning text was not included in the report.
+
+The explicit Gemini timeout regression suite was subsequently run locally after pulling the change. Result reported on 7 December 2026: **4 passed in 0.54s**. This covers retry behavior for transient 429/503 errors, no retry for a non-transient 400 error, and the explicit 45-second client timeout. The full backend suite was subsequently rerun: **84 passed, 1 warning in 0.88s** (developer-reported local result).
+
+## Labelled evaluation results — 7 December 2026
+
+All ten required cases T01–T10 were run individually through the local evaluation runner against `gemini-3.5-flash-lite`. The raw JSON outputs were manually reviewed against [evaluation-set.md](evaluation-set.md). **All ten cases were judged Pass** against their expected observations. T10 was correctly rejected by the project-term validation before model analysis.
+
+| Case | Duration (seconds) | Manual result | Review note |
+|---|---:|---|---|
+| T01 | 12.714 | PASS | Explicit portfolio scope and client-provided content extracted with source quotes; unresolved fields surfaced. |
+| T02 | 10.789 | PASS | “Modern” and “quickly” flagged Unclear; missing scope decisions and linked questions surfaced. |
+| T03 | 5.645 | PASS | Broad small-business website request retained without inventing scope; gaps and questions generated. |
+| T04 | Not recorded | PASS (retest) | Bakery, online orders, subjective design and relative deadline handled; payment and delivery/pickup gaps and questions present on retest. The first attempt was Partial and is not counted as the final outcome. |
+| T05 | Not recorded | PASS | Explicit no-online-payment exclusion preserved; no payment-provider question generated. |
+| T06 | Not recorded | PASS | Five pages, blog, contact form and “15 December” extracted with quotes; no year invented. |
+| T07 | Not recorded | PASS, minor wording issue | “Simple” and “premium” flagged Unclear and design clarification requested. A deliverable description nevertheless said “simple and premium design as clarified”; the brief did not convert these terms into confirmed specifications. |
+| T08 | Not recorded | PASS | Restaurant website and table booking extracted; booking-specific details requested without assuming payments, delivery or takeaway. |
+| T09 | Not recorded | PASS | Only broad website request confirmed; substantial missing fields and linked questions surfaced. |
+| T10 | 0.000 | PASS — expected rejection | Greeting rejected by the same project-term check used by the analysis endpoint; no model analysis or fabricated brief. |
+
+**Run summary:** 10 cases; 9 completed Gemini analyses; 1 expected rejection; 0 runner errors. The model was `gemini-3.5-flash-lite`. Runs occurred on 7 December 2026. The runner metadata did not record branch/commit or browser, so those details are not claimed here. Only T01, T02, T03 and T10 durations are available in the recorded outputs; unrecorded durations are deliberately left blank rather than estimated.
+
+These are manually reviewed outcomes for this ten-case sample, not an independently audited accuracy score. Quote verification and gap coverage percentages have **not** been calculated: the full set must be annotated item-by-item with the numerator and denominator defined in [evaluation-set.md](evaluation-set.md). The T04 result is the successful retest; the earlier T04 output missed payment and delivery/pickup gaps and was treated as Partial, not counted as the final case result.
+
+
+## Browser-based frontend usability checks (7 December 2026)
+
+The project developer manually exercised the local frontend in a browser and reported the following results:
+
+| Check | Test method | Observed result | Status |
+|---|---|---|---|
+| Report generation | Analysed the bakery request and reviewed the generated report | Report displayed the brief, classifications, gaps, blockers, deliverable and linked questions | PASS |
+| Edit persistence | Edited Project Overview, refreshed the page | Edited value remained after refresh | PASS |
+| Saved project persistence | Used Save Project, refreshed the page | Saved project remained in the project list | PASS |
+| Copy brief | Used the brief Copy action and pasted into a text editor | Generated brief and analysis content pasted successfully | PASS |
+| Narrow viewport | Chrome device toolbar, 390 × 844 viewport | Developer reported layout remained readable and usable; no visible layout issue | PASS |
+| Keyboard navigation | Used Tab, Enter and Space without mouse interaction | Developer reported controls were reachable, operable and visibly focused | PASS |
+| Browser zoom | Increased browser zoom to 200% | Developer reported text and controls remained readable | PASS |
+
+These are developer-reported manual checks on the local browser build, not automated accessibility audits. Browser, operating system and exact browser version were not recorded. The narrow-viewport and zoom checks were visual checks; no formal WCAG conformance claim is made. The copy check specifically verified the brief output pasted successfully; separate checklist and questions copy actions should be recorded only if individually tested.
+
+
+## Production browser smoke check (7 December 2026)
+
+The project developer opened the production URL, https://brief-lens-nine.vercel.app, in a Chrome Incognito window without signing in to Vercel. The homepage loaded successfully, and the developer reported that the application was working.
+
+**Result:** PASS for unauthenticated production-site access and homepage loading.
+
+This is a developer-reported manual smoke check. Browser version, screenshots, network trace, API request/response, console output and a specific production analysis input/output were not captured in the report. Therefore this result does not independently verify production CORS configuration, Gemini availability, or every end-to-end production action. The earlier local browser checks above must not be represented as production checks.
+
+
+### Production AI analysis — portfolio request (7 December 2026)
+
+The project developer submitted the following request through the production website and pasted the resulting report into the project review:
+
+> Build a 4-page portfolio website with a gallery and contact form. Launch by 20 December 2026.
+
+**Observed output:**
+- Confirmed: four-page portfolio website, gallery and contact form, each with source wording.
+- Confirmed: launch by 20 December 2026, with the full source phrase.
+- Missing: project budget, content provider and definition of project completion.
+- Critical blocker: definition of project completion.
+- Generated deliverable: four-page portfolio website with gallery and contact form.
+- Generated three client questions, each linked to its corresponding missing field.
+
+**Result:** PASS for the reported production analysis output against the expected explicit requirements and unresolved decisions.
+
+The report did not include browser network/console evidence or a timestamped API trace. This is a developer-reported production functional check, not an independently captured monitoring result.
+
+
+## Additional raw evaluation outputs supplied for review — 7 December 2026
+
+A further set of raw single-case runner outputs was supplied for T02, T04, T07, T08 and T10. The four model analyses used `gemini-3.5-flash-lite`; T10 was rejected before model analysis. These are a separate run sample and do not replace the earlier ten-case review.
+
+| Case | Run timestamp (UTC) | Duration (seconds) | Review outcome | Findings |
+|---|---|---:|---|---|
+| T02 | 11:43:23 | 2.828 | PASS | “Modern website” and “quickly” are Unclear with source quotes; seven missing fields, four blockers and linked questions were returned. |
+| T04 | 11:43:28 | 3.773 | PARTIAL | Bakery website and online orders are Confirmed; “modern look” and “by next month” are Unclear. The output lists six missing fields but omits payment method and delivery/pickup, both expected to be considered unresolved where applicable in T04. Do not infer online payment from online orders. |
+| T07 | 11:43:32 | 2.816 | PARTIAL | “Simple” and “premium” are correctly Unclear with quotes, but `project_details.design_preferences` still contains “simple, premium” and the deliverable repeats “simple, premium design”. This risks carrying subjective, unresolved wording into generated scope instead of keeping it clearly unresolved. |
+| T08 | 11:42:02 | 3.472 | PASS | Restaurant website and table booking are Confirmed with quotes; table-booking details and other relevant gaps are surfaced. No payment or delivery assumption is introduced. |
+| T10 | 13:00:31 | 0.000 | PASS — expected rejection | Unrelated greeting rejected by the project-term check; no model analysis and no runner error. |
+
+### Metrics available from this supplied subset
+
+- **Quote verification (Confirmed items only): 5 / 5 = 100%** across the four supplied model-analysis outputs (T02, T04, T07 and T08). T02 contributes zero Confirmed items; the five Confirmed items across the other three outputs each have a source quote marked `quote_found`. This is a small, selected subset, not the full ten-case evaluation metric and not proof of semantic correctness.
+- **Model-analysis duration:** four Gemini analyses; median **3.150 seconds** (2.816, 2.828, 3.472, 3.773 seconds). T10's 0.000-second pre-model rejection is excluded from this median.
+- **Gap coverage:** not calculated. The supplied outputs do not include a complete manually annotated field-level denominator, and T04 demonstrably misses two expected unresolved fields.
+- **Editable output rate:** not calculated from these raw runner JSON objects; they do not establish successful field editing and copy actions for every run.
+
+This additional T04 output is **Partial**, despite the earlier T04 retest recorded above as Pass. The two records are separate executions; retain both rather than silently replacing one. The newly supplied T07 output is also Partial for the scope-carry-through issue described above. Re-test T04 and T07 after any relevant fix and preserve the raw outputs.
+
+
+## Latest complete backend suite — 7 December 2026
+
+After pulling the expanded-brief implementation and its regression tests, the project developer ran the focused `tests/test_ai_service_retries.py` suite and reported **8 passed**, then ran the complete backend suite and reported **90 passed, 1 warning**. The warning text, elapsed time, Python version and full command output were not supplied. This supersedes the earlier 87-test complete-suite result. No deployment was performed or required for this verification.
+
+
+## Latest verification update — 7 December 2026
+
+After the readiness-score implementation, the project developer reported the complete backend suite as **95 passed, 1 warning**. The warning text and run duration were not supplied. The developer also reported that frontend lint and build completed with no errors. These are local developer-reported checks; the readiness score still requires a successful browser analysis to verify its rendered value and blocker display.
+
+A subsequent provider-outage handling improvement adds a distinct HTTP 503 response with a 30-second `Retry-After` header for retryable Gemini API errors. It keeps internal provider details out of the client response and tells users their request remains in the input box. The frontend now retains the last successful report if a later analysis attempt fails. The focused route-error regression tests and frontend lint/build must be run after pulling these changes; they are not yet verified.
+
+The configured chain now includes an independent Groq provider after both Gemini models fail, when `GROQ_API_KEY` is configured. The live local fallback test is recorded below. Production configuration and deployment remain separate verification tasks.
+
+
+## Latest verification update — 7 December 2026 (API error handling)
+
+After pulling the API error-handling and report-preservation changes, the project developer reported:
+
+- `py -m pytest tests/test_brief_route_errors.py -v` — **7 passed, 1 warning**.
+- `npm.cmd run lint` — completed without errors.
+- `npm.cmd run build` — completed without errors.
+
+The backend result covers the six retryable upstream status cases (408, 429, 500, 502, 503 and 504) plus an unexpected exception case. The frontend result is a developer-reported local static check. The warning text, exact frontend output, run durations and environment versions were not supplied. These results supersede the earlier statement above that the route tests and latest frontend checks were still pending.
+
+The browser-level failure-state behaviour (showing a safe retry message and retaining the previous successful report after a subsequent failed analysis) has not yet been manually verified. The readiness-score display also still needs a successful browser analysis. No deployment was performed for these checks.
+
+
+## Browser verification — readiness score and edited-brief provenance (7 December 2026)
+
+The project developer manually tested the local browser application with the request:
+
+> Build a 4-page portfolio website with a gallery and contact form. Launch by 20 December 2026.
+
+**Readiness-score display — PASS**
+- Readiness score displayed: **50%**.
+- Resolved applicable required fields: **3 of 6**.
+- Critical unresolved blocker displayed separately: **Definition of project completion**.
+- Other open decisions shown: project budget and website content ownership.
+- The interface displayed the disclaimer that the score measures checklist information completeness, not project success or interpretation correctness.
+
+**Edited-brief provenance — PASS**
+- Editing Project Overview displayed the label `User-edited · not source-verified`.
+- The label remained after refreshing the page.
+- Copy edited brief included the user-edit warning.
+
+These are developer-reported manual local-browser checks. Browser version, screenshots and automated browser-test output were not supplied. They verify the reported UI behaviour but do not establish production behaviour or semantic correctness of the generated analysis.
+
+
+## Independent Groq fallback implementation — 7 December 2026
+
+The backend now includes an optional Groq fallback after both the primary Gemini model and configured secondary Gemini model fail with an API error. The integration uses Groq's OpenAI-compatible `/chat/completions` endpoint in JSON-object mode, with a configurable model (`GROQ_MODEL`, default `openai/gpt-oss-20b`) and server-side key (`GROQ_API_KEY`). Groq output enters the existing Pydantic validation and deterministic post-processing pipeline.
+
+Two mocked regression tests were added:
+- Both Gemini models fail and configured Groq fallback returns a valid analysis.
+- Groq is not attempted when no Groq key is configured.
+
+**Verification status:** implementation and mocked regression tests are committed. The project developer reported the focused `tests/test_ai_service_retries.py -v` run as **12 passed**. A direct live Groq API smoke test using the configured account/key returned a successful response. The developer then restarted the backend and exercised the actual BriefLens analysis flow while both Gemini models were unavailable: the terminal showed primary Gemini retries, secondary Gemini failure, `Trying independent Groq provider`, and `POST /api/briefs/analyze ... 200 OK`. The developer also confirmed that the frontend displayed the complete analysis report. **Result: live end-to-end Groq fallback PASS**, developer-reported local verification on 7 December 2026. The request text was successfully processed through the fallback chain. This does not establish production/Render configuration or uptime. Free-tier access and limits are controlled by Groq and may change.
+
+
+## Live independent-provider fallback verification (7 December 2026)
+
+The project developer configured `GROQ_API_KEY` and `GROQ_MODEL=openai/gpt-oss-20b` in the local backend environment (the secret value was not shared or committed). A direct helper smoke test returned a successful Groq response.
+
+The developer then restarted the local backend and submitted a real analysis through the local frontend while both Gemini models were unavailable. The backend log showed:
+- Primary `gemini-3.5-flash-lite` unavailable after retries (2-second and 4-second retry delays).
+- Secondary `gemini-3.8-flash` attempted and failed.
+- `Trying independent Groq provider.`
+- `POST /api/briefs/analyze HTTP/1.1` returned `200 OK`.
+
+The developer confirmed that the frontend displayed the complete analysis report.
+
+**Result: PASS — live local end-to-end failover from Gemini to Groq.** This is stronger evidence than the mocked fallback tests because the real configured Groq provider was reached through the BriefLens analysis endpoint. It is a developer-reported local test; it does not verify that the production Render environment has the Groq variables configured or that the production deployment contains this branch's code. No API key or secret value is recorded here.
+
+
+## Full backend suite after Groq integration — 7 December 2026
+
+After pulling the latest documentation commit, the project developer ran `py -m pytest` from `C:\Users\crist\brief-lens\backend`.
+
+**Result: 104 passed, 1 warning in 0.75s.** Environment: Windows, Python 3.14.8, pytest 9.2.0. The single warning was a dependency deprecation warning from FastAPI telemetry: `opentelemetry._logs` is deprecated since version 1.46.0 and the dependency recommends `opentelemetry.logs`. No tests failed.
+
+This is a developer-reported local full-suite result. It does not represent CI or production verification.
+
+
+## Latest regression and deployment update — 7 December 2026
+
+- The project developer reported **109 passed, 1 warning** for the complete local backend suite after adding the explicit online-payment launch-policy question regression test. Exact run duration, Python/pytest versions and warning text were not supplied.
+- PR #9, `Clarify conflicting online-payment launch decision`, was merged into `fix/round2-evaluation-followups` at commit `92813b5ca80b3a49c002ba22bba4a08b75bb1777f355a326a285d07f34e4af5f`.
+- Render deployment `dep-dcbftbuc6qcc73c67rl0` reached status `live` for that commit.
+- Production UI retest of the restaurant conflict scenario is still required. Do not mark the new wording as production-verified until the result is observed in the live application.

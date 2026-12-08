@@ -19,17 +19,17 @@ BriefLens turns informal client project requests into structured, reviewable pro
 
 Production frontend: https://brief-lens-nine.vercel.app
 
-The deployed frontend and backend must be tested together before relying on the live service. See [Testing](docs/testing.md) for the current verification status.
+The deployed frontend and backend must be tested together before relying on the live service. See [Round 3 team work allocation](docs/team-work-allocation.md) for responsibilities assigned from the project plan. See [Testing](docs/testing.md) for the current verification status.
 
 ## Technology stack
 
 - Frontend: React 19 and Vite
 - Backend: Python, FastAPI and Pydantic
-- AI provider: Google Gemini via the `google-genai` SDK
+- AI providers: Google Gemini (primary) and optional Groq (independent fallback)
 - Frontend hosting: Vercel
 - Backend hosting: Render (configured separately)
 
-The current implementation uses Gemini. Earlier planning documents mentioned other providers; the implementation and disclosures should reflect the provider actually configured.
+The current implementation uses Gemini as primary, a second Gemini model as a same-provider fallback, and optional Groq as an independent fallback. The Groq fallback has been exercised successfully through the local BriefLens workflow when both Gemini models were unavailable; production Render configuration and deployment of the latest branch still need separate verification.
 
 ## Repository structure
 
@@ -44,7 +44,7 @@ backend/
     validator/  Source quote verification
     checklists/ Project-type checklist JSON files
   tests/        Backend automated tests
-docs/           Architecture, testing and known limitations
+docs/           Architecture, testing, evaluation, demo, team allocation and issue log
 ```
 
 ## Local setup
@@ -59,11 +59,15 @@ python -m venv venv
 .\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Create `backend/.env` and set the Gemini API key:
+Create `backend/.env` and set the Gemini API key. To enable the independent Groq fallback, also add a Groq key:
 
 ```dotenv
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_FALLBACK_MODEL=gemini-3.8-flash
+# Optional independent provider fallback (Groq)
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-20b
 FRONTEND_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ```
 
@@ -125,14 +129,17 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The project team reported **31 passing backend tests** on 6 December 2026 after adding project-type classification tests. This is a locally reported result, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
+The project developer most recently reported **109 passed, 1 warning** after adding the payment-conflict clarification regression test on 7 December 2026. The exact duration, Python/pytest versions and warning text for this latest run were not supplied. This is a locally reported test run, not a production evaluation or a measured quote/gap accuracy score. See [docs/testing.md](docs/testing.md).
 
 ## Environment variables
 
 | Variable | Used by | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | Backend | Secret key for Gemini; keep server-side |
-| `GEMINI_MODEL` | Backend | Gemini model name; defaults in the service if omitted |
+| `GEMINI_MODEL` | Backend | Primary Gemini model; defaults in the service if omitted |
+| `GEMINI_FALLBACK_MODEL` | Backend | Alternate Gemini model attempted after repeated primary-model 503 responses |
+| `GROQ_API_KEY` | Backend | Optional secret key enabling independent Groq fallback after both Gemini models fail |
+| `GROQ_MODEL` | Backend | Groq chat model; defaults to `openai/gpt-oss-20b` |
 | `FRONTEND_ORIGINS` | Backend | Comma-separated allowed browser origins |
 | `VITE_API_URL` | Frontend | Base URL of the FastAPI backend |
 
@@ -140,7 +147,7 @@ Never commit actual API keys or environment files. Variables prefixed with `VITE
 
 ## Privacy and responsible use
 
-Pasted request text is sent to the configured external AI provider (Gemini) for analysis. Do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review the generated output with the client before sharing or treating it as an agreed specification.
+Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if both configured Gemini models fail and `GROQ_API_KEY` is set. The frontend also saves the current draft, generated result, edited brief, deliverable checkboxes, theme and saved projects in this browser's `localStorage`; this is browser-local persistence, not a server-side account or cloud-sync feature. Anyone with access to the same browser profile may be able to view that stored workspace. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review the generated output with the client before sharing or treating it as an agreed specification.
 
 ## Known limitations
 
@@ -150,6 +157,14 @@ Pasted request text is sent to the configured external AI provider (Gemini) for 
 - Contradiction detection is not a complete semantic capability; ambiguous or conflicting requests require human review.
 - AI output can be incomplete or incorrect. Missing information should remain TBC until confirmed.
 - Live end-to-end verification, labelled evaluation metrics and judge-accessible deployment checks must be recorded separately; passing unit tests alone do not establish these.
+
+## Project documentation
+
+- [Architecture](docs/architecture.md)
+- [Testing record and labelled evaluation results](docs/testing.md)
+- [Evaluation case definitions and metric formulas](docs/evaluation-set.md)
+- [Demo script](docs/demo-script.md)
+- [Issue and submission-evidence log](docs/bug-log.md)
 
 ## Contribution and disclosure
 

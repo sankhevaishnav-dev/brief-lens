@@ -94,3 +94,161 @@ def test_booking_alone_does_not_trigger_payment_or_delivery():
     ]}
     result = detect_missing_fields({}, checklist, "Build a restaurant website with table booking")
     assert result == []
+
+
+def test_table_booking_details_are_conditional():
+    checklist = {"fields": [
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a restaurant website with table booking") == [
+        {
+            "field": "booking_details",
+            "label": "Table booking details",
+            "critical": True,
+            "status": "TBC",
+        }
+    ]
+    assert detect_missing_fields({}, checklist, "Build a restaurant website") == []
+
+
+def test_design_preferences_are_conditional_on_vague_style_terms():
+    checklist = {"fields": [
+        {"field": "design_preferences", "label": "Design preferences", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "I need a simple and premium-looking portfolio website") == [
+        {
+            "field": "design_preferences",
+            "label": "Design preferences",
+            "critical": False,
+            "status": "TBC",
+        }
+    ]
+    assert detect_missing_fields({}, checklist, "Build a portfolio website") == []
+
+
+def test_excluding_online_ordering_suppresses_payment_and_delivery_gaps():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+        {"field": "page_count", "label": "Number of pages", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {},
+        checklist,
+        "Build a 3-page business website. Do not include online ordering.",
+    )
+    assert [item["field"] for item in result] == ["page_count"]
+
+
+def test_separately_requested_delivery_remains_applicable_when_ordering_excluded():
+    checklist = {"fields": [
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields(
+        {},
+        checklist,
+        "Do not include online ordering, but delivery is required.",
+    )
+    assert [item["field"] for item in result] == ["delivery_pickup"]
+
+def test_online_orders_trigger_payment_and_delivery_gaps():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields({}, checklist, "Need a bakery website with online orders")
+    assert {item["field"] for item in result} == {"payment_method", "delivery_pickup"}
+
+
+def test_explicitly_excluding_online_orders_suppresses_payment_and_delivery_gaps():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+        {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+    ]}
+    result = detect_missing_fields({}, checklist, "Build a website with no online orders")
+    assert result == []
+
+
+def test_fitness_class_fields_only_apply_to_class_booking_requests():
+    checklist = {"fields": [
+        {"field": "class_capacity", "label": "Fitness class capacity", "critical": False},
+        {"field": "booking_cancellation", "label": "Booking and cancellation rules", "critical": False},
+        {"field": "notification_channels", "label": "Booking notification channels", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a generic mobile banking app") == []
+    result = detect_missing_fields(
+        {}, checklist,
+        "Build an Android app for booking fitness classes",
+    )
+    assert {item["field"] for item in result} == {
+        "class_capacity", "booking_cancellation", "notification_channels"
+    }
+
+
+def test_inventory_fields_only_apply_to_inventory_software():
+    checklist = {"fields": [
+        {"field": "inventory_units", "label": "Inventory units", "critical": False},
+        {"field": "low_stock_thresholds", "label": "Low-stock thresholds", "critical": False},
+        {"field": "stock_adjustments", "label": "Stock adjustments", "critical": False},
+        {"field": "inventory_audit_history", "label": "Inventory audit history", "critical": False},
+        {"field": "inventory_reports", "label": "Inventory reports", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a generic CRM system") == []
+    result = detect_missing_fields(
+        {}, checklist,
+        "Build an inventory management system for a small warehouse",
+    )
+    assert {item["field"] for item in result} == {
+        "inventory_units", "low_stock_thresholds", "stock_adjustments",
+        "inventory_audit_history", "inventory_reports"
+    }
+
+
+
+def test_explicit_inventory_management_purpose_is_not_reported_missing():
+    checklist = {"fields": [
+        {"field": "software_purpose", "label": "Purpose of the software", "critical": True},
+        {"field": "platform", "label": "Target platform or environment", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {"software_purpose": ""},
+        checklist,
+        "Build an inventory management system for a small warehouse.",
+    )
+    assert [item["field"] for item in result] == ["platform"]
+
+
+def test_software_purpose_remains_missing_when_request_is_generic():
+    checklist = {"fields": [
+        {"field": "software_purpose", "label": "Purpose of the software", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {"software_purpose": ""},
+        checklist,
+        "Build a software system.",
+    )
+    assert [item["field"] for item in result] == ["software_purpose"]
+
+
+def test_inventory_reports_remain_missing_without_format_and_frequency():
+    checklist = {"fields": [
+        {"field": "inventory_reports", "label": "Inventory report formats and frequency"},
+    ]}
+    result = detect_missing_fields(
+        {"inventory_reports": "Generate low-stock reports"},
+        checklist,
+        "Build an inventory system that generates low-stock reports.",
+    )
+    assert [item["field"] for item in result] == ["inventory_reports"]
+
+
+def test_inventory_reports_are_resolved_when_format_and_frequency_are_explicit():
+    checklist = {"fields": [
+        {"field": "inventory_reports", "label": "Inventory report formats and frequency"},
+    ]}
+    result = detect_missing_fields(
+        {"inventory_reports": "Daily PDF reports"},
+        checklist,
+        "Generate daily PDF low-stock reports.",
+    )
+    assert result == []

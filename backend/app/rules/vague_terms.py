@@ -1,9 +1,18 @@
+import re
 
 VAGUE_TERMS = {
     "modern": "The design style is not clearly defined.",
     "simple": "The expected level of simplicity is unclear.",
+    "premium": "The intended premium design direction is subjective and needs concrete examples or criteria.",
     "asap": "No exact deadline has been provided.",
     "quickly": "The required completion date is unclear.",
+    "soon": "No exact deadline has been provided.",
+    "next month": "This is a relative deadline; an exact calendar date is required.",
+    "next week": "This is a relative deadline; an exact calendar date is required.",
+    "this month": "This is a relative deadline; an exact calendar date is required.",
+    "end of the month": "This is a relative deadline; an exact calendar date is required.",
+    "end of month": "This is a relative deadline; an exact calendar date is required.",
+    "as soon as possible": "No exact deadline has been provided.",
     "user-friendly": "The expected usability requirements are unclear.",
     "attractive": "The visual preferences are not specified.",
     "professional": "The expected professional style is not defined."
@@ -11,16 +20,11 @@ VAGUE_TERMS = {
 
 
 def detect_vague_terms(original_text: str) -> list:
-    """
-    Identify vague terms while preserving exact source wording.
-    """
-
-    import re
-
+    """Identify vague terms while preserving exact source wording."""
     detected_terms = []
 
     for term, reason in VAGUE_TERMS.items():
-        pattern = re.compile(re.escape(term), re.IGNORECASE)
+        pattern = re.compile(rf"\b{re.escape(term)}\b", re.IGNORECASE)
 
         for match in pattern.finditer(original_text):
             detected_terms.append({
@@ -31,3 +35,62 @@ def detect_vague_terms(original_text: str) -> list:
             })
 
     return detected_terms
+
+
+def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -> list:
+    """Update an existing requirement when its source quote contains a vague term."""
+    for vague_item in vague_results:
+        quote = vague_item["source_quote"]
+        pattern = re.compile(rf"\b{re.escape(quote)}\b", re.IGNORECASE)
+
+        matching_requirement = next(
+            (
+                requirement
+                for requirement in requirements
+                if pattern.search(requirement.get("source_quote", ""))
+            ),
+            None,
+        )
+
+        if matching_requirement:
+            matching_requirement["status"] = "Unclear"
+            matching_requirement["reason"] = vague_item["reason"]
+        else:
+            requirements.append({
+                "text": f"Vague wording: {quote}",
+                "status": "Unclear",
+                "source_quote": quote,
+                "verification_status": "quote_found",
+                "reason": vague_item["reason"],
+            })
+
+    return requirements
+
+
+def has_ambiguous_deadline(original_text: str) -> bool:
+    """Return True when the request uses relative rather than exact deadline wording."""
+    patterns = (
+        r"\bsoon\b",
+        r"\bquickly\b",
+        r"\basap\b",
+        r"\bas soon as possible\b",
+        r"\bnext month\b",
+        r"\bnext week\b",
+        r"\bthis month\b",
+        r"\b(?:by )?the end of (?:the )?month\b",
+        r"\bin \d+ (?:days?|weeks?|months?)\b",
+    )
+    return any(re.search(pattern, original_text, re.IGNORECASE) for pattern in patterns)
+
+
+
+def has_conflicting_deadlines(original_text: str) -> bool:
+    """Detect distinct calendar dates both presented as project deadlines."""
+    date_pattern = (
+        r"\b(?:by|before|no later than|deadline(?: is)?|launch(?: by| on)?)\s+"
+        r"(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|"
+        r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|"
+        r"\d{4}-\d{2}-\d{2})"
+    )
+    dates = {match.group(1).casefold() for match in re.finditer(date_pattern, original_text, re.IGNORECASE)}
+    return len(dates) > 1

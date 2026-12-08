@@ -6,6 +6,10 @@
     {"field": "user_roles", "label": "User roles", "critical": true},
     {"field": "authentication", "label": "Authentication requirements", "critical": false},
     {"field": "integrations", "label": "Required integrations", "critical": false},
+    {"field": "class_capacity", "label": "Fitness class capacity and booking limits", "critical": false},
+    {"field": "booking_cancellation", "label": "Booking and cancellation rules", "critical": false},
+    {"field": "class_schedule_details", "label": "Class schedule and time-zone details", "critical": false},
+    {"field": "notification_channels", "label": "Booking notification channels", "critical": false},
     {"field": "deadline", "label": "Project deadline", "critical": true},
     {"field": "budget", "label": "Project budget", "critical": false},
     {"field": "acceptance_criteria", "label": "Definition of project completion", "critical": true}

@@ -1,0 +1,328 @@
+import json
+from types import SimpleNamespace
+
+import pytest
+from google.genai import errors
+
+from app.services import ai_service
+
+
+VALID_RESPONSE = json.dumps({
+    "original_request": "Build a website for a bakery.",
+    "requirements": [],
+    "missing_fields": [],
+    "critical_blockers": [],
+    "deliverables": [],
+    "client_questions": [],
+    "project_details": {},
+    "brief": {},
+})
+
+
+class FakeModels:
+    def __init__(self, outcomes):
+        self.outcomes = list(outcomes)
+        self.calls = 0
+        self.models_used = []
+
+    def generate_content(self, **kwargs):
+        self.calls += 1
+        self.models_used.append(kwargs.get("model"))
+        outcome = self.outcomes.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+
+class FakeClient:
+    def __init__(self, outcomes):
+        self.models = FakeModels(outcomes)
+
+
+def api_error(error_type, status_code):
+    return error_type(
+        status_code,
+        {
+            "error": {
+                "code": status_code,
+                "message": "temporary test error",
+                "status": "RESOURCE_EXHAUSTED" if status_code == 429 else "UNAVAILABLE",
+            }
+        },
+        None,
+    )
+
+
+@pytest.mark.parametrize(
+    ("error_type", "status_code"),
+    [
+        (errors.ClientError, 429),
+        (errors.ServerError, 503),
+    ],
+)
+def test_retries_transient_gemini_errors(monkeypatch, error_type, status_code):
+    client = FakeClient([
+        api_error(error_type, status_code),
+        SimpleNamespace(text=VALID_RESPONSE),
+    ])
+    sleeps = []
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(ai_service.time, "sleep", sleeps.append)
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["original_request"] == "Build a website for a bakery."
+    assert client.models.calls == 2
+    assert sleeps == [2]
+
+
+def test_does_not_retry_non_transient_gemini_errors(monkeypatch):
+    client = FakeClient([api_error(errors.ClientError, 400)])
+    sleeps = []
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(ai_service.time, "sleep", sleeps.append)
+
+    with pytest.raises(errors.ClientError):
+        ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert client.models.calls == 1
+    assert sleeps == []
+
+
+def test_configures_explicit_gemini_request_timeout(monkeypatch):
+    client = FakeClient([SimpleNamespace(text=VALID_RESPONSE)])
+    client_kwargs = {}
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(
+        ai_service.genai,
+        "Client",
+        lambda **kwargs: client_kwargs.update(kwargs) or client,
+    )
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert client_kwargs["http_options"].timeout == 45000
+
+
+def test_online_orders_create_payment_and_delivery_gaps_in_full_analysis(monkeypatch):
+    client = FakeClient([SimpleNamespace(text=VALID_RESPONSE)])
+    checklist = {
+        "fields": [
+            {"field": "payment_method", "label": "Payment method", "critical": True},
+            {"field": "delivery_pickup", "label": "Delivery or pickup options", "critical": False},
+        ]
+    }
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: checklist)
+
+    result = ai_service.analyze_with_ai(
+        "Need a website for my bakery, modern look, online orders, by next month."
+    )
+
+    missing = {item["field"] for item in result["missing_fields"]}
+    questions = {item["linked_gap"] for item in result["client_questions"]}
+
+    assert missing == {"Payment method", "Delivery or pickup options"}
+    assert questions == {"Payment method", "Delivery or pickup options"}
+
+
+
+def test_expanded_brief_sections_default_to_tbc(monkeypatch):
+    client = FakeClient([SimpleNamespace(text=VALID_RESPONSE)])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    for field in ("exclusions", "assumptions", "dependencies", "risks", "acceptance_criteria"):
+        assert result["brief"][field] == "TBC"
+
+
+def test_unstated_acceptance_criteria_cannot_be_invented(monkeypatch):
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["brief"] = {"acceptance_criteria": "The website launches successfully."}
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["brief"]["acceptance_criteria"] == "TBC"
+
+
+def test_explicit_acceptance_criteria_are_preserved(monkeypatch):
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["brief"] = {"acceptance_criteria": "All five pages must pass client review."}
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai(
+        "Build a website for a bakery. Acceptance criteria: all five pages must pass client review."
+    )
+
+    assert result["brief"]["acceptance_criteria"] == "All five pages must pass client review."
+
+
+
+def test_uses_gemini_fallback_after_three_primary_503_responses(monkeypatch):
+    client = FakeClient([
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        SimpleNamespace(text=VALID_RESPONSE),
+    ])
+    sleeps = []
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-fallback-test")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(ai_service.time, "sleep", sleeps.append)
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["original_request"] == "Build a website for a bakery."
+    assert client.models.calls == 4
+    assert client.models.models_used == [
+        "gemini-primary-test",
+        "gemini-primary-test",
+        "gemini-primary-test",
+        "gemini-fallback-test",
+    ]
+    assert sleeps == [2, 4]
+
+
+def test_does_not_use_fallback_for_non_503_transient_errors(monkeypatch):
+    client = FakeClient([
+        api_error(errors.ClientError, 429),
+        api_error(errors.ClientError, 429),
+        api_error(errors.ClientError, 429),
+    ])
+    sleeps = []
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-fallback-test")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(ai_service.time, "sleep", sleeps.append)
+
+    with pytest.raises(errors.ClientError):
+        ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert client.models.calls == 3
+    assert client.models.models_used == ["gemini-primary-test"] * 3
+    assert sleeps == [2, 4]
+
+
+
+def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch):
+    client = FakeClient([
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+    ])
+    groq_calls = []
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-fallback-test")
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(
+        ai_service,
+        "_generate_with_groq",
+        lambda prompt: groq_calls.append(prompt) or SimpleNamespace(text=VALID_RESPONSE),
+    )
+    monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["original_request"] == "Build a website for a bakery."
+    assert len(groq_calls) == 1
+    assert client.models.models_used == ["gemini-primary-test"] * 3 + ["gemini-fallback-test"]
+
+
+def test_does_not_attempt_groq_without_api_key_when_gemini_fallback_fails(monkeypatch):
+    client = FakeClient([
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+        api_error(errors.ServerError, 503),
+    ])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-primary-test")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "gemini-fallback-test")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+    monkeypatch.setattr(ai_service.time, "sleep", lambda seconds: None)
+
+    with pytest.raises(errors.ServerError):
+        ai_service.analyze_with_ai("Build a website for a bakery.")
+
+
+def test_conflicting_online_payment_instructions_are_both_flagged_unclear(monkeypatch):
+    request = (
+        "Build an online food ordering website. The restaurant wants customers "
+        "to pay online. However, online payments should not be enabled at launch."
+    )
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["requirements"] = [{
+        "text": "Online payments should not be enabled at launch",
+        "status": "Confirmed",
+        "source_quote": "online payments should not be enabled at launch.",
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+    checklist = {
+        "fields": [
+            {"field": "payment_method", "label": "Payment method", "critical": True},
+        ]
+    }
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: checklist)
+
+    result = ai_service.analyze_with_ai(request)
+
+    payment_requirements = [
+        item for item in result["requirements"]
+        if "payment" in item["text"].casefold()
+    ]
+    assert len(payment_requirements) == 2
+    assert all(item["status"] == "Unclear" for item in payment_requirements)
+    assert all(item["verification_status"] == "quote_found" for item in payment_requirements)
+    assert any("wants customers to pay online" in item["source_quote"] for item in payment_requirements)
+    assert any("should not be enabled at launch" in item["source_quote"] for item in payment_requirements)
+    assert any(item["field"] == "Payment method" and item["priority"] == "high" for item in result["missing_fields"])
+    assert "Payment method" in result["critical_blockers"]
+
+
+def test_single_online_payment_instruction_is_not_marked_as_conflict():
+    from app.rules.contradiction_detection import detect_payment_policy_conflict
+
+    assert detect_payment_policy_conflict("Online payments should not be enabled at launch.") is None

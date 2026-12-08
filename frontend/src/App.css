@@ -100,3 +100,29 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 :root[data-theme="dark"] .saved-project-row{border-color:#393650}
 :root[data-theme="dark"] .saved-projects-head h3 span{background:#353052;color:#b4a9ff}
 @media(max-width:700px){.report-actions{justify-content:flex-start}.report-actions .report-chip{display:none}}
+
+
+/* Provenance label for manually edited brief fields */
+.brief-field>span{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.edit-provenance{display:inline-flex;padding:4px 8px;border:1px solid #e7d9b8;border-radius:20px;background:#fff7e8;color:#8b6428;font-size:8px;font-weight:700;letter-spacing:0;text-transform:none}
+:root[data-theme="dark"] .edit-provenance{border-color:#665337;background:#3a3022;color:#f0cb83}
+
+
+/* Project readiness score */
+.readiness-panel{padding:25px 28px;margin:0 0 16px}
+.readiness-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.readiness-heading h3{margin:5px 0;color:var(--navy);font:700 18px Manrope,sans-serif}
+.readiness-heading p,.readiness-count,.readiness-note{margin:5px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
+.readiness-value{color:var(--teal);font:800 34px Manrope,sans-serif;white-space:nowrap}
+.readiness-track{height:9px;margin-top:17px;overflow:hidden;border-radius:20px;background:#ecebf3}
+.readiness-track span{display:block;height:100%;border-radius:20px;background:var(--teal);transition:width .25s ease}
+.readiness-count{color:var(--navy);font-weight:700}
+.readiness-blockers{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:13px;padding:12px;border:1px solid #f0d8c8;border-radius:10px;background:#fff8f3}
+.readiness-blockers strong{width:100%;color:#974a2d;font-size:10px}
+.readiness-blockers span{padding:5px 8px;border-radius:20px;background:#fce9df;color:#974a2d;font-size:9px;font-weight:700}
+.readiness-note{margin-top:12px}
+:root[data-theme="dark"] .readiness-track{background:#403d59}
+:root[data-theme="dark"] .readiness-blockers{background:#382b35;border-color:#62414c}
+:root[data-theme="dark"] .readiness-blockers strong,:root[data-theme="dark"] .readiness-blockers span{color:#f0c2b8}
+:root[data-theme="dark"] .readiness-blockers span{background:#4b302e}
+@media(max-width:480px){.readiness-panel{padding:18px}.readiness-value{font-size:29px}}

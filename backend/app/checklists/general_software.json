@@ -7,6 +7,11 @@
     {"field": "platform", "label": "Target platform or environment", "critical": true},
     {"field": "integrations", "label": "Required integrations", "critical": false},
     {"field": "data_requirements", "label": "Data and storage requirements", "critical": false},
+    {"field": "inventory_units", "label": "Inventory units and item identifiers", "critical": false},
+    {"field": "low_stock_thresholds", "label": "Low-stock thresholds and alert rules", "critical": false},
+    {"field": "stock_adjustments", "label": "Stock adjustment and correction rules", "critical": false},
+    {"field": "inventory_audit_history", "label": "Inventory movement and audit history", "critical": false},
+    {"field": "inventory_reports", "label": "Inventory report formats and frequency", "critical": false},
     {"field": "deadline", "label": "Project deadline", "critical": true},
     {"field": "budget", "label": "Project budget", "critical": false},
     {"field": "acceptance_criteria", "label": "Definition of project completion", "critical": true}
