@@ -169,3 +169,25 @@ Round 1 page 11 lists optional integrations as future scope but does not name sp
 - Readiness is information completeness, not project success; keep critical blockers visible.
 - Do not claim cross-device persistence, production fallback, PDF export, integrations, accessibility compliance or accuracy metrics until verified.
 - Keep all work on `round3-all-features`; do not commit directly to `main`.
+
+
+## Implementation progress — 8 December 2026
+
+This section records actual Round 3 branch changes separately from the baseline inventory above. A code change is not marked verified until the automated tests and relevant user workflow have been run.
+
+| Feature | Branch implementation status | Verification status |
+|---|---|---|
+| SQLite project persistence | Implemented in `backend/app/services/project_store.py` using the Python standard library | Pending local test run |
+| Project save API | Implemented: `POST /api/briefs` | Pending API test |
+| Token-protected retrieval | Implemented: `GET /api/briefs/{id}` with `X-Project-Token` | Pending API test |
+| Project edits and version snapshots | Implemented: `PATCH /api/briefs/{id}` creates a new snapshot | Pending API test |
+| Version history | Implemented: `GET /api/briefs/{id}/versions` | Pending API test |
+| Restore previous version | Implemented: `POST /api/briefs/{id}/restore` restores as a new version | Pending API test |
+| Project deletion | Implemented: `DELETE /api/briefs/{id}` cascades to history | Pending API test |
+| Storage unit tests | Added `backend/tests/test_project_store.py` for token enforcement, CRUD, snapshots, restore and cascade deletion | Not yet executed in this environment |
+| Frontend-to-server persistence | Not yet connected; current UI still uses localStorage | Not implemented |
+| Persistent production disk | Requires deployment configuration and verification of `BRIEFLENS_DB_PATH` on Render | Not configured/verified |
+
+**Important limitation:** The project token is a bearer credential, not user-account authentication. The token hash is stored server-side; the raw token is returned only on creation. Anyone who obtains the token can access that project. The frontend must retain it securely and avoid exposing it in shareable URLs or logs. Server-side durability also depends on configuring a persistent Render disk; SQLite on an ephemeral filesystem is not durable across redeployments.
+
+**Next implementation sequence:** connect the UI to save/retrieve/update/delete APIs; implement the client response form and paste-back workflow with provenance; add export endpoints (PDF and task format); add domain-specific templates; then implement and verify a documented optional integration. After all Round 1 items are implemented, prioritise the Round 2 score-driving reliability, technical-depth and usability improvements.
