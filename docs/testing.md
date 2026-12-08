@@ -421,3 +421,21 @@ The focused run of `backend/tests/test_ai_service_retries.py` after pulling comm
 **Fix committed:** `5957510` and follow-up `3d19e45` correct both ends of the pattern to use Python's actual word-boundary token (`\b`). The existing regression test checks that both budget and authentication remain **Unclear**, retain their verified source quotes, explain that the decisions are not yet settled, and remain in the Missing/TBC list.
 
 **Verification status — superseded by the 8 December 2026 current-status update at the top of this document:** the project developer subsequently reported that the full backend suite passed **120 tests with 1 warning**, that the focused regression tests passed, and that the production mobile-app scenario was retested with both budget and authentication remaining **Unclear/TBC**. This is developer-reported evidence; the exact focused-test command/output and captured production artifacts were not supplied. The earlier pending status above is historical and must not be treated as current.
+
+
+## Round 3 implementation test additions — 8 December 2026
+
+The following automated tests have been added on `round3-all-features` after the previously reported 120-test baseline:
+
+- SQLite project-store token authorization, create/retrieve/update, immutable snapshots, restore-as-new-version and cascading deletion.
+- Project API save/retrieve/edit/history/restore/delete functions.
+- PDF generation and token-protected PDF export response.
+- Client follow-up payment-policy and explicit-deadline conflict detection.
+- Domain-specific project category classification and checklist schema validation.
+- Loading all supported checklist templates.
+- New inventory and fitness applicability rules.
+- E-commerce, restaurant booking and dashboard question generation.
+
+A GitHub Actions workflow was added to run the backend test suite and frontend lint/build on pushes to `round3-all-features`. At the time this section was written, the latest workflow runs were queued/in progress; no pass/fail result is claimed here. The new tests and frontend changes must pass CI and then be exercised manually against a persistent test database before the features are marked verified.
+
+The old 120-passed result is a baseline from before these changes. Do not report it as the current Round 3 test count.
