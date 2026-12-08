@@ -47,23 +47,43 @@ def detect_followup_conflicts(original_text: str, followup_text: str) -> list[di
 
     original = str(original_text or "")
     followup = str(followup_text or "")
-    combined = original + "\n" + followup
     conflicts = []
 
-    payment = detect_payment_policy_conflict(combined)
-    if payment:
+    positive_original = _PAYMENT_POSITIVE.search(original)
+    negative_original = _PAYMENT_NEGATIVE.search(original)
+    positive_followup = _PAYMENT_POSITIVE.search(followup)
+    negative_followup = _PAYMENT_NEGATIVE.search(followup)
+    opposing_payment_evidence = (
+        (positive_original and negative_followup)
+        or (negative_original and positive_followup)
+    )
+    if opposing_payment_evidence:
+        original_evidence = (
+            positive_original.group(0).strip()
+            if positive_original else negative_original.group(0).strip()
+        )
+        followup_evidence = (
+            positive_followup.group(0).strip()
+            if positive_followup else negative_followup.group(0).strip()
+        )
         conflicts.append({
             "type": "payment_policy",
-            "field": payment["field"],
-            "original_evidence": payment["positive_quote"] if payment["positive_quote"] in original else payment["negative_quote"] if payment["negative_quote"] in original else "",
-            "followup_evidence": payment["positive_quote"] if payment["positive_quote"] in followup else payment["negative_quote"] if payment["negative_quote"] in followup else "",
-            "reason": payment["reason"],
-            "question": payment["question"],
+            "field": "Payment method",
+            "original_evidence": original_evidence,
+            "followup_evidence": followup_evidence,
+            "reason": (
+                "The client follow-up gives an opposing instruction about online payments. "
+                "Keep the payment decision unresolved until one policy is confirmed."
+            ),
+            "question": (
+                "Should customers be able to pay online at launch, or should online "
+                "payments remain disabled? Please confirm one agreed payment policy."
+            ),
         })
 
-    if has_conflicting_deadlines(combined):
+    if has_conflicting_deadlines(original + "\n" + followup):
         date_pattern = re.compile(
-            r"\b(?:by|before|no later than|deadline(?: is)?|launch(?: by| on)?)\s+"
+            r"\b(?:by|before|no later than|deadline(?: is)?(?: now)?|launch(?: by| on)?)\s+"
             r"(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|"
             r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|"
             r"\d{4}-\d{2}-\d{2})",
