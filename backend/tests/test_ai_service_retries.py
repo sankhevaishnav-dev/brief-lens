@@ -2,6 +2,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 from google.genai import errors
 
 from app.services import ai_service
@@ -561,7 +562,7 @@ def test_fails_closed_after_two_invalid_gemini_responses(monkeypatch):
     monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
     monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
 
-    with pytest.raises(json.JSONDecodeError):
+    with pytest.raises(ValidationError, match="Invalid JSON"):
         ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert client.models.calls == 2
