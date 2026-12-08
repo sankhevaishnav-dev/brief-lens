@@ -291,6 +291,7 @@ def test_groq_uses_strict_json_schema_response_format(monkeypatch):
         return FakeResponse()
 
     monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.delenv("GROQ_MODEL", raising=False)
     monkeypatch.setattr(ai_service.requests, "post", fake_post)
 
     result = ai_service._generate_with_groq(
@@ -299,6 +300,7 @@ def test_groq_uses_strict_json_schema_response_format(monkeypatch):
     )
 
     assert result.text == VALID_RESPONSE
+    assert captured["json"]["model"] == "openai/gpt-oss-120b"
     assert captured["json"]["response_format"]["type"] == "json_schema"
     schema_config = captured["json"]["response_format"]["json_schema"]
     assert schema_config["name"] == "brief_analysis"
