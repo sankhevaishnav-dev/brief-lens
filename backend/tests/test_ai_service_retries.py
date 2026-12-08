@@ -60,7 +60,6 @@ def api_error(error_type, status_code):
     ("error_type", "status_code"),
     [
         (errors.ClientError, 429),
-        (errors.ServerError, 503),
     ],
 )
 def test_retries_transient_gemini_errors(monkeypatch, error_type, status_code):
@@ -232,10 +231,8 @@ def test_explicit_acceptance_criteria_are_preserved(monkeypatch):
 
 
 
-def test_uses_gemini_fallback_after_three_primary_503_responses(monkeypatch):
+def test_uses_gemini_fallback_immediately_after_primary_503(monkeypatch):
     client = FakeClient([
-        api_error(errors.ServerError, 503),
-        api_error(errors.ServerError, 503),
         api_error(errors.ServerError, 503),
         SimpleNamespace(text=VALID_RESPONSE),
     ])
@@ -251,14 +248,12 @@ def test_uses_gemini_fallback_after_three_primary_503_responses(monkeypatch):
     result = ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert result["original_request"] == "Build a website for a bakery."
-    assert client.models.calls == 4
+    assert client.models.calls == 2
     assert client.models.models_used == [
-        "gemini-primary-test",
-        "gemini-primary-test",
         "gemini-primary-test",
         "gemini-fallback-test",
     ]
-    assert sleeps == [2, 4]
+    assert sleeps == []
 
 
 def test_does_not_use_fallback_for_non_503_transient_errors(monkeypatch):
@@ -289,8 +284,6 @@ def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch
     client = FakeClient([
         api_error(errors.ServerError, 503),
         api_error(errors.ServerError, 503),
-        api_error(errors.ServerError, 503),
-        api_error(errors.ServerError, 503),
     ])
     groq_calls = []
 
@@ -311,13 +304,11 @@ def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch
 
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_calls) == 1
-    assert client.models.models_used == ["gemini-primary-test"] * 3 + ["gemini-fallback-test"]
+    assert client.models.models_used == ["gemini-primary-test", "gemini-fallback-test"]
 
 
 def test_does_not_attempt_groq_without_api_key_when_gemini_fallback_fails(monkeypatch):
     client = FakeClient([
-        api_error(errors.ServerError, 503),
-        api_error(errors.ServerError, 503),
         api_error(errors.ServerError, 503),
         api_error(errors.ServerError, 503),
     ])
