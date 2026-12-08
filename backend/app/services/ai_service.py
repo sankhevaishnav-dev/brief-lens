@@ -24,7 +24,7 @@ from app.rules.vague_terms import (
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers, canonical_gap, sort_missing_fields_by_priority
 from app.rules.exclusion_detection import is_explicitly_excluded
-from app.rules.project_type import detect_project_type
+from app.rules.project_type import detect_project_type, validate_project_checklist
 from app.rules.requirement_normalization import deduplicate_requirements, extract_explicit_page_count
 from app.rules.readiness_score import calculate_readiness_score
 from app.rules.contradiction_detection import detect_payment_policy_conflict
@@ -75,7 +75,8 @@ def load_project_checklist(project_type: str) -> dict:
         checklist_path = checklist_dir / "general_software.json"
 
     with checklist_path.open("r", encoding="utf-8") as file:
-        return json.load(file)
+        checklist = json.load(file)
+    return validate_project_checklist(checklist, project_type)
 
 
 def build_gemini_response_json_schema(project_detail_fields: dict) -> dict:
