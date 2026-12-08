@@ -434,3 +434,26 @@ The focused run of `backend/tests/test_ai_service_retries.py` after pulling comm
 **Fix committed:** `5957510` and follow-up `3d19e45` correct both ends of the pattern to use Python's actual word-boundary token (`\b`). The existing regression test checks that both budget and authentication remain **Unclear**, retain their verified source quotes, explain that the decisions are not yet settled, and remain in the Missing/TBC list.
 
 **Verification status — superseded by the 8 December 2026 current-status update at the top of this document:** the project developer subsequently reported that the full backend suite passed **120 tests with 1 warning**, that the focused regression tests passed, and that the production mobile-app scenario was retested with both budget and authentication remaining **Unclear/TBC**. This is developer-reported evidence; the exact focused-test command/output and captured production artifacts were not supplied. The earlier pending status above is historical and must not be treated as current.
+
+
+## Production smoke test — student mobile app (9 December 2026)
+
+The developer submitted the following request through the production application:
+
+> Build a mobile app for students to track study hours, set goals, and receive reminders.
+
+The returned analysis was reviewed from the developer-supplied production output.
+
+**Observed correct behaviour:**
+- The project was identified as a mobile app.
+- Student study-hour tracking, goal setting and reminders were marked **Confirmed**, with the matching original request as source evidence.
+- Android and iOS support was marked **Confirmed**, with the matching platform statement as source evidence.
+- Project deadline, definition of project completion, budget, authentication requirements and required integrations were listed as **Missing / TBC**.
+- Project deadline and definition of project completion were surfaced as critical blockers.
+- Five clarification questions were generated, each linked to its corresponding missing field.
+- The deliverable described an Android/iOS mobile app and retained the three stated core features.
+- No website-specific fields appeared in the supplied output.
+
+**Result: PASS** for this specific production analysis output, including mobile-app routing, explicit requirement extraction, unresolved-field handling, blocker detection and question-to-gap linking.
+
+**Evidence limitations:** This is a developer-supplied output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run. This single case does not establish general accuracy across all mobile-app requests.
