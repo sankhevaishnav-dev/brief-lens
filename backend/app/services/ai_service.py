@@ -257,6 +257,10 @@ def _generate_with_groq(prompt: str):
         },
         timeout=45,
     )
+    if not response.ok:
+        # Keep provider diagnostics useful without logging credentials or request headers.
+        print(f"Groq HTTP status: {response.status_code}")
+        print(f"Groq error response: {response.text[:1000]}")
     response.raise_for_status()
     payload = response.json()
     content = payload["choices"][0]["message"]["content"]
