@@ -75,6 +75,11 @@ class RestoreVersionRequest(BaseModel):
     version: int = Field(ge=1)
 
 
+class FollowUpReconciliationRequest(BaseModel):
+    original_request: str = Field(min_length=1, max_length=10000)
+    client_reply: str = Field(min_length=1, max_length=10000)
+
+
 GEMINI_RESPONSE_SCHEMA = {
     "type": "OBJECT",
     "properties": {
