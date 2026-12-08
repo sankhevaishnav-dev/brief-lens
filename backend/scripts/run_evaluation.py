@@ -95,7 +95,8 @@ def evaluate_case(case_id: str, request_text: str, output: dict) -> list[dict]:
     confirmed = [item for item in requirements if item.get("status") == "Confirmed"]
     invalid_quotes = [
         item for item in requirements
-        if item.get("source_quote") and item["source_quote"] not in request_text
+        if item.get("status") in ("Confirmed", "Unclear")
+        and (not item.get("source_quote") or item["source_quote"] not in request_text)
     ]
     confirmed_without_quotes = [
         item for item in confirmed
