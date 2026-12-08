@@ -366,3 +366,15 @@ Use the per-case result record above for T11–T22 as well. Record category sele
 - Mark the contact-form scope decision Unclear rather than choosing the positive or negative instruction.
 - Add a critical blocker and a prioritised question asking whether the form is in scope.
 - Do not silently remove the contradiction as a simple exclusion.
+
+
+## Automated structural checks
+
+The evaluation runner now records deterministic checks per case:
+
+- Every Confirmed and Unclear requirement must have an exact source quote contained in the original input.
+- Expected project category is checked for each labelled request.
+- T11, T12, T13 and T23 include high-risk regression checks for yearless deadlines, deadline conflicts, payment conflicts and feature-scope conflicts.
+- T14–T22 check that the selected template exposes expected domain fields.
+
+The report records passed/failed checks and case counts. A structural failure makes the script exit non-zero. These checks do not assess semantic correctness, question usefulness, full gap coverage or user experience. Human review against the expected observations remains mandatory. Preserve the raw output and review failed cases before changing prompts or rules.
