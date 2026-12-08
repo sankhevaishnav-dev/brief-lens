@@ -100,7 +100,7 @@ def detect_missing_fields(
             r"\b(homepage|product listing|product detail|shopping cart|wishlist|"
             r"product search|filters?|reviews?|order tracking|admin dashboard|"
             r"registration|secure login|payment gateway|notifications?|analytics|"
-            r"inventory management|sales reports|task assignment|progress tracking)\\b",
+            r"inventory management|sales reports|task assignment|progress tracking)\b",
             source_text := str(original_text).casefold(),
         ):
             value = "Explicit features stated in the original request"
@@ -136,6 +136,8 @@ def detect_missing_fields(
             )
             if not explicit_payment or payment_still_undecided:
                 value = ""
+            else:
+                value = "Payment method explicitly stated in the original request"
 
         if field_name in {"delivery_pickup", "delivery_options", "fulfilment", "fulfillment"} and re.search(
             r"\b(e[ -]?commerce|online store|web ?shop|online ordering|online orders?|order online)\b",
@@ -152,6 +154,14 @@ def detect_missing_fields(
             )
             if not explicit_fulfilment or fulfilment_still_undecided:
                 value = ""
+
+        if field_name in {"acceptance_criteria", "completion_criteria"} and re.search(
+            r"\b(?:considered complete when|project is complete when|complete when|"
+            r"finished when|done when|acceptance criteria|completion criteria|"
+            r"definition of done)\b",
+            source,
+        ):
+            value = "Completion criteria explicitly stated in the original request"
 
         is_missing = (
             value is None
