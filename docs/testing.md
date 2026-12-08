@@ -553,7 +553,7 @@ Following the production contradiction test, the Round 2 branch now includes two
 - [x] Run the focused backend regression tests locally — developer reported **53 passed** on 9 December 2026.
 - [x] Run the complete backend suite — developer reported **174 passed, 1 warning** on 9 December 2026.
 - [x] Pull the latest `ui/round2-workspace-refinement` branch locally — developer confirmed completion on 9 December 2026.
-- [ ] Deploy the verified branch changes to production.
+- [ ] Deploy the verified branch changes to production — blocked: Vercel preview build for `ui/round2-workspace-refinement` fails at Git clone (`There was a permanent problem cloning the repo`); Render backend is configured to deploy from `main`, not this feature branch.
 - [ ] Retest the contradictory email-notification request in production and confirm the deliverable excludes the disputed capability.
 - [ ] Retest the task-management web application and confirm general-software fields appear instead of website page-count/content-owner fields.
 - [ ] Re-run the production e-commerce and mobile-app smoke tests to check that routing changes caused no regressions.
