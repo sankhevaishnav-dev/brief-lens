@@ -26,11 +26,11 @@ flowchart TD
 
 The React application accepts the original client request and calls the FastAPI analysis endpoint. The report presents source wording, requirement status, quote-verification status, missing fields, blockers, deliverables and client questions. The brief is editable in the browser; copy actions format the current edited values.
 
-The frontend reads `VITE_API_URL`. This is a public endpoint configuration value, not a secret. It persists the current draft and saved projects in browser `localStorage` (including the original request, generated analysis, edited brief and deliverable completion state). This is local to the browser profile; there is no server-side project database or cross-device sync in this implementation. Users of a shared browser profile may be able to access that stored content.
+The frontend reads `VITE_API_URL`. This is a public endpoint configuration value, not a secret. It currently persists the active draft and saved projects in browser `localStorage`. The Round 3 branch now also contains a SQLite project store and token-protected project APIs; the frontend has not yet been connected to those APIs, so the current UI still uses browser-local persistence.
 
 ### API and validation
 
-FastAPI exposes `POST /api/briefs/analyze`, plus root and health endpoints. Pydantic validates the request length and response structure. The request route rejects text that does not match the configured project-related vocabulary before calling the AI service.
+FastAPI exposes `POST /api/briefs/analyze`, project save/retrieve/update/version/restore/delete routes under `/api/briefs`, plus root and health endpoints. Pydantic validates analysis requests and project payload shapes. The analysis route rejects text that does not match the configured project-related vocabulary before calling the AI service.
 
 ### Project type and checklists
 
@@ -94,3 +94,19 @@ The generated report is a decision-support draft, not a contract or a guaranteed
 - Gemini generation currently requests JSON MIME output and supplies a detailed JSON structure in the prompt. The returned text is validated with Pydantic `BriefAnalysisResponse.model_validate_json`; the Gemini call does not pass the Pydantic model as a provider-side structured response schema. The dynamic `project_details` dictionary remains string-valued, with project-specific keys supplied by the selected checklist.
 - Quote verification is performed in the analysis service before the response is returned; the route currently does not make a second verification call.
 - The service retries selected transient Gemini errors and attempts the configured second Gemini model after repeated primary-model HTTP 503 responses. If that second Gemini model also returns an API error, an optional Groq fallback is attempted when `GROQ_API_KEY` is configured. Groq is a separate provider and uses the OpenAI-compatible chat-completions endpoint with JSON-object mode. Its output is validated by the same Pydantic model and deterministic post-processing pipeline. The Groq integration is covered by mocked regression tests and has passed a developer-reported live local end-to-end fallback test with a real Groq key. Production Render deployment is live and the production mobile-app regression scenario was manually re-tested on 8 December 2026. Production Groq credentials/failover remain unverified; the local Groq fallback test must not be presented as a production failover test. The API maps retryable upstream availability errors to HTTP 503 with `Retry-After: 30` and a user-safe message.
+
+
+## Round 3 server-side project persistence (implementation added; verification pending)
+
+The working branch adds `backend/app/services/project_store.py`, using Python's standard-library SQLite driver (no new runtime dependency). It stores a project JSON payload, timestamps, and immutable version snapshots. Each project receives a random access token at creation; only its SHA-256 hash is stored. Reads, updates, history access, restore and deletion require the token in the `X-Project-Token` header. Invalid tokens and unknown IDs share the same not-found response to avoid confirming project existence.
+
+| Method and route | Purpose |
+|---|---|
+| POST `/api/briefs` | Save a project payload; returns the project ID and one-time access token |
+| GET `/api/briefs/{id}` | Retrieve a saved project |
+| PATCH `/api/briefs/{id}` | Replace the saved project payload and create a new version |
+| GET `/api/briefs/{id}/versions` | List immutable snapshots |
+| POST `/api/briefs/{id}/restore` | Restore a snapshot as a new version; prior history is retained |
+| DELETE `/api/briefs/{id}` | Delete the project and cascade-delete its version history |
+
+Set `BRIEFLENS_DB_PATH` to an explicit writable SQLite file path in each deployment environment. The default is `brief_lens.db` relative to the backend process working directory. A host's ephemeral filesystem is not durable across redeployments; configure a persistent disk/volume before describing production server-side persistence as durable. The frontend integration, cross-device user experience, automated API tests, backup/retention policy and production persistence have not yet been verified. The token is a bearer credential: anyone who obtains it can access that project. The user must retain it securely; the API does not currently provide account login or token rotation.
