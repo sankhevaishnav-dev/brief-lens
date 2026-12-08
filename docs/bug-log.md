@@ -22,11 +22,14 @@ This log distinguishes confirmed implementation/evidence gaps from defects that 
 - [ ] Calculate quote-verification rate from item-level review.
 - [ ] Calculate gap coverage from item-level expected/detected fields.
 - [x] Record a limited production homepage and AI-analysis smoke test (developer-reported; no network/console trace).
-- [x] Record selected production edit/copy workflows (developer-reported, 8 December; no captured trace supplied).\n- [ ] Complete captured API/CORS/network and console evidence.
+- [x] Record selected production edit/copy workflows (developer-reported, 8 December; no captured trace supplied).
+- [ ] Complete captured API/CORS/network and console evidence.
 - [x] Record local keyboard, zoom and narrow-viewport checks (developer-reported).
 - [ ] Record contrast checks and any formal accessibility audit.
 - [x] Confirm Gemini timeout and transient/non-transient provider retry behaviour with local regression tests.
 - [ ] Complete truthful team contribution statements from each member's actual work.
 - [ ] Capture genuine screenshots or a short demo recording from the tested build.
 
-- [ ] Verify retryable provider-outage messaging and previous-report preservation after the latest changes.\n\nLast reviewed: 8 December 2026. Update statuses only when the corresponding evidence exists.
+- [ ] Verify retryable provider-outage messaging and previous-report preservation after the latest changes.
+
+Last reviewed: 8 December 2026. Update statuses only when the corresponding evidence exists.
