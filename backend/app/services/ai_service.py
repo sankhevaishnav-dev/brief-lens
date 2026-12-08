@@ -63,7 +63,7 @@ def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
             # Remove model-generated qualifiers left around the replaced phrase,
             # including parenthetical or trailing "enabled/disabled at launch".
             sanitized_value = re.sub(
-                r"(payment policy TBC)\s*(?:\([^)]*\))?(?:\s+(?:enabled|disabled)(?:\s+at\s+launch)?)?",
+                r"(payment policy TBC)(?:\s+policy\s+TBC)?\s*(?:\([^)]*\))?(?:\s+(?:enabled|disabled)(?:\s+at\s+launch)?)?",
                 r"\1",
                 sanitized_value,
                 flags=re.IGNORECASE,
@@ -77,7 +77,7 @@ def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
         if isinstance(description, str) and payment_phrase.search(description):
             sanitized_description = payment_phrase.sub("payment policy TBC", description)
             deliverable["desc"] = re.sub(
-                r"(payment policy TBC)\s*(?:\([^)]*\))?(?:\s+(?:enabled|disabled)(?:\s+at\s+launch)?)?",
+                r"(payment policy TBC)(?:\s+policy\s+TBC)?\s*(?:\([^)]*\))?(?:\s+(?:enabled|disabled)(?:\s+at\s+launch)?)?",
                 r"\1",
                 sanitized_description,
                 flags=re.IGNORECASE,
