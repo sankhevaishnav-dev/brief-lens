@@ -563,15 +563,19 @@ IMPORTANT RULES:
                 "Gemini returned invalid analysis JSON; retrying once with "
                 "the required response structure."
             )
+            correction_base_prompt = (
+                build_groq_fallback_prompt(original_text, project_detail_fields)
+                if response_provider == "groq"
+                else prompt
+            )
             correction_prompt = (
-                prompt
-                + "\n\nYour previous response was invalid. "
-                "Return a corrected JSON object that strictly matches "
-                "the supplied schema and includes every required field."
+                correction_base_prompt
+                + "\n\nYour previous response was invalid. Return corrected JSON only. "
+                "Include every required key, use concise values, and preserve exact quotes."
             )
             if response_provider == "groq":
-                # Retry the provider that actually produced the first response.
-                # Switching back to a rate-limited Gemini account defeats fallback.
+                # Retry the provider that actually produced the first response,
+                # using the compact prompt to avoid reintroducing token pressure.
                 response = _generate_with_groq(correction_prompt)
             else:
                 response = client.models.generate_content(
