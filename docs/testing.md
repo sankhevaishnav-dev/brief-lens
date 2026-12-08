@@ -553,7 +553,7 @@ Following the production contradiction test, the Round 2 branch now includes two
 - [x] Run the focused backend regression tests locally — developer reported **53 passed** on 9 December 2026.
 - [x] Run the complete backend suite — developer reported **174 passed, 1 warning** on 9 December 2026.
 - [x] Pull the latest `ui/round2-workspace-refinement` branch locally — developer confirmed completion on 9 December 2026.
-- [ ] Deploy the verified branch changes to production — blocked: Vercel preview build for `ui/round2-workspace-refinement` fails at Git clone (`There was a permanent problem cloning the repo`); Render backend is configured to deploy from `main`, not this feature branch.
+- [ ] Deploy the verified branch changes to production — blocked: the Git-connected Vercel preview deployment fails at Git clone (`There was a permanent problem cloning the repo`), and the subsequent Vercel CLI preview deployment was rejected on 9 December 2026 because the team exceeded the 100-deployments-per-day quota (`api-deployments-free-per-day`; retry after 24 hours or resolve the billing/feature requirement with a team owner). Render backend is configured to deploy from `main`, not this feature branch.
 - [ ] Retest the contradictory email-notification request in production and confirm the deliverable excludes the disputed capability.
 - [ ] Retest the task-management web application and confirm general-software fields appear instead of website page-count/content-owner fields.
 - [ ] Re-run the production e-commerce and mobile-app smoke tests to check that routing changes caused no regressions.
@@ -563,3 +563,8 @@ Following the production contradiction test, the Round 2 branch now includes two
 
 
 **Full backend verification — 9 December 2026:** The developer reported that `python -m pytest tests -q` completed with **174 passed, 1 warning**. The warning text, duration, Python version and pytest version were not included in the report. This is a developer-reported local result, not independent CI or production verification. The focused regression run immediately preceding it was reported as **53 passed**.
+
+
+## Vercel CLI deployment quota block — 9 December 2026
+
+The developer successfully invoked the Vercel CLI from the repository root using the Windows command wrapper (`vercel.cmd`) after PowerShell blocked the `vercel.ps1` shim under the machine's execution policy. Vercel then rejected the preview deployment with `api-deployments-free-per-day`, reporting that the team exceeded **100 deployments per day** and must retry after 24 hours or have a team owner review the billing/feature requirement. This is a deployment-quota rejection, not a source build failure. Do not repeatedly retry, claim a preview deployment exists, or proceed with production promotion until the quota is available or the team owner resolves the requirement. The latest branch changes remain unverified in a deployed environment.
