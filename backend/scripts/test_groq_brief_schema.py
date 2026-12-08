@@ -3,7 +3,6 @@
 Run from backend: python scripts/test_groq_brief_schema.py
 Uses GROQ_API_KEY and optional GROQ_MODEL; never prints credentials.
 """
-import json
 import os
 import sys
 import time
@@ -28,6 +27,13 @@ model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
 project_type = "website"
 checklist = load_project_checklist(project_type)
 detail_fields = {field["field"]: "" for field in checklist.get("fields", [])}
+
+source = (
+    "Build a bakery website with 5 pages: Home, Menu, About, Gallery, and Contact. "
+    "Customers must be able to place orders online. Online payment is not yet decided. "
+    "The bakery will provide all website text and photos. The budget is INR 50,000. "
+    "The website should launch by 30 June 2027."
+)
 prompt = build_groq_fallback_prompt(source, detail_fields)
 
 print(f"Testing Groq model: {model}")
