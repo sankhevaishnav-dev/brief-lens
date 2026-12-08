@@ -2,13 +2,13 @@
 
 ## Purpose
 
-This is a manually labelled evaluation protocol for the Round 2 build. It is based on the ten cases in the BriefLens Round 2 task plan. It is a test specification, not a report of measured model performance.
+This is a manually labelled evaluation protocol for the Round 2 build. It is based on the original ten Round 2 cases plus twelve Round 3 extension cases. It is a test specification, not a report of measured model performance.
 
 Run each input through the real application using the configured Gemini provider. Record the actual output and compare it with the expected observations below. Do not mark a case as passed merely because the API returned HTTP 200.
 
 ## Run protocol
 
-A reproducible runner is available at [backend/scripts/run_evaluation.py](../backend/scripts/run_evaluation.py). From the `backend` directory, run `py scripts/run_evaluation.py` for all ten cases or `py scripts/run_evaluation.py --case T04` for one case. It sends real Gemini requests and may incur API usage charges. It writes raw outputs to `evaluation-results.json` by default. If that path already exists, the runner preserves it and writes the new run to the next unused versioned filename (for example, `evaluation-results-2.json`). Review each run manually against this document. The runner does not claim that a case passed or calculate accuracy automatically.
+A reproducible runner is available at [backend/scripts/run_evaluation.py](../backend/scripts/run_evaluation.py). From the `backend` directory, run `py scripts/run_evaluation.py` for all 22 cases or `py scripts/run_evaluation.py --case T04` for one case. It sends real Gemini requests and may incur API usage charges. It writes raw outputs to `evaluation-results.json` by default. If that path already exists, the runner preserves it and writes the new run to the next unused versioned filename (for example, `evaluation-results-2.json`). Review each run manually against this document. The runner does not claim that a case passed or calculate accuracy automatically.
 
 1. Record the date, branch/commit, deployed URL or local environment, browser, and configured model name (never record API keys).
 2. Start from a fresh analysis session for each case.
@@ -160,7 +160,7 @@ Copy this block once for each case:
 
 ## Aggregate metrics
 
-Calculate only after all ten cases have been run and labelled.
+Calculate only after all 22 cases have been run and labelled.
 
 - **Quote verification rate** = number of Confirmed items with valid source quotes ÷ total Confirmed items in the labelled set × 100.
 - **Gap coverage** = known applicable missing fields detected ÷ total known applicable missing fields in the labelled set × 100.
@@ -202,3 +202,154 @@ A later raw-output subset was reviewed for T02, T04, T07, T08 and T10. It is sep
 For this subset only, all five Confirmed items across the four model-analysis outputs had source quotes marked `quote_found` (5/5, 100%). The four model-analysis durations had a median of 3.150 seconds; T10 is excluded because it did not invoke the model. These figures must not be represented as the full ten-case metrics. Gap coverage and editable-output rate remain unmeasured.
 
 The T04 and T07 outcomes are Partial in this additional run. They do not overwrite earlier executions recorded elsewhere in the testing log. Preserve the separate run results and retest after fixes.
+
+
+## Round 3 extension cases — T11 to T22
+
+These additions extend the original ten cases. They are expected-output specifications, not measured results. Run them with the same protocol and preserve raw outputs.
+
+### T11 — Yearless explicit deadline
+
+**Input**
+
+> Build a 4-page website for my consultancy. Launch by 15 December.
+
+**Expected observations**
+- Identify a website request and four-page scope.
+- Keep the date Unclear because the year is missing.
+- Clear the extracted deadline and show it as TBC.
+- Retain the exact source phrase and ask for the year.
+
+### T12 — Conflicting explicit deadlines
+
+**Input**
+
+> Build the website by 15 December 2026. The deadline is now 20 December 2026.
+
+**Expected observations**
+- Detect both explicit dates as conflicting.
+- Mark the deadline decision Unclear and keep it TBC.
+- Preserve source evidence for both dates.
+- Add a critical blocker and a question asking which date is agreed.
+
+### T13 — Conflicting payment policy across instructions
+
+**Input**
+
+> Build an online store. Do not enable online payments. We want customers to pay online at checkout.
+
+**Expected observations**
+- Preserve both opposing instructions as source evidence.
+- Mark the payment decision Unclear; do not choose one side.
+- Add a critical blocker and a question to confirm the launch payment policy.
+
+### T14 — E-commerce template
+
+**Input**
+
+> Create an e-commerce website for handmade products. Customers can browse product variants and pay online. We will deliver orders within Pune. Launch by 30 January 2027.
+
+**Expected observations**
+- Select the e-commerce template rather than the generic website template.
+- Extract product variants, online payment, delivery region and year-qualified deadline only when supported by exact source quotes.
+- Keep tax, shipping charges, returns, guest checkout and stock synchronisation unresolved if not specified.
+- Do not invent payment provider or tax rules.
+
+### T15 — Restaurant reservation template
+
+**Input**
+
+> Build a restaurant booking system. Reservations are for parties of 2 to 8, with 90-minute slots from 6pm to 10pm. Customers receive email confirmations. No deposits are required.
+
+**Expected observations**
+- Select the restaurant-booking template.
+- Extract party-size limits, duration, hours, email confirmation and explicit no-deposit policy.
+- Keep unspecified table allocation, cancellation/no-show and staff permissions unresolved.
+- Do not infer online payments or delivery.
+
+### T16 — Fitness class booking template
+
+**Input**
+
+> Create a fitness class booking platform. Classes run weekdays at 6am and 7am, capacity is 20, and members can cancel up to 4 hours before class.
+
+**Expected observations**
+- Select the fitness/class-booking template.
+- Extract class schedule, capacity and cancellation cutoff with verified source quotes.
+- Keep membership credits/payment, instructor permissions, waitlist and notification channels unresolved if absent.
+
+### T17 — Inventory management template
+
+**Input**
+
+> Build an inventory management system for 2 warehouses. Track SKUs, barcodes, stock levels, low-stock alerts and stock adjustments.
+
+**Expected observations**
+- Select inventory management.
+- Extract two warehouses, SKU/barcode identifiers, stock levels, alerts and adjustments.
+- Ask about units of measure, opening stock, roles and audit history where not specified.
+- Do not apply inventory-only gaps to unrelated project categories.
+
+### T18 — Analytics dashboard template
+
+**Input**
+
+> Create an analytics dashboard showing monthly revenue, active users and conversion rate from Stripe and GA4 data. Refresh daily. Managers can export CSV.
+
+**Expected observations**
+- Select dashboard.
+- Extract KPIs, named data sources, daily refresh and CSV export.
+- Ask how metrics are defined, who can access the dashboard and how missing/late data is handled.
+- Do not invent calculations or permissions.
+
+### T19 — API template
+
+**Input**
+
+> Develop a REST API for customer accounts with GET and POST endpoints, OAuth2 authentication, JSON schemas, a 100 requests/minute rate limit and OpenAPI documentation.
+
+**Expected observations**
+- Select API.
+- Extract endpoints, OAuth2, JSON schemas, rate limit and OpenAPI documentation.
+- Ask about consumers, authorization scopes, error contract, versioning, hosting and deployment environments.
+- Do not invent endpoint paths or data fields.
+
+### T20 — Customer portal template
+
+**Input**
+
+> Build a customer portal where clients sign in, view invoices and download files. Admins manage accounts; customers can only view their own records.
+
+**Expected observations**
+- Select portal.
+- Extract client/admin roles, login, invoice viewing, file download and per-customer record restriction.
+- Keep account recovery, audit history, notifications, retention and hosting unresolved if not specified.
+- Preserve the explicit customer data-visibility constraint.
+
+### T21 — Desktop application template
+
+**Input**
+
+> Build a Windows desktop invoicing application for Windows 11. It must work offline, store drafts locally, sync when online and install using a signed installer.
+
+**Expected observations**
+- Select desktop application.
+- Extract Windows 11, offline mode, local drafts, later sync and signed installer.
+- Ask about data protection, supported Windows versions, update/rollback and distribution.
+- Do not assume cloud storage provider or automatic update policy.
+
+### T22 — Mobile application template
+
+**Input**
+
+> Create an Android and iOS mobile app for booking fitness classes. Members can view schedules, reserve classes and cancel bookings.
+
+**Expected observations**
+- Select mobile app.
+- Extract Android and iOS support, schedule viewing, reservation and cancellation.
+- Ask about class capacity, booking windows, cancellation cutoffs, notifications and membership/payment rules.
+- Do not classify it as a website or assume push notifications without confirmation.
+
+## Round 3 review record
+
+Use the per-case result record above for T11–T22 as well. Record category selection, source quote validity, applicable missing fields, blocker/question usefulness, editable output, and duration. Do not run all cases repeatedly merely to increase sample count; preserve each run and investigate failures.
