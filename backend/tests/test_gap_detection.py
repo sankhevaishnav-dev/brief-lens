@@ -317,3 +317,31 @@ def test_explicit_but_undecided_payment_and_fulfilment_remain_gaps():
         "and delivery is pending confirmation.",
     )
     assert {item["field"] for item in result} == {"payment_method", "delivery_pickup"}
+
+
+
+def test_explicit_ecommerce_feature_list_closes_required_features_gap():
+    checklist = {"fields": [
+        {"field": "features", "label": "Required website features", "critical": True},
+    ]}
+    request = (
+        "Build an e-commerce website with homepage, product listing pages, "
+        "product detail pages, shopping cart, wishlist, product search, "
+        "product reviews, order tracking and admin dashboard."
+    )
+    assert detect_missing_fields({"features": ""}, checklist, request) == []
+
+
+def test_explicit_business_content_provision_closes_content_owner_gap():
+    checklist = {"fields": [
+        {"field": "content_owner", "label": "Who provides website content", "critical": False},
+    ]}
+    request = "The business will provide product images, descriptions and branding materials."
+    assert detect_missing_fields({"content_owner": ""}, checklist, request) == []
+
+
+def test_content_owner_remains_missing_when_source_does_not_assign_responsibility():
+    checklist = {"fields": [
+        {"field": "content_owner", "label": "Who provides website content", "critical": False},
+    ]}
+    assert detect_missing_fields({"content_owner": ""}, checklist, "Build a clothing website.")
