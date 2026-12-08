@@ -507,7 +507,12 @@ function App() {
         reconciliationWarning = ` Conflict check unavailable: ${err.message}`
       }
     }
-    const conflictFields = new Set(conflicts.map(item => item.field))
+    const conflictFields = new Set((result.missing_fields || []).filter(item =>
+      conflicts.some(conflict =>
+        conflict.field.toLowerCase() === String(item.label || item.field).toLowerCase()
+        || conflict.field.toLowerCase() === String(item.field).replaceAll('_', ' ').toLowerCase()
+      )
+    ).map(item => item.field))
     const answerMap = new Map(entries)
     const updatedMissing = (result.missing_fields || []).map(item => {
       const answer = answerMap.get(item.field)
