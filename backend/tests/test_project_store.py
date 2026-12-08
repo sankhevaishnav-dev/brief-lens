@@ -1,3 +1,5 @@
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 
 from app.services import project_store
@@ -58,3 +60,21 @@ def test_invalid_token_cannot_update_or_read_history(isolated_database):
     assert project_store.update_project(created["id"], "invalid", {"name": "Changed"}) is None
     assert project_store.list_versions(created["id"], "invalid") is None
     assert project_store.get_project(created["id"], created["access_token"])["data"]["name"] == "Private project"
+
+
+
+def test_concurrent_updates_allocate_unique_versions_atomically(isolated_database):
+    created = project_store.create_project({"revision": 0})
+    project_id = created["id"]
+    token = created["access_token"]
+
+    def update(revision):
+        return project_store.update_project(project_id, token, {"revision": revision})
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        results = list(executor.map(update, range(1, 9)))
+
+    assert all(result is not None for result in results)
+    assert sorted(result["version"] for result in results) == list(range(2, 10))
+    versions = project_store.list_versions(project_id, token)
+    assert sorted(item["version"] for item in versions) == list(range(1, 10))
