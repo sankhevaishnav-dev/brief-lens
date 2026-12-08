@@ -399,8 +399,8 @@ IMPORTANT RULES:
 """
 
     response = None
-    primary_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-    fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
+    primary_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
     response_json_schema = build_gemini_response_json_schema(project_detail_fields)
     generation_config = types.GenerateContentConfig(
         response_mime_type="application/json",
