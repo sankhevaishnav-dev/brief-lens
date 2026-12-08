@@ -272,6 +272,40 @@ def test_does_not_use_fallback_for_non_transient_gemini_errors(monkeypatch):
 
 
 
+def test_groq_uses_strict_json_schema_response_format(monkeypatch):
+    captured = {}
+    payload = {"choices": [{"message": {"content": VALID_RESPONSE}}]}
+
+    class FakeResponse:
+        ok = True
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return payload
+
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        captured.update(kwargs)
+        return FakeResponse()
+
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setattr(ai_service.requests, "post", fake_post)
+
+    result = ai_service._generate_with_groq(
+        "Return a brief analysis as JSON.",
+        {"type": "object", "properties": {}, "required": [], "additionalProperties": False},
+    )
+
+    assert result.text == VALID_RESPONSE
+    assert captured["json"]["response_format"]["type"] == "json_schema"
+    schema_config = captured["json"]["response_format"]["json_schema"]
+    assert schema_config["name"] == "brief_analysis"
+    assert schema_config["strict"] is True
+    assert schema_config["schema"]["additionalProperties"] is False
+
+
 def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch):
     client = FakeClient([
         api_error(errors.ServerError, 503),
