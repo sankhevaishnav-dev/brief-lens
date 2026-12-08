@@ -1,0 +1,55 @@
+{
+  "project_type": "desktop_app",
+  "fields": [
+    {
+      "field": "operating_systems",
+      "label": "Supported operating systems and versions",
+      "critical": true
+    },
+    {
+      "field": "distribution",
+      "label": "Installer, signing and distribution method",
+      "critical": true
+    },
+    {
+      "field": "offline_support",
+      "label": "Offline behaviour and synchronisation",
+      "critical": false
+    },
+    {
+      "field": "data_storage",
+      "label": "Local and remote data storage",
+      "critical": true
+    },
+    {
+      "field": "user_roles",
+      "label": "User roles and permissions",
+      "critical": false
+    },
+    {
+      "field": "updates",
+      "label": "Application update and rollback process",
+      "critical": false
+    },
+    {
+      "field": "integrations",
+      "label": "Required OS or third-party integrations",
+      "critical": false
+    },
+    {
+      "field": "security",
+      "label": "Local data protection and permissions",
+      "critical": false
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
