@@ -532,3 +532,36 @@ def test_conflicting_deadline_without_model_date_extraction_adds_verified_quotes
     assert all(item["status"] == "Unclear" for item in date_requirements)
     assert all(item["verification_status"] == "quote_found" for item in date_requirements)
     assert all(item["source_quote"] in request for item in date_requirements)
+
+
+def test_retries_once_when_gemini_returns_invalid_json(monkeypatch):
+    client = FakeClient([
+        SimpleNamespace(text="{not valid json"),
+        SimpleNamespace(text=VALID_RESPONSE),
+    ])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["original_request"] == "Build a website for a bakery."
+    assert client.models.calls == 2
+    assert "previous response was invalid" in client.models.call_args[1]["contents"]
+
+
+def test_fails_closed_after_two_invalid_gemini_responses(monkeypatch):
+    client = FakeClient([
+        SimpleNamespace(text="{not valid json"),
+        SimpleNamespace(text="{still not valid json"),
+    ])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    with pytest.raises(json.JSONDecodeError):
+        ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert client.models.calls == 2
