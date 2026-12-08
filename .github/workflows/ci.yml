@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - round3-all-features
+      - round2-core-only
   pull_request:
     branches:
       - main
