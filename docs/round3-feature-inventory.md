@@ -36,13 +36,13 @@ The Round 1 workflow describes a builder manually pasting the client's reply bac
 | Feature | Baseline status | Round 3 work |
 |---|---|---|
 | Copy prioritised questions for client | Present | Retest |
-| Client response form | Missing as a complete workflow | Implement |
-| Paste client response back into BriefLens | Missing as a complete workflow | Implement |
-| Match answers to open questions / gaps | Missing | Implement with reviewable mapping |
-| Update TBC fields from client answers | Missing | Implement without treating unverified answers as original-request evidence |
-| Reanalyse follow-up answers and detect new conflicts | Missing | Implement |
-| Mark decisions resolved / still unclear / not applicable | Missing | Implement |
-| Recalculate readiness after answers | Partial foundation only | Connect to resolution state and test |
+| Client response form | Added in-product form for pasting client reply and mapping answers to each open field | Pending browser verification |
+| Paste client response back into BriefLens | Added paste-back field and manual mapping to open decisions | Pending browser verification |
+| Match answers to open questions / gaps | User maps each answer to a specific missing field; mapping is reviewable | Pending edge-case verification |
+| Update TBC fields from client answers | Follow-up answers stored with provenance separately from original request quotes | Pending verification |
+| Reanalyse follow-up answers and detect new conflicts | Not yet automated; user manually maps answers and marks still-unclear items | Not implemented; remains to build |
+| Mark decisions resolved / still unclear / not applicable | Added resolution states to client response workflow | Pending verification |
+| Recalculate readiness after answers | Recalculated from baseline score, resolved answers and N/A decisions | Pending calculation tests |
 
 ## C. Project storage and history
 
@@ -67,9 +67,9 @@ Round 1 page 8 names copy/export; page 11 explicitly lists task export as future
 | Copy brief | Present | Retest formatting and provenance |
 | Copy requirements/checklist | Present | Include source evidence and unresolved state consistently |
 | Copy client questions | Present | Retest |
-| Optional ReportLab PDF export (Round 1 page 8) | Missing | Implement polished PDF with evidence, decisions, deliverables and questions |
-| Print-friendly report | Partial browser capability only | Add intentional print stylesheet/layout |
-| Task export | Missing | Export approved deliverables/tasks in a practical documented format |
+| Optional ReportLab PDF export (Round 1 page 8) | Added ReportLab PDF builder and token-protected export endpoint | Pending dependency install and API test |
+| Print-friendly report | Added A4 print stylesheet for report view | Pending browser/print verification |
+| Task export | Added CSV export of task, description, status and source request | Pending browser verification |
 | Shareable project link | Missing | Evaluate and implement if privacy/security can be handled safely |
 
 ## E. Templates and domain coverage
@@ -93,7 +93,7 @@ Round 1 page 11 lists optional integrations as future scope but does not name sp
 
 | Feature | Baseline status | Round 3 work |
 |---|---|---|
-| Optional integrations capability | Not found | Define a small, safe integration boundary and implement at least one useful integration only after documenting its purpose, permissions, setup and verification |
+| Optional integrations capability | Added user-controlled .ics calendar-file export for explicit year-qualified deadlines; no third-party credentials or background sharing | Pending calendar import verification; direct calendar API connection not implemented |
 | Integration settings / credentials handling | Not found | Keep secrets server-side; provide explicit user configuration and safe failure behaviour |
 | Integration disclosure and privacy controls | Partial | Explain what data is sent, to whom and when; require user action before sharing |
 
@@ -104,7 +104,7 @@ Round 1 page 11 lists optional integrations as future scope but does not name sp
 | POST /api/briefs/analyze | Present | Preserve and regression-test |
 | Optional GET /api/briefs/{id} retrieval | Missing | Implement with persistence and access control |
 | Optional PATCH /api/briefs/{id} edits/review decisions | Missing | Implement with validation and version snapshots |
-| Optional GET /api/briefs/{id}/export | Missing | Implement PDF export endpoint if appropriate |
+| Optional GET /api/briefs/{id}/export | Added token-protected PDF export endpoint | Pending API test |
 | Brief / Requirement / Question / Version data model | Partial | Implement consistent relational records and references |
 | API documentation and error contracts | Present partially | Update and test all new endpoints |
 
@@ -193,3 +193,7 @@ This section records actual Round 3 branch changes separately from the baseline 
 **Next implementation sequence:** connect the UI to save/retrieve/update/delete APIs; implement the client response form and paste-back workflow with provenance; add export endpoints (PDF and task format); add domain-specific templates; then implement and verify a documented optional integration. After all Round 1 items are implemented, prioritise the Round 2 score-driving reliability, technical-depth and usability improvements.
 
 | Frontend project API integration | Save, retrieve on open, update on save, and server deletion are wired in `frontend/src/App.jsx` | Pending frontend lint/build and live API workflow |
+
+| Project version history UI | Added history panel and explicit restore confirmation; restores are new snapshots | Pending browser/API verification |
+| PDF dependency | Added `reportlab==4.2.5` to backend requirements | Pending install/build verification |
+| Project payload validation | Added JSON-serializable payload check and 500 KB limit | Pending schema tests |
