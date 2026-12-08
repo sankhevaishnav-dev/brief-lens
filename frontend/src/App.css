@@ -126,3 +126,9 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 :root[data-theme="dark"] .readiness-blockers strong,:root[data-theme="dark"] .readiness-blockers span{color:#f0c2b8}
 :root[data-theme="dark"] .readiness-blockers span{background:#4b302e}
 @media(max-width:480px){.readiness-panel{padding:18px}.readiness-value{font-size:29px}}
+.review-confirmation{margin-top:20px;padding:15px 16px;border:1px solid #dce7e4;border-radius:12px;background:#f8faf9}
+.review-confirmation label{display:flex;align-items:flex-start;gap:11px;color:#536579;font-size:11px;line-height:1.7;cursor:pointer}
+.review-confirmation input{width:16px;height:16px;flex:0 0 16px;margin:2px 0 0;accent-color:var(--teal)}
+.secondary-button:disabled{opacity:.5;cursor:not-allowed}
+:root[data-theme="dark"] .review-confirmation{background:#2b2944;border-color:#403d59}
+:root[data-theme="dark"] .review-confirmation label{color:#d2cfea}
