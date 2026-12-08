@@ -457,3 +457,19 @@ The returned analysis was reviewed from the developer-supplied production output
 **Result: PASS** for this specific production analysis output, including mobile-app routing, explicit requirement extraction, unresolved-field handling, blocker detection and question-to-gap linking.
 
 **Evidence limitations:** This is a developer-supplied output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run. This single case does not establish general accuracy across all mobile-app requests.
+
+## Production smoke test — e-commerce website (9 December 2026)
+
+The developer submitted an e-commerce website request through the production application and supplied the resulting analysis for review. The original request described an e-commerce website for a clothing brand with product listings, product details, a shopping cart, online payment and customer accounts.
+
+**Observed correct behaviour:**
+- Product listings, product details, shopping cart, online payment and customer accounts were marked **Confirmed**, each with matching source wording.
+- The analysis surfaced these unresolved website decisions: number of pages, additional required website features, project deadline, payment method, definition of project completion, delivery or pickup options, website-content ownership and project budget.
+- The five high-priority fields (page count, required features, deadline, payment method and completion criteria) were identified as critical blockers.
+- Eight relevant clarification questions were generated, and each question was linked to its corresponding missing field.
+- The payment capability was correctly distinguished from the unresolved launch payment policy: online payment is a requested capability, but the exact payment method/launch policy remains to be clarified.
+- The supplied output contained website-specific questions and no mobile-app-specific fields.
+
+**Result: PASS** for this specific production analysis output, including website routing, extraction of explicit e-commerce requirements, relevant gap detection, blocker prioritisation and question-to-gap linking.
+
+**Evidence limitations:** This is a developer-supplied production output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run. This single case does not establish general accuracy across all website requests.
