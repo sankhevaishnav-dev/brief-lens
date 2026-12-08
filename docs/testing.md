@@ -406,7 +406,7 @@ This is an internally inconsistent classification. The source quote proves that 
 
 ### Evidence boundaries
 
-These observations apply to the specific production runs above. They do not establish that all project types are routed correctly or that semantic classification is generally reliable. No screenshots, browser console logs, network traces or timestamped API responses were captured for these additional checks. A deterministic backend safeguard and a regression test for explicitly undecided budget/authentication requirements have now been committed on `main` (commits `b6c269d` and `701c717`). The automated test has not yet been run in the project environment, and the production scenario has not yet been retested. Treat the defect as fix-implemented but not yet verified; do not claim the production issue is resolved until both checks pass.
+These observations apply to the specific production runs above. They do not establish that all project types are routed correctly or that semantic classification is generally reliable. No screenshots, browser console logs, network traces or timestamped API responses were captured for these additional checks. A deterministic backend safeguard and regression test for explicitly undecided budget/authentication requirements were committed on `main`; subsequent fixes corrected the word-boundary matching issue. The 8 December 2026 current-status update at the top of this document records the developer-reported passing focused regression tests and production retest, superseding this earlier pending status. Treat this as evidence for the specific regression only, not proof that all semantic classification cases are correct.
 
 
 
