@@ -209,7 +209,17 @@ function App() {
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const deleteProject = (id) => {
+  const deleteProject = async (id) => {
+    const project = projects.find(item => item.id === id)
+    if (project?.persisted) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/briefs/${id}`, { method: 'DELETE' })
+        if (!response.ok && response.status !== 404) throw new Error('Delete failed')
+      } catch {
+        setNotice('Could not delete the saved brief from SQLite. Please try again.')
+        return
+      }
+    }
     setProjects(current => current.filter(project => project.id !== id))
     if (activeProjectId === id) setActiveProjectId(null)
   }
