@@ -680,3 +680,41 @@ def test_groq_fallback_avoids_provider_json_mode_for_nested_brief_response(monke
     assert "response_format" not in captured["json"]
     assert captured["json"]["max_tokens"] == 8192
     assert "Return only the JSON object requested" in captured["json"]["messages"][0]["content"]
+
+
+
+def test_unrequested_documentation_deliverable_is_removed(monkeypatch):
+    request = "Build a clothing e-commerce website with a shopping cart."
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["deliverables"] = [
+        {"item": "E-commerce website", "desc": "Clothing store with shopping cart."},
+        {"item": "Project documentation and user guide", "desc": "Technical and user documentation."},
+    ]
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai(request)
+
+    assert len(result["deliverables"]) == 1
+    assert result["deliverables"][0]["item"] == "E-commerce website"
+
+
+def test_explicitly_requested_documentation_deliverable_is_preserved(monkeypatch):
+    request = "Build a clothing e-commerce website and include a user guide."
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["deliverables"] = [
+        {"item": "User guide", "desc": "A guide for store administrators."},
+    ]
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai(request)
+
+    assert len(result["deliverables"]) == 1
+    assert result["deliverables"][0]["item"] == "User guide"
