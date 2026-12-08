@@ -38,8 +38,8 @@ def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
     payment_phrase = re.compile(
         r"\b(?:(?:online|card|credit|debit)\s+){0,2}payments?\b"
         r"(?:\s+(?:gateway|integration|functionality|capability|processing))?"
-        r"(?:\s+(?:that\s+)?(?:remains?|is|will\s+remain|will\s+be)"
-        r"\s+disabled\s+at\s+launch)?",
+        r"(?:\s+(?:(?:that\s+)?(?:remains?|is|are|will\s+remain|will\s+be)\s+)?"
+        r"disabled\s+at\s+launch)?",
         re.IGNORECASE,
     )
 
