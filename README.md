@@ -7,14 +7,18 @@ BriefLens turns informal client project requests into structured, reviewable pro
 ## Features
 
 - Analyse a pasted project request.
-- Classify supported requests as website, mobile app or general software.
+- Classify requests into website, mobile app, general software, e-commerce, restaurant booking, fitness booking, inventory management, dashboard, API, portal and desktop-app templates.
 - Extract requirements with Confirmed or Unclear status and source quotes.
 - Verify whether each returned quote appears in the original request.
 - Detect missing checklist fields and critical blockers.
 - Generate follow-up questions linked to unresolved fields.
 - Review deliverables and edit the generated project brief.
 - Copy the brief, checklist and questions separately.
-- Save and reopen projects in the current browser workspace.
+- Save projects to SQLite with token-protected retrieval, editing, version history, restore and deletion.
+- Transfer a private project access backup between devices.
+- Paste client replies back, map answers to open decisions and recalculate readiness without overwriting original-request evidence.
+- Detect supported payment-policy and explicit-deadline conflicts between original requests and client follow-ups.
+- Export evidence-backed PDF reports, CSV task lists, print-friendly reports and calendar `.ics` files from verified year-qualified deadline quotes.
 
 ## Live application
 
@@ -28,6 +32,7 @@ The live frontend and backend have been exercised together. On 8 December 2026, 
 
 - Frontend: React 19 and Vite
 - Backend: Python, FastAPI and Pydantic
+- Persistence and export: SQLite and ReportLab
 - AI providers: Google Gemini (primary, with a second Gemini model as same-provider fallback) and optional Groq (independent fallback when configured)
 - Frontend hosting: Vercel
 - Backend hosting: Render
@@ -42,10 +47,10 @@ backend/
   app/
     routes/     FastAPI endpoints
     schemas/    Pydantic request/response models
-    services/   AI analysis pipeline
+    services/   AI analysis, SQLite project store and PDF export
     rules/      Project classification, gaps, blockers and questions
     validator/  Source quote verification
-    checklists/ Project-type checklist JSON files
+    checklists/ Project-type checklist JSON files (11 supported categories)
   tests/        Backend automated tests
 docs/           Architecture, testing, evaluation, demo and issue log
 ```
@@ -119,6 +124,19 @@ Request:
 
 The API validates the request and returns structured analysis including the original request, requirements, missing fields, critical blockers, deliverables, client questions, project details and an editable brief. Check the current Pydantic schema for the exact response contract and validation limits.
 
+### Project storage and export
+
+- `POST /api/briefs` — save a JSON project payload; returns a project ID and one-time bearer token.
+- `GET /api/briefs/{id}` — retrieve a project using `X-Project-Token`.
+- `PATCH /api/briefs/{id}` — save an edited project and create a new version.
+- `GET /api/briefs/{id}/versions` — list version snapshots.
+- `POST /api/briefs/{id}/restore` — restore a snapshot as a new version.
+- `DELETE /api/briefs/{id}` — delete the project and its snapshots.
+- `GET /api/briefs/{id}/export` — generate a PDF report using the project token.
+- `POST /api/briefs/reconcile` — detect supported payment-policy and explicit-deadline conflicts in a pasted follow-up reply.
+
+The bearer token is a password-equivalent credential. The browser stores it with the saved project; the private JSON backup allows a user to transfer project access to another device. Anyone who obtains the token or backup can access that project. There is no account login, token recovery or public share link.
+
 ### Health endpoints
 
 - `GET /` — API welcome/status response
@@ -132,7 +150,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The developer-reported full backend test run on 8 December 2026 completed with **120 passed and 1 warning**. The warning text and test-environment metadata were not supplied, so they are not characterised here. A separate live production regression check on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements are classified as **Unclear** and remain **TBC**. These are developer-reported results, not an independent audit or a complete accuracy benchmark. See [docs/testing.md](docs/testing.md) for the test record and evidence limitations.
+The previously developer-reported baseline backend test run on 8 December 2026 completed with **120 passed and 1 warning** before the current Round 3 persistence, PDF, follow-up and template additions. New Round 3 tests have been added but have not yet been executed in the project environment. A separate live production regression check on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements are classified as **Unclear** and remain **TBC**. These are developer-reported results, not an independent audit or a complete accuracy benchmark. See [docs/testing.md](docs/testing.md) for the test record and evidence limitations.
 
 ## Environment variables
 
@@ -144,19 +162,23 @@ The developer-reported full backend test run on 8 December 2026 completed with *
 | `GROQ_API_KEY` | Backend | Optional secret key enabling independent Groq fallback |
 | `GROQ_MODEL` | Backend | Groq chat model |
 | `FRONTEND_ORIGINS` | Backend | Comma-separated allowed browser origins |
+| `BRIEFLENS_DB_PATH` | Backend | Writable SQLite database file path; configure a persistent Render disk/volume for durable production storage |
 | `VITE_API_URL` | Frontend | Base URL of the FastAPI backend |
 
 Never commit actual API keys or environment files. Variables prefixed with `VITE_` are exposed to browser code and must never contain secrets.
 
 ## Privacy and responsible use
 
-Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if the independent fallback is configured and invoked. The frontend saves workspace data, including saved projects, in this browser's `localStorage`; this is browser-local persistence, not a server-side account or cloud-sync feature. Anyone with access to the same browser profile may be able to view that stored workspace. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review generated output with the client before sharing or treating it as an agreed specification.
+Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if the independent fallback is configured and invoked. The frontend saves drafts and private project access tokens in this browser's `localStorage`. Saved project payloads are also stored in SQLite on the backend. Server-side durability depends on configuring `BRIEFLENS_DB_PATH` to a persistent Render disk; the default process filesystem may be ephemeral. A private JSON backup transfers the bearer token between devices, so anyone who obtains it can access the project. There is no account login, token rotation or recovery. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review generated output with the client before sharing or treating it as an agreed specification.
 
 ## Known limitations
 
 - Literal quote matching checks phrase presence, not semantic correctness.
 - Vague-language and exclusion detection use deterministic patterns and may miss paraphrases or context.
-- Project classification and checklist selection support only the implemented categories and patterns.
+- Project classification uses phrase-based rules for the listed categories and may misclassify ambiguous requests.
+- Follow-up conflict reconciliation currently covers explicit payment-policy and year-qualified deadline conflicts, not every semantic contradiction.
+- Calendar export only uses a year-qualified date in a Confirmed requirement with a verified source quote.
+- Server-side persistence is not durable until a persistent Render disk is configured; the new APIs and UI require full local and production verification.
 - Contradiction detection is not a complete semantic capability; ambiguous or conflicting requests require human review.
 - AI output can be incomplete or incorrect. Missing information should remain TBC until confirmed.
 - A completeness score measures checklist information coverage, not project success or semantic correctness; critical blockers must be reviewed separately.
