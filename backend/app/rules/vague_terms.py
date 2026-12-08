@@ -84,13 +84,31 @@ def has_ambiguous_deadline(original_text: str) -> bool:
 
 
 
-def has_conflicting_deadlines(original_text: str) -> bool:
-    """Detect distinct calendar dates both presented as project deadlines."""
-    date_pattern = (
-        r"\b(?:by|before|no later than|deadline(?: is)?|launch(?: by| on)?)\s+"
-        r"(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|"
-        r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|"
-        r"\d{4}-\d{2}-\d{2})"
+def extract_deadline_dates(original_text: str) -> list:
+    """Return exact date strings explicitly tied to deadlines, excluding labelled milestones."""
+    date_pattern = re.compile(
+        r"\b(?:by|before|no later than|deadline(?:\s+is)?|"
+        r"launch(?:\s+by|\s+on)?)\s+"
+        r"(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+(?:\s+\d{4})?|"
+        r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|"
+        r"\d{4}-\d{2}-\d{2})",
+        re.IGNORECASE,
     )
-    dates = {match.group(1).casefold() for match in re.finditer(date_pattern, original_text, re.IGNORECASE)}
-    return len(dates) > 1
+
+    dates = []
+    for match in date_pattern.finditer(original_text):
+        # A date explicitly introduced as a milestone is not the final project deadline.
+        preceding_text = original_text[max(0, match.start() - 24):match.start()]
+        if re.search(r"\bmilestone\s*$", preceding_text, re.IGNORECASE):
+            continue
+        dates.append(match.group(1))
+    return dates
+
+
+def has_conflicting_deadlines(original_text: str) -> bool:
+    """Detect distinct dates presented as project deadlines, excluding labelled milestones."""
+    normalized_dates = {
+        " ".join(date.casefold().replace(",", "").split())
+        for date in extract_deadline_dates(original_text)
+    }
+    return len(normalized_dates) > 1

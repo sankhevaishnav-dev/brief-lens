@@ -20,6 +20,7 @@ from app.rules.vague_terms import (
     apply_vague_terms_to_requirements,
     has_ambiguous_deadline,
     has_conflicting_deadlines,
+    extract_deadline_dates,
 )
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers, canonical_gap, sort_missing_fields_by_priority
@@ -655,14 +656,29 @@ IMPORTANT RULES:
             "This deadline conflicts with another date stated in the request; "
             "confirm one agreed project deadline."
         )
+        # Do not let an AI-selected date survive in the editable brief or deliverables.
+        result_data["brief"]["timeline"] = (
+            "TBC — conflicting deadline dates were provided; confirm the agreed final deadline."
+        )
+        for deliverable in result_data["deliverables"]:
+            description = str(deliverable.get("desc", ""))
+            if re.search(
+                r"\b(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+|"
+                r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?)",
+                description,
+                re.IGNORECASE,
+            ):
+                deliverable["desc"] = (
+                    "Delivery date to be confirmed because the request contains conflicting deadlines."
+                )
         date_pattern = (
-            r"\b(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|"
-            r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|"
+            r"\b(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+(?:\s+\d{4})?|"
+            r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|"
             r"\d{4}-\d{2}-\d{2})\b"
         )
         conflicting_dates = {
-            match.group(0).casefold()
-            for match in re.finditer(date_pattern, original_text, re.IGNORECASE)
+            date.casefold()
+            for date in extract_deadline_dates(original_text)
         }
 
         for requirement in result_data["requirements"]:

@@ -57,7 +57,7 @@ Say:
 
 Show the repository README, docs/architecture.md and docs/testing.md.
 
-State the latest full backend test result as **120 passed, 1 warning**, developer-reported local execution. The warning text and exact environment details for that run were not supplied. Also state that the mobile-app regression and selected edit/copy workflows were manually retested in production. Do not present these as independent audits, user research, or a measured accuracy percentage.
+State the latest full backend test result as **149 passed, 1 warning**, developer-reported local execution. The developer-reported run used Windows, Python 3.12.10 and pytest 9.2.0; the warning detail and duration were not supplied. Also state that the mobile-app regression and selected edit/copy workflows were manually retested in production. Do not present these as independent audits, user research, or a measured accuracy percentage.
 
 Close:
 
