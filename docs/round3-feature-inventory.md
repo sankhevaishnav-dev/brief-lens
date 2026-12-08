@@ -40,7 +40,7 @@ The Round 1 workflow describes a builder manually pasting the client's reply bac
 | Paste client response back into BriefLens | Added paste-back field and manual mapping to open decisions | Pending browser verification |
 | Match answers to open questions / gaps | User maps each answer to a specific missing field; mapping is reviewable | Pending edge-case verification |
 | Update TBC fields from client answers | Follow-up answers stored with provenance separately from original request quotes | Pending verification |
-| Reanalyse follow-up answers and detect new conflicts | Not yet automated; user manually maps answers and marks still-unclear items | Not implemented; remains to build |
+| Reanalyse follow-up answers and detect new conflicts | Added deterministic reconciliation endpoint for payment-policy and explicit deadline conflicts; no LLM re-analysis of replies yet | Pending API/UI tests; semantic conflict coverage remains limited |
 | Mark decisions resolved / still unclear / not applicable | Added resolution states to client response workflow | Pending verification |
 | Recalculate readiness after answers | Recalculated from baseline score, resolved answers and N/A decisions | Pending calculation tests |
 
@@ -79,13 +79,13 @@ Round 1 page 8 names copy/export; page 11 explicitly lists task export as future
 | Website checklist | Present | Expand and validate conditional fields |
 | Mobile application checklist | Present | Expand platforms, roles, auth, integrations and feature-specific decisions |
 | General software checklist | Present | Expand and improve domain selection |
-| Additional project-type templates (Round 1 pages 8 and 11) | Partial | Add and validate dedicated templates |
-| E-commerce / online ordering | Partial within website rules | Dedicated requirements and payment/fulfilment separation |
-| Restaurant booking | Partial within website rules | Booking-specific constraints and no inferred payments/delivery |
-| Fitness/class booking | Partial conditional fields | Improve applicability and end-to-end tests |
+| Additional project-type templates (Round 1 pages 8 and 11) | Added dedicated templates for e-commerce, restaurant booking, fitness booking, inventory, dashboard, API, portal and desktop app; template contract validation added | Pending full analysis/evaluation tests |
+| E-commerce / online ordering | Dedicated e-commerce checklist and targeted questions | Pending analysis verification |
+| Restaurant booking | Dedicated reservation checklist and targeted questions | Pending analysis verification |
+| Fitness/class booking | Dedicated class booking checklist, applicability rules and targeted questions | Pending analysis verification |
 | Inventory/stock software | Partial conditional fields | Improve applicability and questions |
-| Dashboard / API / portal / desktop software templates | Not established as dedicated templates | Add appropriate categories/checklists |
-| Reusable template schema and validation | Partial JSON checklist structure | Formalise and test template loading |
+| Dashboard / API / portal / desktop software templates | Dedicated templates and category detection added | Pending analysis verification |
+| Reusable template schema and validation | Added checklist type/field/label/duplicate/critical-flag validation and template loading tests | Pending test execution |
 
 ## F. Optional integrations
 
@@ -197,3 +197,6 @@ This section records actual Round 3 branch changes separately from the baseline 
 | Project version history UI | Added history panel and explicit restore confirmation; restores are new snapshots | Pending browser/API verification |
 | PDF dependency | Added `reportlab==4.2.5` to backend requirements | Pending install/build verification |
 | Project payload validation | Added JSON-serializable payload check and 500 KB limit | Pending schema tests |
+
+| Domain-specific question generation | Added targeted question templates for e-commerce, restaurant booking, fitness, inventory, dashboard, API, portal and desktop categories | Pending test execution |
+| Follow-up conflict reconciliation | Added `POST /api/briefs/reconcile` and regression tests for payment/deadline contradictions | Pending test execution; does not detect every semantic contradiction |
