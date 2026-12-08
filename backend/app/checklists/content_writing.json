@@ -1,0 +1,17 @@
+{
+  "project_type": "content_writing",
+  "fields": [
+    {"field": "content_goal", "label": "Content goal and intended outcome", "critical": true},
+    {"field": "content_types", "label": "Content types and deliverables", "critical": true},
+    {"field": "audience", "label": "Target audience", "critical": true},
+    {"field": "tone_voice", "label": "Tone of voice and style", "critical": false},
+    {"field": "length_volume", "label": "Length and content volume", "critical": true},
+    {"field": "research_sources", "label": "Research sources and fact-checking expectations", "critical": false},
+    {"field": "keywords_seo", "label": "Keywords and SEO requirements", "critical": false},
+    {"field": "content_owner", "label": "Who supplies source material", "critical": false},
+    {"field": "revision_rounds", "label": "Revision and approval process", "critical": false},
+    {"field": "deadline", "label": "Project deadline", "critical": true},
+    {"field": "budget", "label": "Project budget", "critical": false},
+    {"field": "acceptance_criteria", "label": "Definition of content completion", "critical": true}
+  ]
+}

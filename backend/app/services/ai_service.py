@@ -32,6 +32,59 @@ from app.rules.contradiction_detection import detect_payment_policy_conflict
 load_dotenv()
 
 
+
+def sanitize_payment_conflict_outputs(result_data: dict) -> dict:
+    """Prevent either side of a detected payment contradiction becoming settled scope."""
+    payment_phrase = re.compile(
+        r"\b(?:(?:online|card|credit|debit)\s+){0,2}payments?\b"
+        r"(?:\s+(?:gateway|integration|functionality|capability|processing))?"
+        r"(?:\s+(?:(?:that\s+)?(?:remains?|is|are|will\s+remain|will\s+be)\s+)?"
+        r"disabled\s+at\s+launch)?",
+        re.IGNORECASE,
+    )
+
+    project_details = result_data.get("project_details", {})
+    if isinstance(project_details, dict) and "payment_method" in project_details:
+        project_details["payment_method"] = ""
+
+    brief = result_data.get("brief", {})
+    if isinstance(brief, dict):
+        for field, value in brief.items():
+            if not isinstance(value, str) or not payment_phrase.search(value):
+                continue
+
+            # A disputed payment policy is not an exclusion. Do not let the
+            # model turn either side of the conflict into an out-of-scope item.
+            if field == "exclusions":
+                brief[field] = "TBC"
+                continue
+
+            sanitized_value = payment_phrase.sub("payment policy TBC", value)
+            # Remove model-generated qualifiers left around the replaced phrase,
+            # including parenthetical or trailing "enabled/disabled at launch".
+            sanitized_value = re.sub(
+                r"(payment policy TBC)(?:\s+policy\s+TBC)?\s*(?:\([^)]*\))?(?:\s+(?:enabled|disabled)(?:\s+at\s+launch)?)?",
+                r"\1",
+                sanitized_value,
+                flags=re.IGNORECASE,
+            )
+            brief[field] = sanitized_value
+
+    for deliverable in result_data.get("deliverables", []):
+        if not isinstance(deliverable, dict):
+            continue
+        description = deliverable.get("desc", "")
+        if isinstance(description, str) and payment_phrase.search(description):
+            sanitized_description = payment_phrase.sub("payment policy TBC", description)
+            deliverable["desc"] = re.sub(
+                r"(payment policy TBC)(?:\s+policy\s+TBC)?\s*(?:\([^)]*\))?(?:\s+(?:enabled|disabled)(?:\s+at\s+launch)?)?",
+                r"\1",
+                sanitized_description,
+                flags=re.IGNORECASE,
+            )
+
+    return result_data
+
 def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -> list:
     """Avoid presenting subjective style words as settled deliverable specifications."""
     subjective_terms = {
@@ -177,20 +230,25 @@ def build_gemini_response_json_schema(project_detail_fields: dict) -> dict:
     }
 
 
-def _generate_with_groq(prompt: str):
-    """Use Groq's OpenAI-compatible chat API as an independent provider fallback."""
+def _generate_with_groq(prompt: str, response_json_schema: dict):
+    """Use Groq with a secondary model when the preferred model is rate-limited."""
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         raise ValueError("GROQ_API_KEY is not configured.")
 
-    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
-    response = requests.post(
-        "https://api.groq.com/openai/v1/chat/completions",
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json",
-        },
-        json={
+    preferred_model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
+    secondary_model = os.getenv("GROQ_FALLBACK_MODEL", "openai/gpt-oss-20b")
+    models = [preferred_model]
+    if secondary_model and secondary_model != preferred_model:
+        models.append(secondary_model)
+
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+
+    def request_model(model: str):
+        request_payload = {
             "model": model,
             "messages": [
                 {
@@ -199,17 +257,72 @@ def _generate_with_groq(prompt: str):
                 },
                 {"role": "user", "content": prompt},
             ],
-            "response_format": {"type": "json_object"},
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "brief_analysis",
+                    "strict": True,
+                    "schema": response_json_schema,
+                },
+            },
             "temperature": 0.1,
-        },
-        timeout=45,
-    )
-    response.raise_for_status()
-    payload = response.json()
-    content = payload["choices"][0]["message"]["content"]
-    if not content:
-        raise ValueError("Groq returned an empty response.")
-    return SimpleNamespace(text=content)
+        }
+        response = requests.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers=headers,
+            json=request_payload,
+            timeout=30,
+        )
+
+        if not response.ok:
+            error_payload = {}
+            try:
+                error_payload = response.json()
+            except (ValueError, requests.exceptions.JSONDecodeError):
+                pass
+            error_code = error_payload.get("error", {}).get("code")
+            print(f"Groq model {model} HTTP status: {response.status_code}")
+
+            # A schema-generation rejection is model/format-specific, so recover
+            # once with JSON Object Mode and keep local Pydantic validation mandatory.
+            if response.status_code == 400 and error_code == "json_validate_failed":
+                print(
+                    f"Groq model {model} rejected strict structured output; "
+                    "retrying once with JSON Object Mode and local schema validation."
+                )
+                request_payload["response_format"] = {"type": "json_object"}
+                response = requests.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers=headers,
+                    json=request_payload,
+                    timeout=30,
+                )
+
+        if not response.ok:
+            print(f"Groq model {model} error response: {response.text[:1000]}")
+        response.raise_for_status()
+        payload = response.json()
+        content = payload["choices"][0]["message"]["content"]
+        if not content:
+            raise ValueError(f"Groq model {model} returned an empty response.")
+        return SimpleNamespace(text=content, model=model)
+
+    last_rate_limit_error = None
+    for index, model in enumerate(models):
+        try:
+            return request_model(model)
+        except requests.exceptions.HTTPError as exc:
+            status_code = getattr(exc.response, "status_code", None)
+            if status_code != 429 or index == len(models) - 1:
+                raise
+            last_rate_limit_error = exc
+            print(
+                f"Groq model {model} is rate-limited (HTTP 429); "
+                f"switching to secondary model {models[index + 1]}."
+            )
+
+    # Defensive guard: the loop normally returns or raises.
+    raise last_rate_limit_error or RuntimeError("No Groq model could be selected.")
 
 
 def analyze_with_ai(original_text: str) -> dict:
@@ -224,7 +337,7 @@ def analyze_with_ai(original_text: str) -> dict:
     # The SDK's HttpOptions.timeout is expressed in milliseconds.
     client = genai.Client(
         api_key=api_key,
-        http_options=types.HttpOptions(timeout=45000),
+        http_options=types.HttpOptions(timeout=25000),
     )
 
     project_type = detect_project_type(original_text)
@@ -342,49 +455,39 @@ IMPORTANT RULES:
 """
 
     response = None
-    primary_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
-    fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
+    active_provider = "Gemini"
+    active_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    generation_started_at = time.perf_counter()
+    primary_model = active_model
+    fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
     response_json_schema = build_gemini_response_json_schema(project_detail_fields)
     generation_config = types.GenerateContentConfig(
         response_mime_type="application/json",
         response_json_schema=response_json_schema,
     )
 
+    retryable_gemini_statuses = {408, 429, 500, 502, 503, 504}
     try:
-        for attempt in range(3):
-            try:
-                response = client.models.generate_content(
-                    model=primary_model,
-                    contents=prompt,
-                    config=generation_config,
-                )
-                break
-
-            except errors.APIError as e:
-                # Retry transient provider errors before considering a model fallback.
-                status_code = getattr(e, "code", None)
-                if status_code not in (408, 429, 500, 502, 503, 504):
-                    raise
-                if attempt == 2:
-                    raise
-
-                wait_time = 2 ** (attempt + 1)
-                print(
-                    f"Gemini model {primary_model} temporarily unavailable. "
-                    f"Retrying in {wait_time} seconds..."
-                )
-                time.sleep(wait_time)
+        response = client.models.generate_content(
+            model=primary_model,
+            contents=prompt,
+            config=generation_config,
+        )
+        active_provider = "Gemini"
+        active_model = primary_model
 
     except errors.APIError as primary_error:
-        # Switch models only for sustained service overload; do not mask quota,
-        # authentication, validation, or other provider errors with a fallback.
-        if getattr(primary_error, "code", None) != 503:
+        # Fail over immediately for transient provider failures. Repeatedly
+        # retrying an overloaded model adds latency without improving availability.
+        status_code = getattr(primary_error, "code", None)
+        if status_code not in retryable_gemini_statuses:
             raise
         if fallback_model == primary_model:
             raise
 
         print(
-            "Gemini primary model remained unavailable after retries; trying configured fallback model."
+            f"Gemini primary model {primary_model} failed (HTTP {status_code}); "
+            f"switching immediately to {fallback_model}."
         )
         try:
             response = client.models.generate_content(
@@ -392,16 +495,24 @@ IMPORTANT RULES:
                 contents=prompt,
                 config=generation_config,
             )
-        except errors.APIError:
+            active_provider = "Gemini"
+            active_model = fallback_model
+        except errors.APIError as fallback_error:
             # Gemini's second model is not an independent provider. If it also
-            # fails, try Groq when a separate provider key is configured.
-            if not os.getenv("GROQ_API_KEY"):
+            # fails transiently, use Groq's strict JSON Schema mode.
+            fallback_status = getattr(fallback_error, "code", None)
+            if fallback_status not in retryable_gemini_statuses or not os.getenv("GROQ_API_KEY"):
                 raise
-            print("Gemini fallback failed; trying configured independent provider.")
-            response = _generate_with_groq(prompt)
+            print(
+                f"Gemini fallback model {fallback_model} failed "
+                f"(HTTP {fallback_status}); switching to Groq structured output."
+            )
+            response = _generate_with_groq(prompt, response_json_schema)
+            active_provider = "Groq"
+            active_model = getattr(response, "model", os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"))
 
     if not response or not response.text:
-        raise ValueError("Gemini returned an empty response.")
+        raise ValueError(f"{active_provider} model {active_model} returned an empty response.")
 
     # A provider can return syntactically invalid or schema-incompatible JSON
     # despite JSON-mode configuration. Retry once with explicit correction
@@ -416,23 +527,35 @@ IMPORTANT RULES:
             if validation_attempt == 1:
                 raise
             print(
-                "Gemini returned invalid analysis JSON; retrying once with "
+                f"{active_provider} model {active_model} returned invalid analysis JSON; retrying once with "
                 "the required response structure."
             )
-            response = client.models.generate_content(
-                model=primary_model,
-                contents=(
-                    prompt
-                    + "\n\nYour previous response was invalid. "
-                    "Return a corrected JSON object that strictly matches "
-                    "the supplied schema and includes every required field."
-                ),
-                config=generation_config,
+            correction_prompt = (
+                prompt
+                + "\n\nYour previous response was invalid. "
+                "Return a corrected JSON object that strictly matches "
+                "the supplied schema and includes every required field."
             )
+            if active_provider == "Groq":
+                response = _generate_with_groq(correction_prompt, response_json_schema)
+            else:
+                response = client.models.generate_content(
+                    model=active_model,
+                    contents=correction_prompt,
+                    config=generation_config,
+                )
             if not response or not response.text:
-                raise ValueError("Gemini returned an empty response after validation retry.")
+                raise ValueError(
+                    f"{active_provider} model {active_model} returned an empty response after validation retry."
+                )
     else:
-        raise validation_error or ValueError("Gemini returned invalid analysis JSON.")
+        raise validation_error or ValueError(f"{active_provider} model {active_model} returned invalid analysis JSON.")
+
+    generation_elapsed = time.perf_counter() - generation_started_at
+    print(
+        f"AI analysis succeeded using {active_provider} model {active_model} "
+        f"(generation and validation: {generation_elapsed:.2f}s)."
+    )
 
     result_data = result.model_dump()
 
@@ -486,6 +609,8 @@ IMPORTANT RULES:
     # Deterministically detect opposing payment instructions instead of trusting
     # the model to select one side of a contradiction.
     payment_conflict = detect_payment_policy_conflict(original_text)
+    if payment_conflict:
+        result_data = sanitize_payment_conflict_outputs(result_data)
     if payment_conflict:
         conflict_reason = payment_conflict["reason"]
         for quote in (payment_conflict["positive_quote"], payment_conflict["negative_quote"]):
@@ -721,6 +846,17 @@ IMPORTANT RULES:
         result_data["client_questions"],
         project_type=project_type,
     )
+
+    # A detected payment-policy conflict needs a neutral, explicit resolution
+    # question; do not let a generic AI question imply either policy is settled.
+    if payment_conflict:
+        for question in result_data["client_questions"]:
+            if canonical_gap(question.get("linked_gap", "")) == canonical_gap(
+                payment_conflict["field"]
+            ):
+                question["question"] = payment_conflict["question"]
+                question["priority"] = "high"
+                break
 
     # Final filter to prevent excluded questions from appearing.
     result_data["client_questions"] = [

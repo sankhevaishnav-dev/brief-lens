@@ -54,6 +54,18 @@ def detect_project_type(text: str) -> str:
 
     if any(f" {term} " in value for term in mobile_terms):
         return "mobile_app"
+    # Explicit writing work takes precedence over a website mention such as "website copy".
+    if any(term in value for term in ("write ", "writing ", "copywriting", "blog writing", "article writing", "website copy", "technical writing", "documentation")):
+        return "content_writing"
+
+    if any(term in value for term in ("graphic design", "logo design", "brand identity", "visual identity", "brand design")):
+        return "graphic_design"
+    if any(term in value for term in ("content writing", "copywriting", "blog writing", "article writing", "website copy", "technical writing", "documentation")):
+        return "content_writing"
+    if any(term in value for term in ("marketing campaign", "social media campaign", "advertising campaign", "seo campaign", "digital campaign")):
+        return "marketing_campaign"
     if any(f" {term} " in value for term in website_terms):
         return "website"
+
+
     return "general_software"
