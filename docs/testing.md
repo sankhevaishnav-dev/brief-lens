@@ -439,3 +439,14 @@ The following automated tests have been added on `round3-all-features` after the
 A GitHub Actions workflow was added to run the backend test suite and frontend lint/build on pushes to `round3-all-features`. At the time this section was written, the latest workflow runs were queued/in progress; no pass/fail result is claimed here. The new tests and frontend changes must pass CI and then be exercised manually against a persistent test database before the features are marked verified.
 
 The old 120-passed result is a baseline from before these changes. Do not report it as the current Round 3 test count.
+
+
+## Round 3 CI verification — 8 December 2026
+
+<badge>Passed</badge> GitHub Actions run [#34](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48032218629), commit `b2b6007c87819b32f85066facc8993f50719c1e3e938e541c919e309ce2ec9f6`:
+
+- Backend: **165 passed, 1 warning** in 1.06 seconds.
+- Frontend ESLint: passed.
+- Frontend production build: passed.
+
+The warning is a FastAPI telemetry dependency deprecation warning from `opentelemetry._logs`; it did not fail the suite. This is CI verification on Ubuntu/Python 3.12 and Node 22, not a substitute for local Windows checks or production smoke tests.
