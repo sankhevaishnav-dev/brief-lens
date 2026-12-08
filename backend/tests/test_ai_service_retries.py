@@ -649,3 +649,34 @@ def test_uses_groq_when_gemini_secondary_fails_with_non_api_exception(monkeypatc
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_calls) == 1
     assert client.models.models_used == ["gemini-primary-test"] * 3 + ["gemini-fallback-test"]
+
+
+
+def test_groq_fallback_avoids_provider_json_mode_for_nested_brief_response(monkeypatch):
+    response_payload = {
+        "choices": [{
+            "message": {"content": VALID_RESPONSE}
+        }]
+    }
+    class FakeResponse:
+        ok = True
+
+        def json(self):
+            return response_payload
+
+    captured = {}
+    def fake_post(url, **kwargs):
+        captured["url"] = url
+        captured.update(kwargs)
+        return FakeResponse()
+
+    monkeypatch.setenv("GROQ_API_KEY", "groq-test-key")
+    monkeypatch.setattr(ai_service.requests, "post", fake_post)
+
+    response = ai_service._generate_with_groq("Return the required BriefLens JSON.")
+
+    assert response.text == VALID_RESPONSE
+    assert captured["url"].endswith("/chat/completions")
+    assert "response_format" not in captured["json"]
+    assert captured["json"]["max_tokens"] == 8192
+    assert "Return only the JSON object requested" in captured["json"]["messages"][0]["content"]
