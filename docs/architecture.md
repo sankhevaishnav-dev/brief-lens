@@ -138,3 +138,8 @@ The Round 3 branch adds dedicated JSON templates for e-commerce, restaurant rese
 ### Cross-device transfer
 
 The workspace can export a small JSON access backup and import it on another device. The backup contains the project ID and bearer token, not a public URL. Treat the file like a password: send it only through a secure channel, delete unneeded copies and do not attach it to public issues or submissions. Import requires the backend database to be reachable and durable. There is no account recovery if the user loses the token.
+
+
+### Deadline evidence safeguards
+
+Relative deadlines (for example, "next month"), conflicting explicit dates, and explicit day/month dates without a year are kept unresolved. The backend clears the extracted deadline so the selected checklist returns it as TBC; yearless date requirements are downgraded to Unclear with the original source phrase retained. Calendar export independently requires a Confirmed requirement with a verified source quote containing a year-qualified date.
