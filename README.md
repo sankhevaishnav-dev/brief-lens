@@ -195,3 +195,8 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 ## Contribution and disclosure
 
 BriefLens was developed by the Techno Titans project team. Record each member's actual code, testing, design and documentation contributions in the submission materials; planned assignments are not proof of completed work. Disclose Gemini, Groq when configured/used, Vercel, Render, frameworks, libraries and material AI assistance according to the hackathon rules.
+
+
+## Round 2 quality plan
+
+See [the Round 2 win-focused improvement plan](docs/round2-win-priority-plan.md) for the next accuracy, gap-coverage, usability, reliability and evaluation priorities. The full implementation/status tracker is [docs/round3-feature-inventory.md](docs/round3-feature-inventory.md).
