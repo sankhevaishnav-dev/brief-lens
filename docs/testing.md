@@ -1,3 +1,5 @@
+> **Current status update — 8 December 2026 (supersedes older pending-status notes below):** The project developer reports that the complete backend suite now passes **120 tests with 1 warning**. The exact warning text, duration and environment details for this latest run were not supplied. The previously documented undecided-budget/authentication regression was fixed and the focused regression tests were reported passing; the deployed mobile-app scenario was then manually retested and both fields remained **Unclear/TBC**, with source wording preserved. Selected production edit/copy workflows were also manually checked. These are developer-reported results, not independent audits. Older sections below are retained as historical records and may describe the state before these later fixes; where they conflict, this dated update is the latest status. Do not infer that every listed edge case, metric or accessibility check has been completed.
+
 # BriefLens testing record
 
 ## Automated backend tests
