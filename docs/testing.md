@@ -538,3 +538,21 @@ Following the production contradiction test, the Round 2 branch now includes two
 2. **Web-application classification:** the generic phrases “web app”, “web application” and “web based application” no longer force the website checklist. A task-management web application now routes to the general-software checklist; explicit “website” requests continue to route to the website checklist. Project-type regression tests were added for both cases.
 
 **Verification status:** implementation and regression tests are committed to ui/round2-workspace-refinement. The tests have **not yet been executed** in the developer's local environment, and no production deployment or retest has occurred. Do not mark either defect fixed in production until the focused and full backend suites pass and the live contradiction scenario is retested.
+
+### Round 2 completion checklist — 9 December 2026
+
+- [x] Record the production e-commerce website smoke test.
+- [x] Record the production mobile-app smoke test.
+- [x] Record the production general task-management software smoke test.
+- [x] Record the vague-request handling smoke test.
+- [x] Record the contradictory email-notification scope defect.
+- [x] Add deterministic post-processing to prevent Unclear capability labels from appearing in deliverable and brief scope.
+- [x] Add a regression test for unresolved capability leakage.
+- [x] Route generic web applications to the general-software checklist while retaining explicit website routing.
+- [x] Add project-type regression tests for web applications and explicit websites.
+- [ ] Run the focused backend regression tests locally.
+- [ ] Run the complete backend suite and record the result.
+- [ ] Pull/deploy the verified branch changes to production.
+- [ ] Retest the contradictory email-notification request in production and confirm the deliverable excludes the disputed capability.
+- [ ] Retest the task-management web application and confirm general-software fields appear instead of website page-count/content-owner fields.
+- [ ] Re-run the production e-commerce and mobile-app smoke tests to check that routing changes caused no regressions.
