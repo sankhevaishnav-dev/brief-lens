@@ -60,6 +60,7 @@ function App() {
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [projects, setProjects] = useState(readStoredProjects)
   const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
+  const [activeProjectToken, setActiveProjectToken] = useState(draft.activeProjectToken || null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
   const syncedProjects = useMemo(() => {
@@ -96,23 +97,79 @@ function App() {
       deliverables,
       activeProjectId,
     }))
-  }, [request, result, brief, briefEdits, deliverables, activeProjectId])
-  const saveProject = () => {
+  }, [request, result, brief, briefEdits, deliverables, activeProjectId, activeProjectToken])
+  const saveProject = async () => {
     if (!result) return
-    const id = activeProjectId || crypto.randomUUID()
+    const payload = {
+      request: result.original_request,
+      result,
+      brief,
+      briefEdits,
+      deliverables,
+    }
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
-    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, briefEdits, deliverables }
-    setProjects(current => [project, ...current.filter(item => item.id !== id)])
-    setActiveProjectId(id)
-    setNotice('Project saved in this browser.')
+    try {
+      const response = await fetch(
+        activeProjectId && activeProjectToken
+          ? `${API_BASE_URL}/api/briefs/${encodeURIComponent(activeProjectId)}`
+          : `${API_BASE_URL}/api/briefs`,
+        {
+          method: activeProjectId && activeProjectToken ? 'PATCH' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(activeProjectToken ? { 'X-Project-Token': activeProjectToken } : {}),
+          },
+          body: JSON.stringify({ data: payload }),
+        },
+      )
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Server storage is unavailable.')
+      const id = data.id
+      const token = data.access_token || activeProjectToken
+      const project = {
+        id, accessToken: token, title, savedAt: data.created_at || new Date().toISOString(),
+        updatedAt: data.updated_at || new Date().toISOString(), ...payload,
+      }
+      setProjects(current => [project, ...current.filter(item => item.id !== id)])
+      setActiveProjectId(id)
+      setActiveProjectToken(token)
+      setNotice(`Project saved securely to the server (version ${data.version}). Keep this browser profile private because it stores the project access token.`)
+    } catch (err) {
+      // Preserve the existing local-only workflow if server persistence is not configured.
+      const id = activeProjectId || crypto.randomUUID()
+      const project = { id, title, savedAt: new Date().toISOString(), ...payload }
+      setProjects(current => [project, ...current.filter(item => item.id !== id)])
+      setActiveProjectId(id)
+      setActiveProjectToken(null)
+      setNotice(`Saved in this browser only. Server save failed: ${err.message}`)
+    }
   }
-  const openProject = (project) => {
-    setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
-    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice(''); setReviewConfirmed(false)
+  const openProject = async (project) => {
+    setActiveProjectId(project.id)
+    setActiveProjectToken(project.accessToken || null)
+    let selected = project
+    if (project.accessToken) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/briefs/${encodeURIComponent(project.id)}`, {
+          headers: { 'X-Project-Token': project.accessToken },
+        })
+        if (!response.ok) throw new Error('Could not retrieve the server copy.')
+        const saved = await response.json()
+        selected = { ...project, ...saved.data, id: saved.id, accessToken: project.accessToken }
+      } catch (err) {
+        setNotice(`Opened the browser copy. Server retrieval failed: ${err.message}`)
+      }
+    }
+    setRequest(selected.request || '')
+    setResult(selected.result || null)
+    setBrief(selected.brief || {})
+    setBriefEdits(selected.briefEdits || {})
+    setDeliverables(selected.deliverables || [])
+    setReviewConfirmed(false)
     setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
   const startNewProject = () => {
-    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
+    setActiveProjectId(null); setActiveProjectToken(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
