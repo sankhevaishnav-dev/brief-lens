@@ -106,6 +106,51 @@ def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -
     return deliverables
 
 
+def sanitize_unresolved_requirement_outputs(result_data: dict) -> dict:
+    """Keep Unclear requirements out of settled brief and deliverable scope."""
+    unresolved_terms = []
+    for requirement in result_data.get("requirements", []):
+        if requirement.get("status") != "Unclear":
+            continue
+        term = str(requirement.get("text", "")).strip()
+        # Requirement labels are short capability names; avoid using whole quoted clauses.
+        term = re.sub(r"^(?:the )?(?:requested )?", "", term, flags=re.IGNORECASE)
+        term = re.sub(r"\\s+(?:is|are|must|should|was|were)\\b.*$", "", term, flags=re.IGNORECASE)
+        term = term.strip(" .,:;")
+        if 2 <= len(term) <= 100:
+            unresolved_terms.append(term)
+
+    if not unresolved_terms:
+        return result_data
+
+    def remove_unresolved(text: str) -> str:
+        value = str(text or "")
+        for term in sorted(set(unresolved_terms), key=len, reverse=True):
+            escaped = re.escape(term)
+            # Remove a list item together with its joining comma/conjunction.
+            value = re.sub(rf",?\\s+(?:(?:and|or)\\s+)?{escaped}(?=\\s*[,.;]|\\s*$)", "", value, flags=re.IGNORECASE)
+            value = re.sub(rf"\\b{escaped}\\b", "", value, flags=re.IGNORECASE)
+        value = re.sub(r"\\s+", " ", value)
+        value = re.sub(r"\\s+([,.;])", r"\\1", value)
+        value = re.sub(r",\\s*,+", ",", value)
+        return value.strip(" ,.;")
+
+    for deliverable in result_data.get("deliverables", []):
+        if isinstance(deliverable, dict):
+            original = str(deliverable.get("desc", ""))
+            cleaned = remove_unresolved(original)
+            if cleaned != original.strip(" ,.;"):
+                deliverable["desc"] = cleaned or "Scope includes confirmed requirements only; unresolved items require clarification."
+
+    brief = result_data.get("brief", {})
+    if isinstance(brief, dict):
+        for field, value in brief.items():
+            if isinstance(value, str) and value.strip():
+                brief[field] = remove_unresolved(value)
+
+    return result_data
+
+
 def sanitize_subjective_design_preferences(project_details: dict, vague_results: list) -> dict:
     """Keep subjective style words from becoming settled design specifications."""
     subjective_terms = {
@@ -938,6 +983,9 @@ IMPORTANT RULES:
         vague_results,
     )
     result_data["requirements"] = deduplicate_requirements(result_data["requirements"])
+
+    # Contradictory/otherwise unresolved capabilities must not be repeated as settled scope.
+    result_data = sanitize_unresolved_requirement_outputs(result_data)
 
     detected_blockers = detect_critical_blockers(
         checklist_missing
