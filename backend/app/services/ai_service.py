@@ -359,6 +359,8 @@ IMPORTANT RULES:
 - Preserve negative requirements, such as "no online payments".
 - Every project_details value must be a string.
 - Every deliverable must be an object with item and desc fields.
+- Include only deliverables explicitly requested or directly supported by the client request.
+- Do not add documentation, manuals, user guides, or handover materials unless explicitly requested.
 - critical_blockers must be a list of strings.
 - Never ask about a feature explicitly excluded by the client.
 
@@ -652,6 +654,24 @@ IMPORTANT RULES:
     result_data["deliverables"] = sanitize_deliverable_descriptions(
         result_data["deliverables"], vague_results
     )
+
+    # Do not add documentation, manuals, or user guides as default scope.
+    # Keep these deliverables only when the client explicitly requested them.
+    documentation_requested = bool(re.search(
+        r"\\b(documentation|technical docs?|user guides?|manuals?|handover documents?)\\b",
+        original_text,
+        re.IGNORECASE,
+    ))
+    if not documentation_requested:
+        result_data["deliverables"] = [
+            item for item in result_data["deliverables"]
+            if not re.search(
+                r"\\b(documentation|technical docs?|user guides?|manuals?|handover documents?)\\b",
+                f"{item.get('item', '')} {item.get('desc', '')}",
+                re.IGNORECASE,
+            )
+        ]
+
     # A subjective style word is evidence of a preference, not a usable design specification.
     result_data["project_details"] = sanitize_subjective_design_preferences(
         result_data["project_details"], vague_results
