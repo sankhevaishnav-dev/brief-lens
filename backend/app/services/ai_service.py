@@ -394,13 +394,28 @@ IMPORTANT RULES:
                 contents=prompt,
                 config=generation_config,
             )
-        except errors.APIError:
+        except errors.APIError as fallback_error:
             # Gemini's second model is not an independent provider. If it also
             # fails, try Groq when a separate provider key is configured.
-            if not os.getenv("GROQ_API_KEY"):
+            groq_key_configured = bool(os.getenv("GROQ_API_KEY", "").strip())
+            print(
+                "Gemini fallback failed "
+                f"(error={type(fallback_error).__name__}, "
+                f"status={getattr(fallback_error, 'code', 'unknown')}); "
+                f"Groq key configured={groq_key_configured}."
+            )
+            if not groq_key_configured:
                 raise
-            print("Gemini fallback failed; trying configured independent provider.")
-            response = _generate_with_groq(prompt)
+            print("Attempting independent Groq provider fallback.")
+            try:
+                response = _generate_with_groq(prompt)
+            except requests.RequestException as groq_error:
+                print(
+                    "Groq fallback request failed "
+                    f"(error={type(groq_error).__name__}, "
+                    f"http_status={getattr(getattr(groq_error, 'response', None), 'status_code', 'unknown')})."
+                )
+                raise
 
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
