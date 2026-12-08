@@ -299,3 +299,43 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 @media(min-width:761px) and (max-width:980px){
   .report-content{gap:12px}
 }
+
+
+/* Round 2 optional workflow: client answers and persistent brief actions. */
+.client-response-form {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+.client-response-form .brief-field {
+  display: grid;
+  gap: 8px;
+}
+.client-response-form .brief-field > span {
+  color: var(--text-primary, #233b35);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.client-response-form textarea {
+  width: 100%;
+  min-height: 76px;
+  resize: vertical;
+  border: 1px solid var(--border, #dce6e1);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--surface, #fff);
+  color: var(--text-primary, #233b35);
+  font: inherit;
+}
+.client-response-form textarea:focus-visible {
+  outline: 3px solid rgba(30, 125, 104, .18);
+  border-color: #25836e;
+}
+#client-responses {
+  scroll-margin-top: 96px;
+}
+@media (max-width: 640px) {
+  .client-response-form .secondary-button {
+    width: 100%;
+  }
+}
