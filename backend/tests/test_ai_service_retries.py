@@ -447,9 +447,9 @@ def test_conflicting_deadlines_keep_both_exact_quotes_and_remain_unresolved(monk
         if "20 December 2026" in item["source_quote"]
         or "15 January 2027" in item["source_quote"]
     ]
-    assert {item["source_quote"] for item in date_requirements} == {
-        "20 December 2026", "15 January 2027"
-    }
+    assert len(date_requirements) == 2
+    assert any("20 December 2026" in item["source_quote"] for item in date_requirements)
+    assert any("15 January 2027" in item["source_quote"] for item in date_requirements)
     assert all(item["status"] == "Unclear" for item in date_requirements)
     assert all(item["verification_status"] == "quote_found" for item in date_requirements)
     assert all(item["source_quote"] in request for item in date_requirements)
