@@ -26,7 +26,7 @@ from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers, canonical_gap, sort_missing_fields_by_priority
 from app.rules.exclusion_detection import is_explicitly_excluded
 from app.rules.project_type import detect_project_type
-from app.rules.requirement_normalization import deduplicate_requirements, extract_explicit_page_count
+from app.rules.requirement_normalization import (deduplicate_requirements, extract_explicit_page_count, extract_explicit_mobile_app_features)
 from app.rules.readiness_score import calculate_readiness_score
 from app.rules.contradiction_detection import detect_payment_policy_conflict
 
@@ -611,6 +611,16 @@ IMPORTANT RULES:
         brief_data["acceptance_criteria"] = "TBC"
     elif not str(brief_data.get("acceptance_criteria", "")).strip():
         brief_data["acceptance_criteria"] = "TBC"
+
+    # Recover explicit mobile-app capabilities if the model omits them.
+    # Each recovered item uses an exact substring from the user's request.
+    if project_type == "mobile_app":
+        explicit_mobile_features = extract_explicit_mobile_app_features(original_text)
+        result_data["requirements"].extend(explicit_mobile_features)
+        if explicit_mobile_features and "features" in result_data["project_details"]:
+            result_data["project_details"]["features"] = ", ".join(
+                item["text"] for item in explicit_mobile_features
+            )
 
     result_data["requirements"] = verify_requirement_quotes(
         original_text,
