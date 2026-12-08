@@ -510,3 +510,22 @@ The developer submitted the deliberately vague request below through the product
 **Result: PASS with minor issue** for this specific production vague-input test. Unclear classification, non-invention, gap detection, blocker prioritisation and question-to-gap linking behaved as expected; the explanation should explicitly address subjective descriptors as well as the vague timing.
 
 **Evidence limitations:** This is a developer-supplied production output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run. This single case does not establish general accuracy for all vague requests.
+
+## Production regression test — contradictory feature exclusion and inclusion (9 December 2026)
+
+The developer submitted this request through the production application and supplied the resulting analysis:
+
+> Build a task management web application with task creation, assignment and progress tracking. Do not include email notifications or payment functionality. The application must support email notifications.
+
+**Observed correct behaviour:**
+- Task creation, assignment and progress tracking were marked **Confirmed** with matching source phrases.
+- Email notifications were marked **Unclear**, with both contradictory statements quoted in the explanation.
+- Payment functionality was correctly retained as an explicit exclusion.
+
+**Defects / concerns:**
+- The generated deliverable nevertheless states that the application “supports ... email notifications”. This promotes an unresolved, contradictory requirement into settled scope. The deliverable should omit this capability or explicitly identify it as pending clarification.
+- The analysis asks website-specific questions about page count and content ownership. Although the request calls the product a “web application”, it is a task-management software product; the applicability of generic website fields should be reviewed. The output does not establish whether the website-specific checklist is appropriate for this application type.
+
+**Result: PARTIAL.** Contradiction detection and preservation of the explicit payment exclusion passed, but deliverable generation is inconsistent with the Unclear status of email notifications. Project-type gap selection also needs review.
+
+**Evidence limitations:** This is a developer-supplied production output, not an independently captured browser session. No screenshot, browser console/network trace or timestamped API response was supplied. Editing, copy actions, persistence and failure-state handling were not tested in this run.
