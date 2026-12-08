@@ -49,12 +49,12 @@ def has_conflicting_deadlines(original_text: str) -> bool:
 def extract_explicit_mobile_app_features(original_text: str) -> list:
     """Extract a small set of clearly stated mobile-app capabilities with exact quotes."""
     patterns = (
-        (r"\\btrack attendance\\b", "Attendance tracking"),
-        (r"\\battendance tracking\\b", "Attendance tracking"),
-        (r"\\btrack (?:the )?exam schedules?\\b", "Exam schedule tracking"),
-        (r"\\bexam schedule tracking\\b", "Exam schedule tracking"),
-        (r"\\btrack (?:the )?class schedules?\\b", "Class schedule tracking"),
-        (r"\\btrack (?:the )?grades?\\b", "Grade tracking"),
+        (r"\btrack attendance\b", "Attendance tracking"),
+        (r"\battendance tracking\b", "Attendance tracking"),
+        (r"\btrack (?:the )?exam schedules?\b", "Exam schedule tracking"),
+        (r"\bexam schedule tracking\b", "Exam schedule tracking"),
+        (r"\btrack (?:the )?class schedules?\b", "Class schedule tracking"),
+        (r"\btrack (?:the )?grades?\b", "Grade tracking"),
     )
     found = []
     seen = set()

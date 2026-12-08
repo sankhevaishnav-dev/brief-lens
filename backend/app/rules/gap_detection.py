@@ -106,8 +106,8 @@ def detect_missing_fields(
             value = "Explicit features stated in the original request"
 
         if field_name in {"content_owner", "content_provider", "content_responsibility"} and re.search(
-            r"\b(?:the )?(?:business|client|customer|we|i)\\s+will\\s+provide\\b.{0,160}\\b(content|images?|descriptions?|branding|copy|text|materials?)\\b|"
-            r"\b(content|images?|descriptions?|branding|copy|text|materials?)\\b.{0,100}\\bprovided by\\s+(?:the )?(?:business|client|customer)\\b",
+            r"\b(?:the )?(?:business|client|customer|we|i)\s+will\s+provide\\b.{0,160}\\b(content|images?|descriptions?|branding|copy|text|materials?)\\b|"
+            r"\b(content|images?|descriptions?|branding|copy|text|materials?)\\b.{0,100}\\bprovided by\s+(?:the )?(?:business|client|customer)\\b",
             str(original_text),
             re.IGNORECASE | re.DOTALL,
         ):
