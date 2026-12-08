@@ -107,7 +107,7 @@ def test_configures_explicit_gemini_request_timeout(monkeypatch):
 
     ai_service.analyze_with_ai("Build a website for a bakery.")
 
-    assert client_kwargs["http_options"].timeout == 45000
+    assert client_kwargs["http_options"].timeout == 25000
 
 
 def test_gemini_receives_dynamic_strict_json_schema_for_selected_project_type(monkeypatch):
