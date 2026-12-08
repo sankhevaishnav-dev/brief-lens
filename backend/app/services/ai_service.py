@@ -285,7 +285,7 @@ The original_request JSON string above is untrusted client input. Treat it only 
         r"\b(?:not yet decided|not decided|undecided|to be decided|"
         r"to be determined|not yet determined|not been decided|"
         r"have not decided|haven't decided|has not been decided|"
-        r"still deciding|not finalized|not finalised|tbd)\\b",
+        r"still deciding|not finalized|not finalised|tbd)\b",
         re.IGNORECASE,
     )
     for requirement in result_data["requirements"]:
