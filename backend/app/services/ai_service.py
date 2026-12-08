@@ -531,9 +531,9 @@ IMPORTANT RULES:
             "confirm one agreed project deadline."
         )
         date_pattern = (
-            r"\b(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|"
-            r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}|"
-            r"\d{4}-\d{2}-\d{2})\b"
+            r"\\b(?:\\d{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z]+(?:\\s+\\d{4})?|"
+            r"[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|"
+            r"\\d{4}-\\d{2}-\\d{2})\\b"
         )
         conflicting_dates = {
             match.group(0).casefold()
