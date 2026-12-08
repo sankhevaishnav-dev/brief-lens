@@ -1,0 +1,16 @@
+{
+  "project_type": "marketing_campaign",
+  "fields": [
+    {"field": "campaign_goal", "label": "Campaign goal and intended outcome", "critical": true},
+    {"field": "target_audience", "label": "Target audience", "critical": true},
+    {"field": "channels", "label": "Marketing channels and platforms", "critical": true},
+    {"field": "key_message", "label": "Core message and call to action", "critical": true},
+    {"field": "campaign_assets", "label": "Required campaign assets", "critical": false},
+    {"field": "budget", "label": "Campaign budget and media spend", "critical": true},
+    {"field": "timeline", "label": "Campaign schedule and duration", "critical": true},
+    {"field": "success_metrics", "label": "Success metrics and reporting", "critical": true},
+    {"field": "brand_guidelines", "label": "Brand guidelines and approvals", "critical": false},
+    {"field": "dependencies", "label": "Required access, inputs and dependencies", "critical": false},
+    {"field": "acceptance_criteria", "label": "Definition of campaign completion", "critical": true}
+  ]
+}
