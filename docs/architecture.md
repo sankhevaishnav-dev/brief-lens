@@ -115,3 +115,14 @@ Set `BRIEFLENS_DB_PATH` to an explicit writable SQLite file path in each deploym
 ### Browser token handling
 
 The frontend stores the project bearer token in the same browser-local saved-project record as the project ID. This supports later retrieval and edits from that browser profile, but it means anyone with access to the browser profile or a successful same-origin script injection could potentially obtain the token. Do not use a shared/public browser profile for sensitive briefs. Never place the token in a URL, analytics event or application log. This is a lightweight private-project capability, not a full multi-user account system.
+
+
+## Round 3 exports and client follow-up
+
+- The report UI now supports a pasted client reply plus manually mapped answers for each open checklist field. Resolved, still-unclear and not-applicable states are recorded with explicit follow-up provenance. These answers do not overwrite the original request or its source quotes. The readiness calculation uses the baseline score and recalculates when answers are applied. Save the project to persist the update and create a version snapshot.
+- The saved-project PDF endpoint uses ReportLab and returns a report containing the original request, requirements and source quotes, open decisions, blockers, deliverables, client questions, editable brief, follow-up answers and readiness caveat. It requires the same project bearer token.
+- The task export is CSV with task, description, completion state and source request. CSV was selected as a portable format; Round 1 did not prescribe a format.
+- Calendar interoperability is provided as a user-triggered `.ics` file export. It only exports a deadline when the brief contains a year-qualified ISO date (`YYYY-MM-DD`); relative or yearless dates are deliberately not guessed. The user imports the file into their calendar. This is a file-based integration, not a direct calendar account connection.
+- A print stylesheet provides an A4-friendly report layout.
+
+These workflows are newly added on the working branch and require local lint/build, backend test, API, browser and production persistence verification before they can be called release-ready.
