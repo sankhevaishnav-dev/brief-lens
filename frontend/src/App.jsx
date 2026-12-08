@@ -64,6 +64,36 @@ function App() {
   const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
+  useEffect(() => {
+    let cancelled = false
+    fetch(`${API_BASE_URL}/api/briefs?limit=50`)
+      .then(response => response.ok ? response.json() : Promise.reject(new Error('Saved briefs unavailable')))
+      .then(data => {
+        if (cancelled || !Array.isArray(data.briefs)) return
+        const remote = data.briefs.map(item => ({
+          id: item.id,
+          title: item.title || item.original_request || 'Untitled project',
+          savedAt: item.created_at,
+          updatedAt: item.updated_at,
+          request: item.original_request || '',
+          result: item.result || null,
+          brief: item.brief || {},
+          briefEdits: item.brief_edits || {},
+          deliverables: item.deliverables || [],
+          clientResponses: item.client_responses || {},
+          persisted: true,
+        }))
+        setProjects(current => {
+          const localOnly = current.filter(project => !project.persisted)
+          return [...remote, ...localOnly]
+        })
+      })
+      .catch(() => {
+        // Local browser projects remain available if the API is offline.
+      })
+    return () => { cancelled = true }
+  }, [])
+
   const syncedProjects = useMemo(() => {
     if (!activeProjectId) return projects
 
