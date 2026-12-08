@@ -658,7 +658,7 @@ IMPORTANT RULES:
     # Do not add documentation, manuals, or user guides as default scope.
     # Keep these deliverables only when the client explicitly requested them.
     documentation_requested = bool(re.search(
-        r"\\b(documentation|technical docs?|user guides?|manuals?|handover documents?)\\b",
+        r"\b(documentation|technical docs?|user guides?|manuals?|handover documents?)\b",
         original_text,
         re.IGNORECASE,
     ))
@@ -666,7 +666,7 @@ IMPORTANT RULES:
         result_data["deliverables"] = [
             item for item in result_data["deliverables"]
             if not re.search(
-                r"\\b(documentation|technical docs?|user guides?|manuals?|handover documents?)\\b",
+                r"\b(documentation|technical docs?|user guides?|manuals?|handover documents?)\b",
                 f"{item.get('item', '')} {item.get('desc', '')}",
                 re.IGNORECASE,
             )
