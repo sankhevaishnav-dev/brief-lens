@@ -68,3 +68,32 @@ def test_preserves_both_exact_source_sentences():
     assert result is not None
     assert result["positive_quote"] in request
     assert result["negative_quote"] in request
+
+
+def test_payment_conflict_keeps_generated_brief_and_deliverables_unresolved():
+    from app.services.ai_service import sanitize_payment_conflict_outputs
+
+    result = {
+        "project_details": {"payment_method": "Card payments disabled at launch"},
+        "brief": {
+            "project_overview": "Clothing ecommerce website with online card payments disabled at launch.",
+            "objectives": "Deliver the store by 15 January 2027 within ₹80,000.",
+            "scope": "Build the store with delivery, pickup and card payment integration that remains disabled at launch.",
+        },
+        "deliverables": [
+            {
+                "item": "Ecommerce Website",
+                "desc": "Clothing store with delivery and pickup, plus a card payment gateway that remains disabled at launch.",
+            }
+        ],
+    }
+
+    sanitized = sanitize_payment_conflict_outputs(result)
+
+    assert sanitized["project_details"]["payment_method"] == ""
+    assert "payment policy TBC" in sanitized["brief"]["project_overview"]
+    assert "15 January 2027" in sanitized["brief"]["objectives"]
+    assert "payment policy TBC" in sanitized["brief"]["scope"]
+    assert "payment policy TBC" in sanitized["deliverables"][0]["desc"]
+    assert "disabled at launch" not in sanitized["brief"]["scope"]
+    assert "disabled at launch" not in sanitized["deliverables"][0]["desc"]
