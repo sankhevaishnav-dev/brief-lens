@@ -9,7 +9,7 @@ flowchart TD
   C --> D[Pydantic request validation]
   D --> E[Project type detection]
   E --> F[Load matching JSON checklist]
-  F --> G[Gemini analysis service]
+  F --> G[Gemini analysis service with optional Groq fallback]
   G --> H[Pydantic response validation]
   H --> I[Exact quote verification]
   I --> J[Deterministic gap and exclusion checks]
@@ -60,9 +60,9 @@ Groq is an independent provider, not a guaranteed free service. Model availabili
 
 - Frontend: Vercel
 - Backend: Render
-- AI provider: Google Gemini
+- AI providers: Google Gemini (primary and secondary models), with optional Groq fallback when configured.
 
-The production frontend is configured through `VITE_API_URL`. The backend uses `FRONTEND_ORIGINS` to configure CORS. Keep Gemini credentials on the backend only.
+The production frontend is configured through `VITE_API_URL`. The backend uses `FRONTEND_ORIGINS` to configure CORS. Keep Gemini and Groq credentials on the backend only.
 
 ## Data handling, privacy and security
 
@@ -71,7 +71,7 @@ The Round 1 plan calls for data minimisation, disclosure when an external AI ser
 | Area | Current implementation / evidence | Limitation or user guidance |
 |---|---|---|
 | Primary data source | The user's pasted project request is the source text for extraction. Project-type checklists and question templates are local repository files; the core flow does not require an external project dataset or model training. | Do not add unnecessary personal or confidential details to a request. |
-| External AI processing | The backend sends request text to Google Gemini through the `google-genai` SDK. The frontend displays a notice that Gemini processes the text. | The application does not establish or guarantee Google's provider-side retention, review or training policy. Consult the applicable Google service terms and settings; do not make a zero-retention claim. |
+| External AI processing | The backend sends request text to Google Gemini through the `google-genai` SDK. If the configured Gemini attempts fail under the documented fallback conditions and `GROQ_API_KEY` is configured, the backend may send the request to Groq through its OpenAI-compatible API. The frontend discloses both potential providers. | The application does not establish or guarantee either provider's retention, review or training policy. Consult the applicable Google and Groq service terms and settings; do not make a zero-retention claim. |
 | API credentials | `GEMINI_API_KEY` is read by the backend; the frontend uses only the public API base URL. | Keep the key in the backend hosting environment and out of source control, browser code and screenshots. |
 | Input/output validation | The API enforces request-length validation; the response is parsed and validated against the Pydantic response model before downstream verification/rules. | Validation improves structure and bounds but does not guarantee correct interpretation. Human review remains required. |
 | Browser workspace storage | The current draft, analysis, edited brief, deliverable state and saved projects are stored in the current browser profile's `localStorage`. | There is no server-side project database or cross-device sync. Shared browser profiles may expose stored content to other users of that profile. The application does not document an automatic expiry/retention period. Clear the browser site's local storage to remove locally retained workspace data. |
@@ -83,7 +83,7 @@ This table distinguishes implemented controls from planned controls and evidence
 
 ## Human review
 
-The generated report is a decision-support draft, not a contract or a guaranteed interpretation. Review every requirement and source quote, resolve TBC fields, inspect blockers and edit the brief before sharing it. Pasted text is sent to Gemini for analysis and the frontend also retains workspace data in browser `localStorage`; users should avoid unnecessary sensitive or confidential content, especially on shared devices.
+The generated report is a decision-support draft, not a contract or a guaranteed interpretation. Review every requirement and source quote, resolve TBC fields, inspect blockers and edit the brief before sharing it. Pasted text is sent to Gemini for analysis and may be sent to Groq if the configured fallback is used. The frontend also retains workspace data in browser `localStorage`; users should avoid unnecessary sensitive or confidential content, especially on shared devices.
 
 ## Known architecture limitations
 
