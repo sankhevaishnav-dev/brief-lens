@@ -584,19 +584,17 @@ function App() {
         reconciliationWarning = ` Conflict check unavailable: ${err.message}`
       }
     }
+    const normalizeGap = value => String(value || '').replaceAll('_', ' ').toLowerCase()
+    const matchesConflict = (conflict, item) =>
+      normalizeGap(conflict.field) === normalizeGap(item.label || item.field)
+      || normalizeGap(conflict.field) === normalizeGap(item.field)
     const conflictFields = new Set((result.missing_fields || []).filter(item =>
-      conflicts.some(conflict =>
-        conflict.field.toLowerCase() === String(item.label || item.field).replaceAll('_', ' ').toLowerCase()
-        || conflict.field.toLowerCase() === String(item.field).replaceAll('_', ' ').toLowerCase()
-      )
+      conflicts.some(conflict => matchesConflict(conflict, item))
     ).map(item => item.field))
     const answerMap = new Map(entries)
-    const updatedMissing = (result.missing_fields || []).map(item => {
+    const mappedMissing = (result.missing_fields || []).map(item => {
       const answer = answerMap.get(item.field)
-      const matchingConflict = conflicts.find(conflict =>
-        conflict.field.toLowerCase() === String(item.label || item.field).toLowerCase()
-        || conflict.field.toLowerCase() === String(item.field).replaceAll('_', ' ').toLowerCase()
-      )
+      const matchingConflict = conflicts.find(conflict => matchesConflict(conflict, item))
       if (!answer && !matchingConflict) return item
       return {
         ...item,
@@ -606,6 +604,18 @@ function App() {
         ...(matchingConflict ? { conflict_reason: matchingConflict.reason } : {}),
       }
     })
+    const newConflictGaps = conflicts
+      .filter(conflict => !(result.missing_fields || []).some(item => matchesConflict(conflict, item)))
+      .map(conflict => ({
+        field: conflict.field,
+        value: 'TBC',
+        priority: 'high',
+        resolution_status: 'unclear',
+        client_answer: '',
+        conflict_reason: conflict.reason,
+        answer_provenance: 'Client follow-up conflict requires confirmation',
+      }))
+    const updatedMissing = [...mappedMissing, ...newConflictGaps]
     if (conflictFields.size) {
       setClientAnswers(current => Object.fromEntries(Object.entries(current).map(([field, answer]) => [
         field,
@@ -615,7 +625,7 @@ function App() {
     const resolvedCount = updatedMissing.filter(item => item.resolution_status === 'resolved' && item.client_answer).length
     const notApplicableCount = updatedMissing.filter(item => item.resolution_status === 'not_applicable').length
     const base = result.base_readiness_score || result.readiness_score || {}
-    const total = Math.max(0, Number(base.total_fields || 0) - notApplicableCount)
+    const total = Math.max(0, Number(base.total_fields || 0) + newConflictGaps.length - notApplicableCount)
     const resolved = Math.min(total, Number(base.resolved_fields || 0) + resolvedCount)
     const resolvedLabels = updatedMissing
       .filter(item => item.resolution_status === 'resolved' || item.resolution_status === 'not_applicable')
@@ -627,6 +637,15 @@ function App() {
       ...result,
       missing_fields: updatedMissing,
       base_readiness_score: base,
+      requirements: (result.requirements || []).map(requirement => {
+        const searchable = `${requirement.text || ''} ${requirement.source_quote || ''}`.toLowerCase()
+        const matchingConflict = conflicts.find(conflict => {
+          if (conflict.type === 'payment_policy') return /payment|checkout/i.test(searchable)
+          if (conflict.type === 'deadline') return /deadline|launch|date/i.test(searchable)
+          return searchable.includes(normalizeGap(conflict.field))
+        })
+        return matchingConflict ? { ...requirement, status: 'Unclear', reason: matchingConflict.reason } : requirement
+      }),
       critical_blockers: [...new Set([...remainingBlockers, ...conflicts.map(item => item.reason)])],
       followup_conflicts: [...(result.followup_conflicts || []), ...conflicts],
       client_questions: [
@@ -656,12 +675,12 @@ function App() {
         ...base,
         total_fields: total,
         resolved_fields: resolved,
-        unresolved_fields: (base.unresolved_fields || []).filter(field =>
-          !resolvedLabels.includes(String(field).toLowerCase())
-        ),
-        critical_unresolved: (base.critical_unresolved || []).filter(field =>
-          !resolvedLabels.includes(String(field).toLowerCase())
-        ),
+        unresolved_fields: [...new Set([...(base.unresolved_fields || []).filter(field =>
+          !resolvedLabels.includes(normalizeGap(field))
+        ), ...newConflictGaps.map(item => item.field)])],
+        critical_unresolved: [...new Set([...(base.critical_unresolved || []).filter(field =>
+          !resolvedLabels.includes(normalizeGap(field))
+        ), ...newConflictGaps.map(item => item.field)])],
         score: total ? Math.round((resolved / total) * 100) : 100,
       },
     }
