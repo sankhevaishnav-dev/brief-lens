@@ -629,7 +629,15 @@ function App() {
       base_readiness_score: base,
       critical_blockers: [...new Set([...remainingBlockers, ...conflicts.map(item => item.reason)])],
       followup_conflicts: [...(result.followup_conflicts || []), ...conflicts],
-      client_questions: [...(result.client_questions || []), ...conflicts.map(item => ({ question: item.question, priority: 'high', linked_gap: item.field }))],
+      client_questions: [
+        ...(result.client_questions || []).filter(question =>
+          !updatedMissing.some(item =>
+            ['resolved', 'not_applicable'].includes(item.resolution_status)
+            && String(question.linked_gap || '').toLowerCase().includes(String(item.label || item.field).toLowerCase())
+          )
+        ),
+        ...conflicts.map(item => ({ question: item.question, priority: 'high', linked_gap: item.field })),
+      ],
       client_responses: [
         ...(result.client_responses || []),
         {
@@ -677,12 +685,12 @@ function App() {
   const copyBrief = () => copyText(Object.entries(brief).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value || 'TBC'}${briefEdits[key] ? '\n[User-edited; not verified against the original request]' : ''}`).join('\n\n'), 'Project brief')
   const copyChecklist = () => {
     const requirements = (result.requirements || []).map(item => `${item.status}: ${item.text}\nSource: ${item.source_quote || 'Not provided'}${item.reason ? `\nReason: ${item.reason}` : ''}`)
-    const missing = (result.missing_fields || []).map(item => `Missing: ${item.field} — ${item.value || 'TBC'} (${item.priority})`)
+    const missing = (result.missing_fields || []).filter(item => !['resolved', 'not_applicable'].includes(item.resolution_status)).map(item => `Missing: ${item.field} — ${item.value || 'TBC'} (${item.priority})`)
     const blockers = (result.critical_blockers || []).map(item => `Critical blocker: ${item}`)
     const outputs = deliverables.map(item => `Deliverable: [${item.done ? 'x' : ' '}] ${item.item} — ${item.desc}`)
     copyText([...requirements, ...missing, ...blockers, ...outputs].join('\n\n'), 'Checklist')
   }
-  const copyQuestions = () => copyText((result.client_questions || []).map((item, index) => `${index + 1}. [${item.priority}] ${item.question}\nLinked gap: ${item.linked_gap}`).join('\n\n'), 'Client questions')
+  const copyQuestions = () => copyText((result.client_questions || []).filter(item => !(result.missing_fields || []).some(field => ['resolved', 'not_applicable'].includes(field.resolution_status) && String(item.linked_gap || '').toLowerCase().includes(String(field.label || field.field).toLowerCase()))).map((item, index) => `${index + 1}. [${item.priority}] ${item.question}\nLinked gap: ${item.linked_gap}`).join('\n\n'), 'Client questions')
 
   const requirements = result?.requirements || []
   const confirmed = requirements.filter(item => item.status === 'Confirmed')
