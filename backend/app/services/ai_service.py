@@ -20,6 +20,7 @@ from app.rules.vague_terms import (
     apply_vague_terms_to_requirements,
     has_ambiguous_deadline,
     has_conflicting_deadlines,
+    extract_deadline_dates,
 )
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers, canonical_gap, sort_missing_fields_by_priority
@@ -551,8 +552,8 @@ IMPORTANT RULES:
             r"\d{4}-\d{2}-\d{2})\b"
         )
         conflicting_dates = {
-            match.group(0).casefold()
-            for match in re.finditer(date_pattern, original_text, re.IGNORECASE)
+            date.casefold()
+            for date in extract_deadline_dates(original_text)
         }
 
         for requirement in result_data["requirements"]:
