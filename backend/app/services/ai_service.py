@@ -46,7 +46,7 @@ def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -
 
     for deliverable in deliverables:
         description = str(deliverable.get("desc", ""))
-        if any(re.search(rf"\\b{re.escape(term)}\\b", description, re.IGNORECASE) for term in flagged_terms):
+        if any(re.search(rf"\b{re.escape(term)}\b", description, re.IGNORECASE) for term in flagged_terms):
             deliverable["desc"] = "Design specifications need client clarification."
     return deliverables
 
