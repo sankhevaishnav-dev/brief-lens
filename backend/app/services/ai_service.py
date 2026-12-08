@@ -722,6 +722,17 @@ IMPORTANT RULES:
         project_type=project_type,
     )
 
+    # A detected payment-policy conflict needs a neutral, explicit resolution
+    # question; do not let a generic AI question imply either policy is settled.
+    if payment_conflict:
+        for question in result_data["client_questions"]:
+            if canonical_gap(question.get("linked_gap", "")) == canonical_gap(
+                payment_conflict["field"]
+            ):
+                question["question"] = payment_conflict["question"]
+                question["priority"] = "high"
+                break
+
     # Final filter to prevent excluded questions from appearing.
     result_data["client_questions"] = [
         question for question in result_data["client_questions"]
