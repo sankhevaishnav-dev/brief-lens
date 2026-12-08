@@ -87,11 +87,11 @@ def has_ambiguous_deadline(original_text: str) -> bool:
 def has_conflicting_deadlines(original_text: str) -> bool:
     """Detect distinct dates presented as project deadlines, excluding labelled milestones."""
     date_pattern = re.compile(
-        r"\\b(?:by|before|no later than|deadline(?:\\s+is)?|"
-        r"launch(?:\\s+by|\\s+on)?)\\s+"
-        r"(\\d{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z]+(?:\\s+\\d{4})?|"
-        r"[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|"
-        r"\\d{4}-\\d{2}-\\d{2})",
+        r"\b(?:by|before|no later than|deadline(?:\s+is)?|"
+        r"launch(?:\s+by|\s+on)?)\s+"
+        r"(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+(?:\s+\d{4})?|"
+        r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|"
+        r"\d{4}-\d{2}-\d{2})",
         re.IGNORECASE,
     )
 
@@ -99,7 +99,7 @@ def has_conflicting_deadlines(original_text: str) -> bool:
     for match in date_pattern.finditer(original_text):
         # A date explicitly introduced as a milestone is not the final project deadline.
         preceding_text = original_text[max(0, match.start() - 24):match.start()]
-        if re.search(r"\\bmilestone\\s*$", preceding_text, re.IGNORECASE):
+        if re.search(r"\bmilestone\s*$", preceding_text, re.IGNORECASE):
             continue
         dates.add(" ".join(match.group(1).casefold().replace(",", "").split()))
 
