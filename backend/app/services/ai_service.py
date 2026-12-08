@@ -204,7 +204,7 @@ def _generate_with_groq(prompt: str):
             # they reach our Pydantic validator. Enforce JSON in the prompt and
             # validate the returned content locally instead.
             "temperature": 0.1,
-            "max_tokens": 8192,
+            "max_tokens": 4096,
         },
         timeout=45,
     )
