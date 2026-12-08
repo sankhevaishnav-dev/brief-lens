@@ -1,3 +1,5 @@
+> **Round 2 core branch note — 8 December 2026:** This branch intentionally removes later/stretch functionality. Test counts and manual results below describe earlier commits/builds unless a record explicitly names the current `round2-core-only` branch. They are historical evidence, not verification of this scope-reduced branch. Run the current backend suite, frontend lint and frontend production build after checking out this branch; record the new commit SHA and actual output before submission.
+
 > **Fresh local verification — 8 December 2026, commit `6bf27f03d0adec1680975aa64206d07d0f94f261d63bcfaaa6a7b4424a1c2066`:** The project developer supplied the complete command output from a Windows run using Python 3.14.8 and pytest 9.2.0: `py -m pytest -v` from `backend` completed with **121 passed, 1 warning in 0.78s**. The warning is a FastAPI telemetry dependency deprecation: `opentelemetry._logs` is deprecated since version 1.46.0; the dependency recommends `opentelemetry.logs`. From `frontend`, `npm.cmd run lint` completed without errors and `npm.cmd run build` completed successfully with Vite 8.4.1 (17 modules transformed; generated JS bundle 242.34 kB, gzip 74.80 kB). The working tree reported `## main...origin/main` plus an untracked `.vscode/` directory; `git pull origin main` reported already up to date. This is developer-supplied local verification, not CI or independent production verification. It supersedes the earlier 120-test count as the latest full-suite result. The untracked editor directory was not committed.
 
 > **Current status update — 8 December 2026 (supersedes older pending-status notes below):** The project developer reports that the complete backend suite now passes **120 tests with 1 warning**. The exact warning text, duration and environment details for this latest run were not supplied. The previously documented undecided-budget/authentication regression was fixed and the focused regression tests were reported passing; the deployed mobile-app scenario was then manually retested and both fields remained **Unclear/TBC**, with source wording preserved. Selected production edit/copy workflows were also manually checked. These are developer-reported results, not independent audits. Older sections below are retained as historical records and may describe the state before these later fixes; where they conflict, this dated update is the latest status. Do not infer that every listed edge case, metric or accessibility check has been completed.
@@ -421,3 +423,32 @@ The focused run of `backend/tests/test_ai_service_retries.py` after pulling comm
 **Fix committed:** `5957510` and follow-up `3d19e45` correct both ends of the pattern to use Python's actual word-boundary token (`\b`). The existing regression test checks that both budget and authentication remain **Unclear**, retain their verified source quotes, explain that the decisions are not yet settled, and remain in the Missing/TBC list.
 
 **Verification status — superseded by the 8 December 2026 current-status update at the top of this document:** the project developer subsequently reported that the full backend suite passed **120 tests with 1 warning**, that the focused regression tests passed, and that the production mobile-app scenario was retested with both budget and authentication remaining **Unclear/TBC**. This is developer-reported evidence; the exact focused-test command/output and captured production artifacts were not supplied. The earlier pending status above is historical and must not be treated as current.
+
+
+## Round 3 implementation test additions — 8 December 2026
+
+The following automated tests have been added on `round3-all-features` after the previously reported 120-test baseline:
+
+- SQLite project-store token authorization, create/retrieve/update, immutable snapshots, restore-as-new-version and cascading deletion.
+- Project API save/retrieve/edit/history/restore/delete functions.
+- PDF generation and token-protected PDF export response.
+- Client follow-up payment-policy and explicit-deadline conflict detection.
+- Domain-specific project category classification and checklist schema validation.
+- Loading all supported checklist templates.
+- New inventory and fitness applicability rules.
+- E-commerce, restaurant booking and dashboard question generation.
+
+A GitHub Actions workflow was added to run the backend test suite and frontend lint/build on pushes to `round3-all-features`. The initial CI workflow checkout failed because the repository uses SHA-256 Git objects; the workflow was corrected to initialise SHA-256 repositories before checkout. The current run passes. The new tests and frontend changes still require local Windows and production smoke tests.
+
+The old 120-passed result is a baseline from before these changes. Do not report it as the current Round 3 test count.
+
+
+## Round 3 CI verification — 8 December 2026
+
+**Passed** GitHub Actions run [#71](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48033684348), commit `3421f892ee2f0898ec81a727b9aa51bacd6f7ae043d8ff65c9b4fea462eb00f2`:
+
+- Backend: **176 passed, 1 warning** in 1.25 seconds.
+- Frontend ESLint: passed.
+- Frontend production build: passed.
+
+The warning is a FastAPI telemetry dependency deprecation warning from `opentelemetry._logs`; it did not fail the suite. This is CI verification on Ubuntu/Python 3.12 and Node 22, not a substitute for local Windows checks or production smoke tests.

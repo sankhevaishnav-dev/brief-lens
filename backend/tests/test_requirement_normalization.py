@@ -1,3 +1,4 @@
+from app.services.ai_service import normalize_blank_brief_fields
 from app.rules.requirement_normalization import (
     deduplicate_requirements,
     extract_explicit_page_count,
@@ -53,3 +54,19 @@ def test_does_not_flag_single_deadline_date():
     assert not has_conflicting_deadlines(
         "Launch the project by 15 December 2026."
     )
+
+
+
+def test_blank_editable_brief_fields_are_explicitly_tbc():
+    result = normalize_blank_brief_fields({
+        "project_overview": "",
+        "scope": None,
+        "timeline": "  ",
+        "budget": "Client confirmed no budget cap",
+    })
+    assert result == {
+        "project_overview": "TBC",
+        "scope": "TBC",
+        "timeline": "TBC",
+        "budget": "Client confirmed no budget cap",
+    }

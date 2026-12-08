@@ -1,12 +1,12 @@
-"""Run the labelled Round 2 evaluation set against the configured Gemini model.
+"""Run the labelled BriefLens evaluation set against the configured Gemini model.
 
 From the backend directory:
     py scripts/run_evaluation.py
     py scripts/run_evaluation.py --case T04
     py scripts/run_evaluation.py --output evaluation-results.json
 
-This makes real model requests and may incur provider usage charges. Results are
-raw observations for human review; this script does not assign pass/fail scores.
+This makes real model requests and may incur provider usage charges. The runner checks category selection, exact source quotes and selected high-risk regressions.
+Structural checks do not score semantic quality or replace human review.
 """
 import argparse
 import json
@@ -47,7 +47,91 @@ CASES = [
     ("T08", "Build a website for our restaurant with table booking."),
     ("T09", "Build a website for our business."),
     ("T10", "Hello, how are you?"),
+    ("T11", "Build a 4-page website for my consultancy. Launch by 15 December."),
+    ("T12", "Build the website by 15 December 2026. The deadline is now 20 December 2026."),
+    ("T22", "Create an Android and iOS mobile app for booking fitness classes. Members can view schedules, reserve classes and cancel bookings."),
 ]
+
+
+EXPECTED_PROJECT_TYPES = {
+    "T01": "website", "T02": "website", "T03": "website",
+    "T04": "website", "T05": "website", "T06": "website",
+    "T07": "website", "T08": "website", "T09": "website",
+    "T11": "website", "T12": "website", "T22": "mobile_app",
+}
+
+EXPECTED_TEMPLATE_FIELDS = {
+    "T22": ["platforms", "features"],
+}
+
+
+def evaluate_case(case_id: str, request_text: str, output: dict) -> list[dict]:
+    """Run deterministic structural checks; never claim semantic correctness."""
+    checks = []
+    requirements = output.get("requirements") or []
+    confirmed = [item for item in requirements if item.get("status") == "Confirmed"]
+    invalid_quotes = [
+        item for item in requirements
+        if item.get("status") in ("Confirmed", "Unclear")
+        and (not item.get("source_quote") or item["source_quote"] not in request_text)
+    ]
+    confirmed_without_quotes = [
+        item for item in confirmed
+        if not item.get("source_quote") or item.get("source_quote") not in request_text
+    ]
+
+    def add(name: str, passed: bool, detail: str):
+        checks.append({"check": name, "passed": bool(passed), "detail": detail})
+
+    add(
+        "all_source_quotes_are_exact_substrings",
+        not invalid_quotes,
+        f"{len(requirements) - len(invalid_quotes)} of {len(requirements)} requirement quotes matched the original input.",
+    )
+    add(
+        "confirmed_requirements_have_verified_quotes",
+        not confirmed_without_quotes,
+        f"{len(confirmed) - len(confirmed_without_quotes)} of {len(confirmed)} Confirmed requirements have exact source quotes.",
+    )
+
+    expected_type = EXPECTED_PROJECT_TYPES.get(case_id)
+    if expected_type:
+        actual_type = output.get("project_type")
+        add("project_type", actual_type == expected_type,
+            f"Expected {expected_type}; received {actual_type}.")
+
+    project_details = output.get("project_details") or {}
+    requirements_text = " ".join(
+        f"{item.get('text', '')} {item.get('source_quote', '')} {item.get('reason', '')}"
+        for item in requirements
+    ).casefold()
+    blocker_text = " ".join(output.get("critical_blockers") or []).casefold()
+
+    if case_id == "T11":
+        yearless = any(
+            item.get("status") == "Unclear" and "15 december" in str(item.get("source_quote", "")).casefold()
+            for item in requirements
+        )
+        deadline_value = str(project_details.get("deadline") or "").strip().casefold()
+        deadline_tbc = deadline_value in {"", "tbc", "to be confirmed", "not specified", "unknown"}
+        add("yearless_deadline_unclear", yearless and deadline_tbc,
+            "The yearless 15 December deadline must be Unclear and the extracted deadline must remain TBC.")
+    elif case_id == "T12":
+        deadline_value = str(project_details.get("deadline") or "").strip().casefold()
+        deadline_unresolved = (
+            deadline_value in {"", "tbc", "to be confirmed", "not specified", "unknown"}
+            and ("deadline" in blocker_text or "deadline" in requirements_text or "15 december" in requirements_text)
+        )
+        add("conflicting_deadlines_unresolved", deadline_unresolved,
+            "The conflicting explicit dates must not be reduced to one confirmed deadline.")
+
+
+    expected_fields = EXPECTED_TEMPLATE_FIELDS.get(case_id)
+    if expected_fields:
+        absent = [field for field in expected_fields if field not in project_details]
+        add("template_contains_expected_fields", not absent,
+            "Missing template fields: " + (", ".join(absent) if absent else "none"))
+    return checks
 
 
 def main():
@@ -83,10 +167,15 @@ def main():
                     if record["status"] == "expected_rejection"
                     else "Input unexpectedly matched a project term."
                 )
+                record["case_passed"] = record["status"] == "expected_rejection"
             else:
                 output = analyze_with_ai(request_text)
                 record["status"] = "completed"
                 record["output"] = output
+                record["checks"] = evaluate_case(case_id, request_text, output)
+                record["check_passed_count"] = sum(item["passed"] for item in record["checks"])
+                record["check_failed_count"] = sum(not item["passed"] for item in record["checks"])
+                record["case_passed"] = record["check_failed_count"] == 0
         except Exception as exc:  # Preserve provider and validation failures as evidence.
             record["status"] = "error"
             record["error_type"] = type(exc).__name__
@@ -104,8 +193,12 @@ def main():
         "completed_count": sum(item["status"] == "completed" for item in results),
         "expected_rejection_count": sum(item["status"] == "expected_rejection" for item in results),
         "error_count": sum(item["status"] in ("error", "unexpected_acceptance") for item in results),
+        "case_pass_count": sum(item.get("case_passed") is True for item in results),
+        "case_fail_count": sum(item.get("case_passed") is False for item in results),
+        "structural_checks_passed": sum(item.get("check_passed_count", 0) for item in results),
+        "structural_checks_failed": sum(item.get("check_failed_count", 0) for item in results),
         "results": results,
-        "review_note": "Raw model outputs only. Compare manually with docs/evaluation-set.md; no pass/fail or accuracy score is inferred.",
+        "review_note": "Structural checks cover exact quotes, expected project categories, selected high-risk regressions and template fields. They do not assess semantic accuracy or gap usefulness; compare every output manually with docs/evaluation-set.md.",
     }
     requested_output_path = Path(args.output)
     output_path = non_overwriting_output_path(requested_output_path)
@@ -114,8 +207,9 @@ def main():
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"\nSaved raw evaluation results to: {output_path.resolve()}")
-    print("Review every output against docs/evaluation-set.md before calculating metrics.")
-    return 1 if report["error_count"] else 0
+    print(f"Structural checks: {report['structural_checks_passed']} passed, {report['structural_checks_failed']} failed.")
+    print("Review every output against docs/evaluation-set.md; structural checks do not replace human evaluation.")
+    return 1 if report["error_count"] or report["case_fail_count"] else 0
 
 
 if __name__ == "__main__":

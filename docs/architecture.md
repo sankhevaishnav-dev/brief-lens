@@ -1,4 +1,4 @@
-# BriefLens architecture
+# BriefLens architecture — Round 2 core
 
 ## System overview
 
@@ -8,53 +8,55 @@ flowchart TD
   B -->|POST /api/briefs/analyze| C[FastAPI route]
   C --> D[Pydantic request validation]
   D --> E[Project type detection]
-  E --> F[Load matching JSON checklist]
-  F --> G[Gemini analysis service with optional Groq fallback]
+  E --> F[Load website, mobile-app or general-software checklist]
+  F --> G[Gemini analysis with configured fallback chain]
   G --> H[Pydantic response validation]
-  H --> I[Exact quote verification]
-  I --> J[Deterministic gap and exclusion checks]
-  J --> K[Vague term and blocker checks]
-  K --> L[Project-aware question generation]
-  L --> M[Structured response]
-  M --> B
-  B --> N[Human review, edit and copy]
+  H --> I[Exact source-quote verification]
+  I --> J[Deterministic gap, exclusion and vague-term checks]
+  J --> K[Critical blocker and question generation]
+  K --> L[Structured analysis]
+  L --> B
+  B --> M[Human review, edit and copy]
 ```
 
 ## Components
 
 ### Frontend
 
-The React application accepts the original client request and calls the FastAPI analysis endpoint. The report presents source wording, requirement status, quote-verification status, missing fields, blockers, deliverables and client questions. The brief is editable in the browser; copy actions format the current edited values.
+The React application accepts one original client request and calls the FastAPI analysis endpoint. The report presents the original wording, requirement status, quote-verification status, missing fields, blockers, deliverables and prioritised client questions. The brief is editable in the browser; copy actions format the current edited values. The user must confirm review before copying.
 
-The frontend reads `VITE_API_URL`. This is a public endpoint configuration value, not a secret. It persists the current draft and saved projects in browser `localStorage` (including the original request, generated analysis, edited brief and deliverable completion state). This is local to the browser profile; there is no server-side project database or cross-device sync in this implementation. Users of a shared browser profile may be able to access that stored content.
+The frontend uses `VITE_API_URL` as a public API-base configuration value. The Round 2 core branch does not provide a saved-project library, server-side project persistence, cross-device backup, client-reply workflow, version history or file exports. Theme preference is stored in browser local storage; the project request/report is not saved by the app.
 
 ### API and validation
 
-FastAPI exposes `POST /api/briefs/analyze`, plus root and health endpoints. Pydantic validates the request length and response structure. The request route rejects text that does not match the configured project-related vocabulary before calling the AI service.
+FastAPI exposes `POST /api/briefs/analyze`, plus root and health endpoints. Pydantic validates request length and the structured analysis response. The analysis route rejects text that does not match the configured project-related vocabulary before calling the AI service.
 
 ### Project type and checklists
 
-`detect_project_type` classifies request text into:
+`detect_project_type` classifies request text into three baseline categories:
 - `website`
 - `mobile_app`
 - `general_software`
 
-The analysis service loads the matching JSON file from `backend/app/checklists`. If the requested checklist file is unavailable, the loader falls back to the general software checklist. Classification is phrase-based; it is not a semantic classifier.
+The analysis service loads the matching JSON file from `backend/app/checklists` and validates its type, unique field names, labels and critical flags before calling the AI provider. If a requested checklist file is unavailable, the loader falls back to the general software checklist. Classification is phrase-based, not semantic.
 
 ### AI provider chain
 
-The backend uses Google Gemini as the primary provider through the `google-genai` SDK and configured `GEMINI_MODEL` (default `gemini-3.5-flash-lite`). After repeated primary-model HTTP 503 responses, it tries `GEMINI_FALLBACK_MODEL` (default `gemini-3.8-flash`). If that second Gemini model also returns an API error, and `GROQ_API_KEY` is configured, the service calls Groq's OpenAI-compatible chat-completions endpoint using `GROQ_MODEL` (default `openai/gpt-oss-20b`) with JSON-object mode. The Groq key is optional and read server-side. All provider outputs are parsed and validated by the same Pydantic response model, then pass through the same quote verification, checklist gap detection, exclusion, blocker, question-generation and readiness-score rules.
+The backend uses Google Gemini as the primary provider through the `google-genai` SDK and configured `GEMINI_MODEL`. After repeated primary-model HTTP 503 responses, it tries `GEMINI_FALLBACK_MODEL`. If that model also returns an API error and `GROQ_API_KEY` is configured, the service calls Groq's OpenAI-compatible chat-completions endpoint using `GROQ_MODEL` with JSON-object mode. The Groq key is optional and read server-side.
 
-Groq is an independent provider, not a guaranteed free service. Model availability, free-tier access, rate limits and terms can change; the team must create and configure its own key. The project developer has verified the fallback live in the local application: both Gemini models failed, the Groq path ran, the API returned HTTP 200, and the frontend displayed the complete report. The backend is deployed on Render, but the presence and operation of `GROQ_API_KEY` in the production environment have not been independently verified; do not claim production Groq failover was tested.
+Provider output is parsed and validated by the Pydantic response model, then passes through quote verification and deterministic post-processing. Groq is a separate provider, not a guaranteed free service. Production Groq configuration must not be claimed unless independently verified.
 
 ### Deterministic validation and rules
 
-- Quote verifier checks whether the returned source quote is an exact substring of the original request. Unsupported Confirmed items are downgraded.
-- Checklist gap detection marks empty, missing or TBC project detail values as missing.
+- Quote verification checks whether the returned source quote is an exact substring of the original request. Unsupported Confirmed items are downgraded.
+- Checklist gap detection marks missing or unresolved project detail values as TBC.
 - Exclusion detection attempts to remove fields/questions explicitly ruled out by the client.
 - Vague-term detection flags configured terms such as modern, simple, ASAP and user-friendly.
 - Critical blocker detection identifies missing checklist fields marked critical.
-- Question generation uses project-specific templates and links questions to missing fields/blockers.
+- Question generation creates prioritised questions linked to missing fields/blockers.
+- Deadline handling keeps relative, yearless or explicitly conflicting dates unresolved where supported by the deterministic rules.
+
+Advanced semantic contradiction detection and automatic client-reply reconciliation are not part of this Round 2 core build. Human review is required when wording is ambiguous or conflicting.
 
 ## Deployment
 
@@ -62,35 +64,29 @@ Groq is an independent provider, not a guaranteed free service. Model availabili
 - Backend: Render
 - AI providers: Google Gemini (primary and secondary models), with optional Groq fallback when configured.
 
-The production frontend is configured through `VITE_API_URL`. The backend uses `FRONTEND_ORIGINS` to configure CORS. Keep Gemini and Groq credentials on the backend only. The production frontend and backend deployment were exercised together in the developer-reported production workflow checks; this does not constitute an independent infrastructure or security audit.
+The production frontend is configured through `VITE_API_URL`. The backend uses `FRONTEND_ORIGINS` to configure CORS. Keep Gemini and Groq credentials on the backend only. The branch `round2-core-only` is not automatically deployed; the live production URLs may still serve the previously deployed feature-rich build.
 
 ## Data handling, privacy and security
 
-The Round 1 plan calls for data minimisation, disclosure when an external AI service processes request text, server-side API keys, validated inputs/outputs, a defined retention/deletion approach and human control over what is shared. The current implementation and evidence support the following status:
+- The original request is sent to Gemini for analysis and may be sent to Groq if the configured fallback is invoked.
+- This branch does not store project requests in a BriefLens server-side database and does not provide account, save, restore or delete-project APIs.
+- Theme preference alone is stored in browser local storage.
+- Keep API keys server-side. Do not place credentials in frontend variables or commit them.
+- Do not paste unnecessary personal, confidential or sensitive information.
+- The application does not establish provider retention or deletion behaviour. Consult the applicable provider terms and settings.
+- Review generated output before copying or sharing it. A user edit is not source evidence or client agreement.
 
-| Area | Current implementation / evidence | Limitation or user guidance |
-|---|---|---|
-| Primary data source | The user's pasted project request is the source text for extraction. Project-type checklists and question templates are local repository files; the core flow does not require an external project dataset or model training. | Do not add unnecessary personal or confidential details to a request. |
-| External AI processing | The backend sends request text to Google Gemini through the `google-genai` SDK. If the configured Gemini attempts fail under the documented fallback conditions and `GROQ_API_KEY` is configured, the backend may send the request to Groq through its OpenAI-compatible API. The frontend discloses both potential providers. | The application does not establish or guarantee either provider's retention, review or training policy. Consult the applicable Google and Groq service terms and settings; do not make a zero-retention claim. |
-| API credentials | `GEMINI_API_KEY` is read by the backend; the frontend uses only the public API base URL. | Keep the key in the backend hosting environment and out of source control, browser code and screenshots. |
-| Input/output validation | The API enforces request-length validation; the response is parsed and validated against the Pydantic response model before downstream verification/rules. | Validation improves structure and bounds but does not guarantee correct interpretation. Human review remains required. |
-| Browser workspace storage | The current draft, analysis, edited brief, deliverable state and saved projects are stored in the current browser profile's `localStorage`. | There is no server-side project database or cross-device sync. Shared browser profiles may expose stored content to other users of that profile. The application does not document an automatic expiry/retention period. Clear the browser site's local storage to remove locally retained workspace data. |
-| Server-side retention | The inspected application flow has no project retrieval/update/export database endpoints; the optional persistence endpoints in the Round 1 plan are not part of this implementation. | Do not imply that a server-side retention/deletion workflow exists. Provider-side handling is separate and governed by provider terms. |
-| Transport and access | Production frontend/backend are hosted on Vercel and Render, and the user-reported production site is reached over HTTPS. CORS origins are configured through the backend's `FRONTEND_ORIGINS` environment variable. | Production CORS/network configuration has not been independently captured in the current test evidence. CORS is not authentication or authorization; the API does not provide per-user access control for saved briefs because briefs are not stored server-side. |
-| Human oversight | Generated output remains reviewable and the brief can be edited before copying or sharing. | An edit is not new source evidence or a client agreement. Review all extracted requirements, quotes, gaps and blockers. |
-
-This table distinguishes implemented controls from planned controls and evidence gaps. It is not a security certification or legal privacy notice.
+This description is not a security certification or legal privacy notice.
 
 ## Human review
 
-The generated report is a decision-support draft, not a contract or a guaranteed interpretation. Review every requirement and source quote, resolve TBC fields, inspect blockers and edit the brief before sharing it. Pasted text is sent to Gemini for analysis and may be sent to Groq if the configured fallback is used. The frontend also retains workspace data in browser `localStorage`; users should avoid unnecessary sensitive or confidential content, especially on shared devices.
+The generated report is a decision-support draft, not a contract or guaranteed interpretation. Review every requirement and source quote, resolve TBC fields with the client, inspect blockers and edit the brief before sharing it. A matching quote proves phrase presence only; it does not prove semantic correctness.
 
 ## Known architecture limitations
 
 - Exact substring verification proves phrase presence only, not semantic entailment.
-- Project-type detection is based on phrase matching and can misclassify ambiguous requests.
-- Vague-term and exclusion rules are pattern-based and do not cover every phrasing/context.
-- The application does not implement comprehensive contradiction resolution.
-- Gemini generation currently requests JSON MIME output and supplies a detailed JSON structure in the prompt. The returned text is validated with Pydantic `BriefAnalysisResponse.model_validate_json`; the Gemini call does not pass the Pydantic model as a provider-side structured response schema. The dynamic `project_details` dictionary remains string-valued, with project-specific keys supplied by the selected checklist.
-- Quote verification is performed in the analysis service before the response is returned; the route currently does not make a second verification call.
-- The service retries selected transient Gemini errors and attempts the configured second Gemini model after repeated primary-model HTTP 503 responses. If that second Gemini model also returns an API error, an optional Groq fallback is attempted when `GROQ_API_KEY` is configured. Groq is a separate provider and uses the OpenAI-compatible chat-completions endpoint with JSON-object mode. Its output is validated by the same Pydantic model and deterministic post-processing pipeline. The Groq integration is covered by mocked regression tests and has passed a developer-reported live local end-to-end fallback test with a real Groq key. Production Render deployment is live and the production mobile-app regression scenario was manually re-tested on 8 December 2026. Production Groq credentials/failover remain unverified; the local Groq fallback test must not be presented as a production failover test. The API maps retryable upstream availability errors to HTTP 503 with `Retry-After: 30` and a user-safe message.
+- Project-type detection is phrase-based and may misclassify ambiguous requests.
+- Vague-term and exclusion rules are pattern-based and do not cover every phrasing or context.
+- Advanced semantic contradiction detection is not included; ambiguous or conflicting instructions require human review.
+- Gemini output is validated by Pydantic and deterministic post-processing; validation does not guarantee correctness.
+- Provider fallback depends on configuration, model availability, service limits and credentials.

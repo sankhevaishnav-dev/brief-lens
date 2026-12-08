@@ -1,6 +1,7 @@
 from app.rules.vague_terms import (
     apply_vague_terms_to_requirements,
     detect_vague_terms,
+    has_incomplete_deadline,
 )
 from app.services.ai_service import (
     sanitize_deliverable_descriptions,
@@ -197,3 +198,14 @@ def test_design_preferences_are_preserved_when_request_has_no_subjective_style_w
     result = sanitize_subjective_design_preferences(project_details, vague_results)
 
     assert result["design_preferences"] == "Blue and white colour palette"
+
+
+
+def test_yearless_day_month_deadline_is_incomplete():
+    assert has_incomplete_deadline("The website must launch by 15 December.") is True
+    assert has_incomplete_deadline("The deadline is now 20 Dec.") is True
+
+
+def test_year_qualified_day_month_deadline_is_not_incomplete():
+    assert has_incomplete_deadline("Launch the website by 15 December 2026.") is False
+    assert has_incomplete_deadline("Deadline is now December 20, 2026.") is False

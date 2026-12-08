@@ -317,3 +317,39 @@ def test_explicit_but_undecided_payment_and_fulfilment_remain_gaps():
         "and delivery is pending confirmation.",
     )
     assert {item["field"] for item in result} == {"payment_method", "delivery_pickup"}
+
+
+
+def test_new_inventory_template_fields_are_not_applied_to_unrelated_projects():
+    checklist = {"fields": [
+        {"field": "product_identifiers", "label": "Product identifiers", "critical": True},
+        {"field": "warehouse_locations", "label": "Warehouse locations", "critical": False},
+        {"field": "stock_levels", "label": "Stock levels", "critical": True},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a generic CRM system") == []
+    result = detect_missing_fields({}, checklist, "Build an inventory management system")
+    assert {item["field"] for item in result} == {
+        "product_identifiers", "warehouse_locations", "stock_levels"
+    }
+
+
+def test_new_fitness_template_fields_are_only_applicable_to_class_booking():
+    checklist = {"fields": [
+        {"field": "booking_window", "label": "Booking window", "critical": True},
+        {"field": "membership_rules", "label": "Membership rules", "critical": False},
+        {"field": "instructor_roles", "label": "Instructor roles", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a generic mobile banking app") == []
+    result = detect_missing_fields({}, checklist, "Build a fitness class booking platform")
+    assert {item["field"] for item in result} == {
+        "booking_window", "membership_rules", "instructor_roles"
+    }
+
+
+def test_restaurant_reservation_fields_apply_to_restaurant_booking_wording():
+    checklist = {"fields": [
+        {"field": "reservation_slots", "label": "Reservation slots", "critical": True},
+        {"field": "booking_details", "label": "Booking details", "critical": True},
+    ]}
+    result = detect_missing_fields({}, checklist, "Build a restaurant booking system.")
+    assert {item["field"] for item in result} == {"reservation_slots", "booking_details"}

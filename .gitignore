@@ -16,3 +16,10 @@ __pycache__/
 
 # Vercel local output
 .vercel/
+
+# Local BriefLens persistence and private bearer-token backups
+*.db
+*.sqlite3
+*.db-wal
+*.db-shm
+brief-lens-private-project-access.json

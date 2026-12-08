@@ -20,14 +20,13 @@ from app.rules.vague_terms import (
     apply_vague_terms_to_requirements,
     has_ambiguous_deadline,
     has_conflicting_deadlines,
+    has_incomplete_deadline,
 )
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers, canonical_gap, sort_missing_fields_by_priority
 from app.rules.exclusion_detection import is_explicitly_excluded
-from app.rules.project_type import detect_project_type
+from app.rules.project_type import detect_project_type, validate_project_checklist
 from app.rules.requirement_normalization import deduplicate_requirements, extract_explicit_page_count
-from app.rules.readiness_score import calculate_readiness_score
-from app.rules.contradiction_detection import detect_payment_policy_conflict
 
 load_dotenv()
 
@@ -67,15 +66,29 @@ def sanitize_subjective_design_preferences(project_details: dict, vague_results:
     return project_details
 
 
+
+def normalize_blank_brief_fields(brief: dict) -> dict:
+    """Render unresolved blank brief values explicitly as TBC."""
+    if not isinstance(brief, dict):
+        return brief
+    normalized = dict(brief)
+    for key, value in normalized.items():
+        if value is None or (isinstance(value, str) and not value.strip()):
+            normalized[key] = "TBC"
+    return normalized
+
+
 def load_project_checklist(project_type: str) -> dict:
     checklist_dir = Path(__file__).resolve().parent.parent / "checklists"
     checklist_path = checklist_dir / f"{project_type}.json"
 
+    selected_type = project_type if checklist_path.exists() else "general_software"
     if not checklist_path.exists():
         checklist_path = checklist_dir / "general_software.json"
 
     with checklist_path.open("r", encoding="utf-8") as file:
-        return json.load(file)
+        checklist = json.load(file)
+    return validate_project_checklist(checklist, selected_type)
 
 
 def build_gemini_response_json_schema(project_detail_fields: dict) -> dict:
@@ -483,47 +496,47 @@ IMPORTANT RULES:
 
     result_data["requirements"] = deduplicate_requirements(result_data["requirements"])
 
-    # Deterministically detect opposing payment instructions instead of trusting
-    # the model to select one side of a contradiction.
-    payment_conflict = detect_payment_policy_conflict(original_text)
-    if payment_conflict:
-        conflict_reason = payment_conflict["reason"]
-        for quote in (payment_conflict["positive_quote"], payment_conflict["negative_quote"]):
-            matching = next(
-                (item for item in result_data["requirements"]
-                 if (
-                    quote.casefold() in item.get("source_quote", "").casefold()
-                    or item.get("source_quote", "").casefold() in quote.casefold()
-                )),
-                None,
-            )
-            if matching:
-                matching["status"] = "Unclear"
-                matching["reason"] = conflict_reason
-            else:
-                result_data["requirements"].append({
-                    "text": (
-                        "Online payments requested"
-                        if quote == payment_conflict["positive_quote"]
-                        else "Online payments disabled at launch"
-                    ),
-                    "status": "Unclear",
-                    "source_quote": quote,
-                    "verification_status": "quote_found",
-                    "reason": conflict_reason,
-                })
-        result_data["missing_fields"].append({
-            "field": payment_conflict["field"],
-            "value": "TBC",
-            "priority": "high",
-        })
-        if payment_conflict["blocker"] not in result_data["critical_blockers"]:
-            result_data["critical_blockers"].append(payment_conflict["blocker"])
-
     # Relative deadline wording is not a confirmed calendar date.
     # Clear any AI-extracted deadline so the checklist keeps it unresolved.
     if has_ambiguous_deadline(original_text) or has_conflicting_deadlines(original_text):
         result_data["project_details"]["deadline"] = ""
+
+    if has_incomplete_deadline(original_text):
+        result_data["project_details"]["deadline"] = ""
+        incomplete_pattern = (
+            r"\b(?:by|before|no later than|deadline(?: is)?(?: now)?|"
+            r"launch(?: by| on)?)\s+"
+            r"(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+|"
+            r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?)\b"
+            r"(?!\s*,?\s+\d{4})"
+        )
+        incomplete_quotes = [
+            match.group(0)
+            for match in re.finditer(incomplete_pattern, original_text, re.IGNORECASE)
+        ]
+        incomplete_reason = (
+            "The deadline includes a day and month but no year. Confirm the full calendar date before treating it as agreed."
+        )
+        for quote in incomplete_quotes:
+            matching = next(
+                (
+                    item for item in result_data["requirements"]
+                    if quote.casefold() in str(item.get("source_quote", "")).casefold()
+                    or str(item.get("source_quote", "")).casefold() in quote.casefold()
+                ),
+                None,
+            )
+            if matching:
+                matching["status"] = "Unclear"
+                matching["reason"] = incomplete_reason
+            else:
+                result_data["requirements"].append({
+                    "text": "Project deadline requires a complete calendar date",
+                    "status": "Unclear",
+                    "source_quote": quote,
+                    "verification_status": "quote_found",
+                    "reason": incomplete_reason,
+                })
 
     if has_conflicting_deadlines(original_text):
         conflict_reason = (
@@ -613,24 +626,12 @@ IMPORTANT RULES:
         and not is_explicitly_excluded(item.get("field", ""), original_text)
     ]
 
-    # A conflict is not a settled exclusion: keep its decision gap visible.
-    if payment_conflict and not any(
-        canonical_gap(item.get("field", "")) == canonical_gap(payment_conflict["field"])
-        for item in result_data["missing_fields"]
-    ):
-        result_data["missing_fields"].append({
-            "field": payment_conflict["field"],
-            "value": "TBC",
-            "priority": "high",
-        })
-
     # Remove explicitly excluded critical blockers.
     result_data["critical_blockers"] = [
         blocker for blocker in result_data["critical_blockers"]
         if is_field_applicable(blocker, original_text)
         and not is_explicitly_excluded(blocker, original_text)
     ]
-
     checklist_lookup = {}
 
     for field in checklist.get("fields", []):
@@ -680,7 +681,6 @@ IMPORTANT RULES:
                 "priority": priority,
             }
     result_data["missing_fields"] = sort_missing_fields_by_priority(list(merged_missing.values()))
-
     result_data["requirements"] = apply_vague_terms_to_requirements(
         result_data["requirements"],
         vague_results,
@@ -732,10 +732,5 @@ IMPORTANT RULES:
         )
     ]
 
-    result_data["readiness_score"] = calculate_readiness_score(
-        checklist,
-        result_data["missing_fields"],
-        original_text,
-    )
-
+    result_data["brief"] = normalize_blank_brief_fields(result_data.get("brief", {}))
     return result_data

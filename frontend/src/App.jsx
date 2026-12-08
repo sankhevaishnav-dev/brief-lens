@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
@@ -10,24 +10,6 @@ const readStoredValue = (key, fallback) => {
     return value === null ? fallback : value
   } catch {
     return fallback
-  }
-}
-
-const readStoredProjects = () => {
-  try {
-    const value = JSON.parse(readStoredValue('brief-lens-projects', '[]'))
-    return Array.isArray(value) ? value.filter(project => project && typeof project.id === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-const readStoredDraft = () => {
-  try {
-    const value = JSON.parse(readStoredValue('brief-lens-current-draft', 'null'))
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
-  } catch {
-    return {}
   }
 }
 
@@ -48,77 +30,27 @@ function App() {
     document.documentElement.dataset.theme = theme
     writeStoredValue('brief-lens-theme', theme)
   }, [theme])
-  const [draft] = useState(readStoredDraft)
-  const [request, setRequest] = useState(draft.request || '')
-  const [result, setResult] = useState(draft.result || null)
-  const [brief, setBrief] = useState(draft.brief || {})
-  const [briefEdits, setBriefEdits] = useState(draft.briefEdits || {})
-  const [deliverables, setDeliverables] = useState(Array.isArray(draft.deliverables) ? draft.deliverables : [])
+  const [request, setRequest] = useState('')
+  const [result, setResult] = useState(null)
+  const [brief, setBrief] = useState({})
+  const [briefEdits, setBriefEdits] = useState({})
+  const [deliverables, setDeliverables] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
-  const [projects, setProjects] = useState(readStoredProjects)
-  const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
-  const syncedProjects = useMemo(() => {
-    if (!activeProjectId) return projects
-
-    return projects.map(project => {
-      if (project.id !== activeProjectId) return project
-
-      const title = String(
-        brief.project_name || brief.project_title || result?.original_request || request || 'Untitled project'
-      ).trim().slice(0, 55)
-
-      return {
-        ...project,
-        title,
-        updatedAt: new Date().toISOString(),
-        request: result?.original_request || request,
-        result,
-        brief,
-        briefEdits,
-        deliverables,
-      }
-    })
-  }, [projects, activeProjectId, request, result, brief, briefEdits, deliverables])
-  useEffect(() => {
-    writeStoredValue('brief-lens-projects', JSON.stringify(syncedProjects))
-  }, [syncedProjects])
-  useEffect(() => {
-    writeStoredValue('brief-lens-current-draft', JSON.stringify({
-      request,
-      result,
-      brief,
-      briefEdits,
-      deliverables,
-      activeProjectId,
-    }))
-  }, [request, result, brief, briefEdits, deliverables, activeProjectId])
-  const saveProject = () => {
-    if (!result) return
-    const id = activeProjectId || crypto.randomUUID()
-    const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
-    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, briefEdits, deliverables }
-    setProjects(current => [project, ...current.filter(item => item.id !== id)])
-    setActiveProjectId(id)
-    setNotice('Project saved in this browser.')
-  }
-  const openProject = (project) => {
-    setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
-    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice(''); setReviewConfirmed(false)
-    setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
-  }
   const startNewProject = () => {
-    setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
-    setError(''); setNotice(''); setReviewConfirmed(false)
+    setRequest('')
+    setResult(null)
+    setBrief({})
+    setBriefEdits({})
+    setDeliverables([])
+    setError('')
+    setNotice('')
+    setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-  const deleteProject = (id) => {
-    setProjects(current => current.filter(project => project.id !== id))
-    if (activeProjectId === id) setActiveProjectId(null)
   }
 
   const originalRequest = result?.original_request
@@ -262,7 +194,6 @@ function App() {
   const missing = result?.missing_fields || []
   const questions = result?.client_questions || []
   const blockers = result?.critical_blockers || []
-  const readiness = result?.readiness_score || null
 
   return (
     <main className="app-shell">
@@ -298,10 +229,6 @@ function App() {
 
       <section className="workspace" id="workspace" ref={workspaceRef} aria-labelledby="input-heading">
         <div className="workspace-intro"><div><span className="section-kicker">YOUR WORKSPACE</span><h2 id="input-heading">Let’s make sense of it.</h2><p>Start by sharing the client’s original words. We’ll organise the details without guessing what they meant.</p></div><div className="workspace-badge"><span>✳</span> Your brief, made clearer</div></div>
-        {syncedProjects.length > 0 && <section className="saved-projects panel" aria-label="Saved projects">
-          <div className="saved-projects-head"><div><span className="field-label">YOUR LIBRARY</span><h3>Saved projects <span>{projects.length}</span></h3></div><button className="secondary-button" type="button" onClick={startNewProject}>＋ New project</button></div>
-          <div className="saved-project-list">{syncedProjects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)}><strong>{project.title}</strong><small>Updated {new Date(project.updatedAt || project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
-        </section>}
         <div className="input-panel panel">
           <div className="panel-heading"><div><span className="field-label">PROJECT REQUEST</span><h3>What does the client need?</h3></div><button className="sample-button" type="button" onClick={() => { setRequest(SAMPLE_REQUEST); setError('') }}>Try a sample <span>↗</span></button></div>
           <form onSubmit={analyzeBrief}>
@@ -318,7 +245,7 @@ function App() {
 
       {result && (
         <div className="report" aria-live="polite" ref={reportRef}>
-          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
@@ -327,13 +254,6 @@ function App() {
             <div className="summary-card"><span className="summary-icon amber">!</span><span className="summary-label">Needs clarity</span><strong>{unclear.length}</strong><small>Review before sign-off</small></div>
             <div className="summary-card"><span className="summary-icon slate">?</span><span className="summary-label">Open decisions</span><strong>{missing.length}</strong><small>Still to confirm with client</small></div>
           </div>
-          {readiness && readiness.total_fields > 0 && <section className="panel readiness-panel" aria-labelledby="readiness-heading">
-            <div className="readiness-heading"><div><span className="field-label">PROJECT READINESS</span><h3 id="readiness-heading">Brief completeness</h3><p>Resolved applicable checklist fields, based on the current analysis.</p></div><strong className="readiness-value">{readiness.score}%</strong></div>
-            <div className="readiness-track" role="progressbar" aria-label="Project brief completeness" aria-valuemin="0" aria-valuemax="100" aria-valuenow={readiness.score}><span style={{ width: `${readiness.score}%` }} /></div>
-            <p className="readiness-count">{readiness.resolved_fields} of {readiness.total_fields} applicable required fields resolved</p>
-            {readiness.critical_unresolved?.length > 0 && <div className="readiness-blockers"><strong>Critical unresolved blockers</strong>{readiness.critical_unresolved.map((field, index) => <span key={index}>{field}</span>)}</div>}
-            <p className="readiness-note">This score measures checklist information completeness, not project success or whether each detail was interpreted correctly. Review the source evidence and blockers before agreeing on scope.</p>
-          </section>}
           <section className="panel report-section" id="evidence"><div className="card-title"><span className="number-tag">02</span><div><h3>Requirements evidence</h3><p>See what was found and the exact wording behind it.</p></div></div>
             {requirements.length === 0 && <p className="empty-state">No requirements were returned for this request.</p>}
             {requirements.map((item, index) => <article className="requirement-row" key={index}><div className="requirement-top"><span className={item.status === 'Confirmed' ? 'status-pill confirmed' : 'status-pill unclear'}>{item.status}</span><span className="verification">{item.verification_status === 'quote_found' ? '✓ Source quote found' : '○ Quote not verified'}</span></div><h4>{item.text}</h4><div className="quote-box"><span>SOURCE EVIDENCE</span><p>{item.source_quote ? `“${item.source_quote}”` : 'No source quote provided'}</p></div>{item.reason && <p className="reason">{item.reason}</p>}</article>)}
