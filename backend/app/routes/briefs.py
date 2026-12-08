@@ -75,7 +75,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 
-from app.services.brief_storage import get_brief, list_briefs, save_brief, update_brief
+from app.services.brief_storage import delete_brief, get_brief, list_briefs, save_brief, update_brief
 
 
 @router.get("")
@@ -201,3 +201,10 @@ def export_saved_brief(brief_id: str):
         media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.delete("/{brief_id}", status_code=204)
+def remove_saved_brief(brief_id: str):
+    if not delete_brief(brief_id):
+        raise HTTPException(status_code=404, detail="Saved brief not found.")
+    return Response(status_code=204)
