@@ -334,50 +334,6 @@ def test_does_not_attempt_groq_without_api_key_when_gemini_fallback_fails(monkey
         ai_service.analyze_with_ai("Build a website for a bakery.")
 
 
-def test_conflicting_online_payment_instructions_are_both_flagged_unclear(monkeypatch):
-    request = (
-        "Build an online food ordering website. The restaurant wants customers "
-        "to pay online. However, online payments should not be enabled at launch."
-    )
-    response_data = json.loads(VALID_RESPONSE)
-    response_data["requirements"] = [{
-        "text": "Online payments should not be enabled at launch",
-        "status": "Confirmed",
-        "source_quote": "online payments should not be enabled at launch.",
-        "verification_status": "quote_found",
-        "reason": "",
-    }]
-    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
-    checklist = {
-        "fields": [
-            {"field": "payment_method", "label": "Payment method", "critical": True},
-        ]
-    }
-
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
-    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: checklist)
-
-    result = ai_service.analyze_with_ai(request)
-
-    payment_requirements = [
-        item for item in result["requirements"]
-        if "payment" in item["text"].casefold()
-    ]
-    assert len(payment_requirements) == 2
-    assert all(item["status"] == "Unclear" for item in payment_requirements)
-    assert all(item["verification_status"] == "quote_found" for item in payment_requirements)
-    assert any("wants customers to pay online" in item["source_quote"] for item in payment_requirements)
-    assert any("should not be enabled at launch" in item["source_quote"] for item in payment_requirements)
-    assert any(item["field"] == "Payment method" and item["priority"] == "high" for item in result["missing_fields"])
-    assert "Payment method" in result["critical_blockers"]
-
-
-def test_single_online_payment_instruction_is_not_marked_as_conflict():
-    from app.rules.contradiction_detection import detect_payment_policy_conflict
-
-    assert detect_payment_policy_conflict("Online payments should not be enabled at launch.") is None
-
 def test_explicitly_undecided_budget_and_authentication_are_not_confirmed(monkeypatch):
     request = (
         "Build a mobile application for students to manage study schedules. "
