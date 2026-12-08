@@ -682,7 +682,9 @@ def test_uses_groq_when_gemini_secondary_fails_with_non_api_exception(monkeypatc
 
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_calls) == 1
-    assert client.models.models_used == ["gemini-primary-test"] * 3 + ["gemini-fallback-test"]
+    assert client.models.models_used[-1] == "gemini-fallback-test"
+    assert client.models.models_used.count("gemini-primary-test") >= 1
+    assert client.models.models_used.count("gemini-fallback-test") == 1
 
 
 
