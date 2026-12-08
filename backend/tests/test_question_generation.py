@@ -297,3 +297,43 @@ def test_sorts_open_decisions_by_priority_and_preserves_ties():
     assert [item["field"] for item in result] == [
         "Platform", "Completion criteria", "Budget", "Integrations", "Optional detail"
     ]
+
+
+
+def test_generates_ecommerce_payment_and_fulfillment_questions():
+    result = generate_questions_for_blockers(
+        [
+            {"field": "payment_method", "priority": "high"},
+            {"field": "fulfillment", "priority": "high"},
+        ],
+        [], [], project_type="ecommerce",
+    )
+    assert len(result) == 2
+    assert any("payment methods" in item["question"] for item in result)
+    assert any("delivered" in item["question"] and "collected" in item["question"] for item in result)
+
+
+def test_generates_restaurant_reservation_and_party_size_questions():
+    result = generate_questions_for_blockers(
+        [
+            {"field": "reservation_slots", "priority": "high"},
+            {"field": "party_size", "priority": "high"},
+        ],
+        [], [], project_type="restaurant_booking",
+    )
+    assert len(result) == 2
+    assert any("reservation slots" in item["question"] for item in result)
+    assert any("party sizes" in item["question"] for item in result)
+
+
+def test_generates_dashboard_kpi_and_data_source_questions():
+    result = generate_questions_for_blockers(
+        [
+            {"field": "kpis", "priority": "high"},
+            {"field": "data_sources", "priority": "high"},
+        ],
+        [], [], project_type="dashboard",
+    )
+    assert len(result) == 2
+    assert any("KPIs" in item["question"] for item in result)
+    assert any("source systems" in item["question"] for item in result)
