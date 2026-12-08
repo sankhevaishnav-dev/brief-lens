@@ -16,8 +16,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-BACKEND_DIR = Path(__file__).resolve().parents[1    ("T22", "Create an Android and iOS mobile app for booking fitness classes. Members can view schedules, reserve classes and cancel bookings."),
-]
+BACKEND_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.services.ai_service import analyze_with_ai  # noqa: E402
