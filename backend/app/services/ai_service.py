@@ -20,6 +20,7 @@ from app.rules.vague_terms import (
     apply_vague_terms_to_requirements,
     has_ambiguous_deadline,
     has_conflicting_deadlines,
+    has_incomplete_deadline,
 )
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers, canonical_gap, sort_missing_fields_by_priority
@@ -526,6 +527,43 @@ IMPORTANT RULES:
     # Clear any AI-extracted deadline so the checklist keeps it unresolved.
     if has_ambiguous_deadline(original_text) or has_conflicting_deadlines(original_text):
         result_data["project_details"]["deadline"] = ""
+
+    if has_incomplete_deadline(original_text):
+        result_data["project_details"]["deadline"] = ""
+        incomplete_pattern = (
+            r"\b(?:by|before|no later than|deadline(?: is)?(?: now)?|"
+            r"launch(?: by| on)?)\s+"
+            r"(?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+|"
+            r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?)\b"
+            r"(?!\s*,?\s+\d{4})"
+        )
+        incomplete_quotes = [
+            match.group(0)
+            for match in re.finditer(incomplete_pattern, original_text, re.IGNORECASE)
+        ]
+        incomplete_reason = (
+            "The deadline includes a day and month but no year. Confirm the full calendar date before treating it as agreed."
+        )
+        for quote in incomplete_quotes:
+            matching = next(
+                (
+                    item for item in result_data["requirements"]
+                    if quote.casefold() in str(item.get("source_quote", "")).casefold()
+                    or str(item.get("source_quote", "")).casefold() in quote.casefold()
+                ),
+                None,
+            )
+            if matching:
+                matching["status"] = "Unclear"
+                matching["reason"] = incomplete_reason
+            else:
+                result_data["requirements"].append({
+                    "text": "Project deadline requires a complete calendar date",
+                    "status": "Unclear",
+                    "source_quote": quote,
+                    "verification_status": "quote_found",
+                    "reason": incomplete_reason,
+                })
 
     if has_conflicting_deadlines(original_text):
         conflict_reason = (
