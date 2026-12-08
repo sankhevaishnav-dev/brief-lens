@@ -97,3 +97,34 @@ def test_payment_conflict_keeps_generated_brief_and_deliverables_unresolved():
     assert "payment policy TBC" in sanitized["deliverables"][0]["desc"]
     assert "disabled at launch" not in sanitized["brief"]["scope"]
     assert "disabled at launch" not in sanitized["deliverables"][0]["desc"]
+
+
+def test_sanitizer_removes_direct_and_auxiliary_disabled_at_launch_wording():
+    from app.services.ai_service import sanitize_payment_conflict_outputs
+
+    result = {
+        "brief": {
+            "project_overview": (
+                "Store setup where online card payments are disabled at launch."
+            ),
+            "scope": (
+                "Include a card payment gateway that remains disabled at launch."
+            ),
+        },
+        "deliverables": [
+            {
+                "item": "Store",
+                "desc": "Online payments disabled at launch.",
+            }
+        ],
+    }
+
+    sanitized = sanitize_payment_conflict_outputs(result)
+
+    for value in (
+        sanitized["brief"]["project_overview"],
+        sanitized["brief"]["scope"],
+        sanitized["deliverables"][0]["desc"],
+    ):
+        assert "payment policy TBC" in value
+        assert "disabled at launch" not in value
