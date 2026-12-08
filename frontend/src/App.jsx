@@ -58,7 +58,7 @@ function App() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [projects, setProjects] = useState(readStoredProjects)
-  const [activeProjectId, setActiveProjectId] = useState(null)
+  const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
   useEffect(() => { writeStoredValue('brief-lens-projects', JSON.stringify(projects)) }, [projects])
@@ -72,6 +72,28 @@ function App() {
       activeProjectId,
     }))
   }, [request, result, brief, briefEdits, deliverables, activeProjectId])
+  useEffect(() => {
+    if (!activeProjectId) return
+
+    setProjects(current => current.map(project => {
+      if (project.id !== activeProjectId) return project
+
+      const title = String(
+        brief.project_name || brief.project_title || result?.original_request || request || 'Untitled project'
+      ).trim().slice(0, 55)
+
+      return {
+        ...project,
+        title,
+        updatedAt: new Date().toISOString(),
+        request: result?.original_request || request,
+        result,
+        brief,
+        briefEdits,
+        deliverables,
+      }
+    }))
+  }, [activeProjectId, request, result, brief, briefEdits, deliverables])
   const saveProject = () => {
     if (!result) return
     const id = activeProjectId || crypto.randomUUID()
