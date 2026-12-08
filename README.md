@@ -150,7 +150,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The previously developer-reported baseline backend test run on 8 December 2026 completed with **120 passed and 1 warning** before the current Round 3 persistence, PDF, follow-up and template additions. New Round 3 tests have been added but have not yet been executed in the project environment. A separate live production regression check on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements are classified as **Unclear** and remain **TBC**. These are developer-reported results, not an independent audit or a complete accuracy benchmark. See [docs/testing.md](docs/testing.md) for the test record and evidence limitations.
+The Round 3 GitHub Actions verification on 8 December 2026 completed with **165 backend tests passed and 1 deprecation warning**; frontend ESLint and the production build also passed. See [the CI run](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48032218629) and `docs/testing.md`. This is CI verification on Ubuntu/Python 3.12 and Node 22; local Windows and production smoke tests remain required. A separate live production regression check on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements are classified as **Unclear** and remain **TBC**. These are developer-reported results, not an independent audit or a complete accuracy benchmark. See [docs/testing.md](docs/testing.md) for the test record and evidence limitations.
 
 ## Environment variables
 
