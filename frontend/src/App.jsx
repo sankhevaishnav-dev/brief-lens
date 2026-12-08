@@ -57,6 +57,7 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [projects, setProjects] = useState(readStoredProjects)
   const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
   const reportRef = useRef(null)
@@ -107,12 +108,12 @@ function App() {
   }
   const openProject = (project) => {
     setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
-    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice('')
+    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice(''); setReviewConfirmed(false)
     setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
   const startNewProject = () => {
     setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
-    setError(''); setNotice('')
+    setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const deleteProject = (id) => {
@@ -135,6 +136,7 @@ function App() {
     setLoading(true)
     setError('')
     setNotice('')
+    setReviewConfirmed(false)
     // Keep the previous report visible if a retry fails during a provider outage.
     try {
       const response = await fetch(`${API_BASE_URL}/api/briefs/analyze`, {
@@ -168,6 +170,7 @@ function App() {
   }
 
   const updateBriefField = (key, value) => {
+    setReviewConfirmed(false)
     setBrief(current => ({ ...current, [key]: value }))
     setBriefEdits(current => ({ ...current, [key]: true }))
   }
@@ -232,6 +235,10 @@ function App() {
   }
 
   const copyText = async (text, label) => {
+    if (!reviewConfirmed) {
+      setNotice('Review the source evidence, open decisions, deliverables and questions, then confirm below before copying.')
+      return
+    }
     try {
       await navigator.clipboard.writeText(text)
       setNotice(`${label} copied to clipboard.`)
@@ -336,15 +343,16 @@ function App() {
             {blockers.length > 0 && <div className="blocker-box"><strong>⚑ Critical blockers to resolve</strong>{blockers.map((item, index) => <p key={index}>{item}</p>)}</div>}
           </section>
           <section className="panel report-section" id="deliverables"><div className="card-title"><span className="number-tag">04</span><div><h3>Deliverables to review</h3><p>Track the outputs expected before agreeing on scope.</p></div></div>
-            {deliverables.length === 0 ? <p className="empty-state">No deliverables were identified.</p> : deliverables.map(item => <label className="deliverable-row" key={item.id}><input type="checkbox" checked={item.done} onChange={event => setDeliverables(current => current.map(deliverable => deliverable.id === item.id ? { ...deliverable, done: event.target.checked } : deliverable))} /><span><strong>{item.item}</strong><small>{item.desc}</small></span></label>)}
+            {deliverables.length === 0 ? <p className="empty-state">No deliverables were identified.</p> : deliverables.map(item => <label className="deliverable-row" key={item.id}><input type="checkbox" checked={item.done} onChange={event => { setReviewConfirmed(false); setDeliverables(current => current.map(deliverable => deliverable.id === item.id ? { ...deliverable, done: event.target.checked } : deliverable)) }} /><span><strong>{item.item}</strong><small>{item.desc}</small></span></label>)}
           </section>
           <section className="panel report-section" id="questions"><div className="card-title"><span className="number-tag">05</span><div><h3>Questions for the client</h3><p>Prioritised follow-ups connected to unresolved details.</p></div></div>
             {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
           </section>
           <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
             <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
-            <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions}>Copy questions</button></div>
-            <p className="review-note">Review all generated content with the client. AI analysis is a starting point, not an agreed project specification.</p>
+            <div className="review-confirmation"><label htmlFor="review-confirmation"><input id="review-confirmation" type="checkbox" checked={reviewConfirmed} onChange={event => setReviewConfirmed(event.target.checked)} /> <span>I have reviewed the original request, source quotes, unresolved decisions, deliverables and client questions. I understand that edits are not verified against the source.</span></label></div>
+            <div className="copy-actions"><button type="button" className="primary-button" onClick={copyBrief} disabled={!reviewConfirmed}>Copy edited brief <span>↗</span></button><button type="button" className="secondary-button" onClick={copyChecklist} disabled={!reviewConfirmed}>Copy checklist</button><button type="button" className="secondary-button" onClick={copyQuestions} disabled={!reviewConfirmed}>Copy questions</button></div>
+            <p className="review-note">Confirming review enables copying; it does not make AI output an agreed project specification. Obtain client agreement separately.</p>
           </section>
           <div className="report-end"><span>BRIEFLENS · PROJECT CLARITY WORKSPACE</span><button className="text-button" type="button" onClick={startNewProject}>＋ Start a new project</button></div>
         </div>
