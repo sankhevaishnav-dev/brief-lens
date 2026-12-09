@@ -1,4 +1,5 @@
 from app.rules.gap_detection import detect_missing_fields
+from app.rules.question_generation import canonical_gap
 
 
 MOBILE_REQUEST = (
@@ -64,3 +65,7 @@ def test_explicit_role_permissions_close_mobile_roles_gap():
     )
 
     assert missing == []
+
+
+def test_role_permissions_label_merges_with_user_roles_ai_gap():
+    assert canonical_gap("Role permissions and access levels") == "user_roles"
