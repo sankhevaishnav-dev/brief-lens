@@ -45,7 +45,7 @@ def canonical_gap(value: str) -> str:
         return "design_preferences"
     if "feature" in label or "functionality" in label:
         return "features"
-    if "user role" in label or "intended users" in label:
+    if "user role" in label or "intended users" in label or "role permission" in label or "access level" in label:
         return "user_roles"
     if "authentication" in label or "login" in label:
         return "authentication"
