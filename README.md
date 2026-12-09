@@ -169,6 +169,7 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 - [Evaluation case definitions and metric formulas](docs/evaluation-set.md)
 - [Demo script](docs/demo-script.md)
 - [Issue and submission-evidence log](docs/bug-log.md)
+- [Round 2 current status and handoff](docs/round2-current-status.md)
 
 ## Contribution and disclosure
 
