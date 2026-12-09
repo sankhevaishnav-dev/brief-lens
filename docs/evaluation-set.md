@@ -2,7 +2,7 @@
 
 ## Purpose
 
-This is a manually labelled evaluation protocol for the Round 2 build. It is based on the ten cases in the BriefLens Round 2 task plan. It is a test specification, not a report of measured model performance.
+This is a manually labelled evaluation protocol for the Round 2 build. It is based on the ten cases in the BriefLens Round 2 task plan. It is a test specification; the evidence currently recorded in this file covers only the explicitly listed reviewed subset below, not a complete verified T01–T10 run.
 
 Run each input through the real application using the configured Gemini provider. Record the actual output and compare it with the expected observations below. Do not mark a case as passed merely because the API returned HTTP 200.
 
