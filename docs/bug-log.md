@@ -1,4 +1,4 @@
-> **Latest verification update — 9 December 2026:** The developer reported **149 backend tests passed, 1 warning** (Windows, Python 3.12.10, pytest 9.2.0), plus successful frontend lint and production build checks. See [testing.md](testing.md). These results are developer-reported local checks; they do not close the outstanding production evidence, measured accuracy, contribution verification or accessibility evidence tasks below. The 8 December production regression checks remain limited to the specific scenarios recorded in the testing log.
+> **Latest verification update — 9 December 2026:** The developer reported **178 backend tests passed, 1 warning** (Windows, Python 3.12), plus successful frontend lint and production build checks. See [testing.md](testing.md). These results are developer-reported local checks; they do not close the outstanding production evidence, measured accuracy, contribution verification or accessibility evidence tasks below. The 8 December production regression checks remain limited to the specific scenarios recorded in the testing log.
 
 # BriefLens issue and submission-evidence log
 
@@ -37,3 +37,6 @@ Last reviewed: 8 December 2026. Update statuses only when the corresponding evid
 
 | BL-012 | P1 | Provider token-per-minute exhaustion and truncated Groq fallback | Production logs show Gemini rate limiting, Groq TPM 429 responses, and Groq completions ending with `finish_reason=length`. The earlier fallback reused the full Gemini prompt and did not honour provider cooldowns. | Mitigation committed; production verification pending | Groq now receives a compact prompt containing the same source request and required response keys, retries one 429 after a bounded provider-directed cooldown, and uses the compact prompt for schema-correction retries. Confirm provider quota is sufficient; code cannot increase vendor account limits. |
 
+
+
+> **Latest mobile regression verification — 9 December 2026:** Focused mobile-app regression tests: **4 passed**. Full backend suite: **178 passed, 1 warning**. The warning is a third-party OpenTelemetry deprecation warning from FastAPI telemetry. These are developer-reported local results; production retesting of the newest branch remains open.
