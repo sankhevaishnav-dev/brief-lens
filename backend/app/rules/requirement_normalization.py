@@ -51,6 +51,8 @@ def extract_explicit_mobile_app_features(original_text: str) -> list:
     patterns = (
         (r"\btrack attendance\b", "Attendance tracking"),
         (r"\battendance tracking\b", "Attendance tracking"),
+        # A single verb can govern both coordinated objects: "track attendance and exam schedules".
+        (r"\btrack attendance and (?:the )?(exam schedules?)\b", "Exam schedule tracking"),
         (r"\btrack (?:the )?exam schedules?\b", "Exam schedule tracking"),
         (r"\bexam schedule tracking\b", "Exam schedule tracking"),
         (r"\btrack (?:the )?class schedules?\b", "Class schedule tracking"),
@@ -64,7 +66,7 @@ def extract_explicit_mobile_app_features(original_text: str) -> list:
             found.append({
                 "text": label,
                 "status": "Confirmed",
-                "source_quote": match.group(0),
+                "source_quote": match.group(1) if match.lastindex else match.group(0),
                 "verification_status": "quote_found",
                 "reason": "",
             })
