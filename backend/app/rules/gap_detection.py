@@ -130,7 +130,8 @@ def detect_missing_fields(
             value = ""
             if re.search(
                 r"\b(role permissions?|permissions by role|access levels?|"
-                r"role[- ]based access|only (?:the )?(?:coach|admin|user)s? can|"
+                r"role[- ]based access|only (?:the )?(?:coach(?:es)?|admin(?:s)?|user(?:s)?) can|"
+                r"(?:coach(?:es)?|admin(?:s)?|user(?:s)?) can (?:view|create|edit|update|delete|manage)|"
                 r"who can (?:view|create|edit|update|delete|manage))\b",
                 source_text,
             ):
