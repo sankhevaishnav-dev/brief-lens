@@ -1,42 +1,54 @@
 # Round 2 current status — 9 December 2026
 
-This is a working status snapshot for the `ui/round2-workspace-refinement` branch. It separates developer-reported local verification, repository changes, hosting observations and work that still requires team action. It is not a claim that Round 2 submission is complete.
+This is a working status snapshot for the `ui/round2-workspace-refinement` branch. It separates developer-reported local verification, repository work, hosting observations and tasks requiring a live test or team decision. It is not a claim that Round 2 submission is complete.
 
-## Verified locally by the project developer
+## Verified local test results (developer-reported)
 
 - Focused mobile-app gap regression suite: **4 passed**.
 - Full backend test suite: **178 passed, 1 warning** (`python -m pytest -q`, from `backend`).
 - The warning is a third-party deprecation warning: FastAPI telemetry imports `opentelemetry._logs`, deprecated since OpenTelemetry 1.46.0.
-- Earlier provider/schema diagnostic and Groq fallback diagnostic were reported passing. The Groq live fallback check was local, not production.
-- These are developer-reported local results; no independent CI run was returned for the latest commits.
+- Earlier provider/schema and Groq fallback diagnostics were reported passing locally. This does not verify production Groq failover.
+- These are developer-reported local results, not independent CI or production verification.
 
-## Repository work completed in this update
+## Repository documentation work completed
 
-- Updated root README test count and warning description.
-- Updated `docs/testing.md` with the latest 178-test and 4-focused-test results.
-- Updated the demo script and issue log to use the latest test count.
-- Clarified in `docs/evaluation-set.md` that the available reviewed subset is not sufficient evidence for a complete T01–T10 evaluation.
-- Preserved historical test records rather than silently rewriting older snapshots.
+- Updated README and testing records with the latest local test count.
+- Updated demo script and issue log to use the latest test count.
+- Clarified that the reviewed T02/T04/T07/T08/T10 subset is not a complete T01–T10 evaluation.
+- Added this current-status record and retained historical test snapshots rather than rewriting them.
+- Reviewed current evaluation, testing, bug-log and demo documentation for outstanding evidence tasks.
 
-## Hosting / deployment observations
+## Hosting audit — checked 9 December 2026
 
-- Render service `brief-lens-api` is configured to deploy from branch `main`, not `ui/round2-workspace-refinement`. The latest listed live backend deploy is an earlier commit, so the latest feature-branch mobile gap fixes are not established as deployed on Render.
-- GitHub commit status for the documentation update reported Vercel build-rate-limit failures. No successful new deployment of these latest commits was verified.
-- Do not claim the newest mobile-app fix is live in production until the backend branch is deployed and the mobile regression is retested against the production URL.
+- **Vercel production:** project `brief-lens` has a READY production deployment on `ui/round2-workspace-refinement`, commit `bb052dcc88f5544500c163d9b47157c2eb24c818153ca9a23ab4a99e65cfa13c` (message: “Remove Round 2 label from workspace”). The production alias is `https://brief-lens-nine.vercel.app`. This commit predates the latest feature-branch work and documentation commits, so it does not prove the current branch head is deployed.
+- **Vercel preview:** the latest inspected preview attempts for the branch failed with **“Cloning failed”**. A previous CLI attempt was separately rejected by the team's 100-deployments-per-day quota. These are distinct deployment blockers; do not describe the latest branch as successfully preview-deployed.
+- **Render backend:** service `brief-lens-api` is live at `https://brief-lens-api.onrender.com`, with auto-deploy enabled for branch `main` (root directory `backend`). Its latest listed live deploy is commit `e6c3add5de8ddd6f1341097899318533f78c9cf28274b20e1e31266e088e1b37` (“Correct mobile feature regex word boundaries”), not the latest feature-branch head. The newest role-permission fix and subsequent documentation commits are therefore not established as deployed on Render.
+- A successful hosting status is not a fresh end-to-end browser test. No new production analysis, console/network trace, CORS check or screenshots were captured as part of this audit.
+- Do not change Render's production branch or merge to `main` without the team's explicit deployment decision. Do not claim the latest mobile role-permission fix is live until deployed and retested.
 
-## Remaining work requiring the project team or a live test environment
+## Remaining checklist
 
-1. Pull the latest feature branch and rerun the full backend suite locally after the documentation commits (documentation-only changes should not affect runtime code, but record the final result).
-2. Resolve the Vercel build-rate limit with the team owner or wait until the quota resets; then deploy the latest frontend branch if needed.
-3. Decide and safely deploy the verified backend changes to Render. Its current configured branch is `main`; changing deployment branch or merging requires the team's deployment decision.
-4. Run the complete T01–T10 labelled evaluation using the real configured AI provider, preserve raw outputs, and record Pass/Partial/Fail per criterion. Calculate quote-verification and gap-coverage metrics from item-level annotations.
-5. Retest the mobile fitness-app scenario, explicit role permissions, and previously identified contradiction/web-app scenarios against the deployed production build.
-6. Verify deployed edit/copy actions in a fresh browser session and capture genuine screenshots or a screen recording.
-7. Complete production network/console/CORS checks and accessibility evidence (including contrast and, if feasible, screen-reader review).
-8. Confirm production Groq credentials and test production fallback only if the team intends to rely on it.
-9. Confirm each member's actual contribution with the team and finalise the submission statement.
+### Evidence and evaluation
+- [ ] Run and manually label the complete T01–T10 evaluation using the real configured AI provider; preserve raw outputs.
+- [ ] Calculate quote-verification rate and gap-coverage rate from item-level annotations; include numerators, denominators and sample size.
+- [ ] Record editable-output rate and per-case processing-time median only after reviewing all applicable runs.
+- [ ] Retest previously partial cases T04 and T07 after the relevant fixes; preserve old results separately.
+- [ ] Complete supplementary edge-case checks (empty/long input, repeated requirements, conflicting dates, quote matching, malformed model output, provider outage, edit synchronisation and copy actions).
 
-## Commands for the next local verification
+### Deployment and production verification
+- [ ] Resolve the Vercel Git-clone failure with the project/team owner and deploy the intended latest frontend commit.
+- [ ] Team decides how to deploy the feature branch safely to Render (change configured branch or merge through the agreed workflow).
+- [ ] After deployment, run fresh production tests for mobile-app features and role permissions, contradictory email-notification scope, general task-management web application routing, and existing website scenarios.
+- [ ] Verify edit/copy actions in a fresh browser session and capture genuine screenshots or a short recording.
+- [ ] Capture production API/network, CORS and console evidence.
+- [ ] Confirm production Groq credentials are populated and test live fallback only if the team intends to rely on it.
+
+### Usability, accessibility and submission
+- [ ] Complete contrast checks and, if feasible, a screen-reader review; do not claim WCAG conformance without an appropriate audit.
+- [ ] Confirm each member's actual contribution with the team and finalise the contribution statement.
+- [ ] Perform a fresh pre-demo smoke test on the exact deployed build and update the demo evidence.
+
+## Next local verification command
 
 From the repository root in PowerShell:
 
@@ -47,4 +59,4 @@ $env:PYTHONPATH = (Get-Location).Path
 python -m pytest -q
 ```
 
-Do not expose API keys, environment variable values, or private user data in evidence. Do not report a metric, deployment, user test, or contribution as complete without its supporting record.
+Do not expose API keys, environment variable values or private user data in evidence. Do not report a metric, deployment, user test or contribution as complete without its supporting record.
