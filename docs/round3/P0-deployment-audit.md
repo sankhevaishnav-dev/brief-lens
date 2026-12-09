@@ -39,3 +39,15 @@ The Vite build warning about npm's unknown `cache-dir` environment setting is no
 Open the preview URL, confirm the page renders, submit a safe sample request, and verify that the browser reaches the Render API. Keep production aliases unchanged until that end-to-end check passes.
 
 No production deployment, promotion, rollback, environment-variable change, or GitHub integration change was part of this investigation.
+
+
+## Round 3 increment — printable report and CLI handoff (10 Dec 2026)
+
+- Added a **Print / Save as PDF** action to the report. It uses the browser print dialog and A4 print CSS; it is not a server-generated PDF endpoint or persistent file export.
+- Frontend implementation commits: `502e0971e7bbf959f524ae6762165a78b91b93696db2aaf6e4d8f601d04ac88c` (action) and `3df9086563343698b30aeb1f4869e6483f0981ce2173a1b99167ff2a8cc841a0` (print styling).
+- CLI verification and team handoff guide: `docs/round3/LOCAL-CLI-AND-VERIFICATION.md`.
+- Vercel created READY preview deployments from the branch commits, including the final branch tip `69b09ff0ceb30d3eb208ab21305e4715a59defd518422cc0a76ea2dc33793895`: https://brief-lens-7vtpom9u1-viper-15d8.vercel.app
+- Branch preview alias: https://brief-lens-git-round3-stabilization-viper-15d8.vercel.app
+- Latest Vercel preview state observed: READY. Production remains on the previous production deployment; no promotion or production CLI command was run.
+- Render service configuration confirms backend auto-deploys from `main`, root directory `backend`, with health path `/health`. Its latest recorded live deploy is commit `b76cf26bd7f32992d916b4bbd362d8a6629fa4aad9a3faf77029031e8cb46c20` (9 Dec). The Round 3 branch does not deploy backend changes to Render.
+- Manual browser testing, print pagination, and live API request from the preview remain unverified and are assigned in the CLI handoff guide.
