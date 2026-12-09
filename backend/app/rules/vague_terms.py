@@ -24,7 +24,7 @@ def detect_vague_terms(original_text: str) -> list:
     detected_terms = []
 
     for term, reason in VAGUE_TERMS.items():
-        pattern = re.compile(rf"\\b{re.escape(term)}\\b", re.IGNORECASE)
+        pattern = re.compile(rf"\b{re.escape(term)}\b", re.IGNORECASE)
 
         for match in pattern.finditer(original_text):
             detected_terms.append({
@@ -44,12 +44,12 @@ def _extract_clear_core_requirement_quote(source_quote: str) -> str:
     a paraphrased source quote. The returned quote must remain an exact substring.
     """
     core_quote = re.sub(
-        r"\\s+with\\s+(?:a\\s+)?(?:(?:simple|premium|modern|attractive|beautiful|professional)\\s*,?\\s*)+(?:design|look|style)\\b.*$",
+        r"\s+with\s+(?:a\s+)?(?:(?:simple|premium|modern|attractive|beautiful|professional)\s*,?\s*)+(?:design|look|style)\b.*$",
         "",
         source_quote,
         flags=re.IGNORECASE,
     ).strip(" ,;:-.")
-    if core_quote and re.search(r"\\b(?:website|web\\s+site|site|app|application|software|dashboard|online\\s+store)\\b", core_quote, re.IGNORECASE):
+    if core_quote and re.search(r"\b(?:website|web\s+site|site|app|application|software|dashboard|online\s+store)\b", core_quote, re.IGNORECASE):
         return core_quote
     return ""
 
@@ -58,7 +58,7 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
     """Separate vague modifiers from a clear core requirement when safe to do so."""
     for vague_item in vague_results:
         quote = vague_item["source_quote"]
-        pattern = re.compile(rf"\\b{re.escape(quote)}\\b", re.IGNORECASE)
+        pattern = re.compile(rf"\b{re.escape(quote)}\b", re.IGNORECASE)
 
         matching_requirement = next(
             (
@@ -103,15 +103,15 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
 def has_ambiguous_deadline(original_text: str) -> bool:
     """Return True when the request uses relative rather than exact deadline wording."""
     patterns = (
-        r"\\bsoon\\b",
-        r"\\bquickly\\b",
-        r"\\basap\\b",
-        r"\\bas soon as possible\\b",
-        r"\\bnext month\\b",
-        r"\\bnext week\\b",
-        r"\\bthis month\\b",
-        r"\\b(?:by )?the end of (?:the )?month\\b",
-        r"\\bin \\d+ (?:days?|weeks?|months?)\\b",
+        r"\bsoon\b",
+        r"\bquickly\b",
+        r"\basap\b",
+        r"\bas soon as possible\b",
+        r"\bnext month\b",
+        r"\bnext week\b",
+        r"\bthis month\b",
+        r"\b(?:by )?the end of (?:the )?month\b",
+        r"\bin \d+ (?:days?|weeks?|months?)\b",
     )
     return any(re.search(pattern, original_text, re.IGNORECASE) for pattern in patterns)
 
@@ -119,18 +119,18 @@ def has_ambiguous_deadline(original_text: str) -> bool:
 def extract_deadline_dates(original_text: str) -> list:
     """Return exact date strings explicitly tied to deadlines, excluding labelled milestones."""
     date_pattern = re.compile(
-        r"\\b(?:by|before|no later than|deadline(?:\\s+is)?|"
-        r"launch(?:\\s+by|\\s+on)?)\\s+"
-        r"(\\d{1,2}(?:st|nd|rd|th)?\\s+[A-Za-z]+(?:\\s+\\d{4})?|"
-        r"[A-Za-z]+\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?|"
-        r"\\d{4}-\\d{2}-\\d{2})",
+        r"\b(?:by|before|no later than|deadline(?:\s+is)?|"
+        r"launch(?:\s+by|\s+on)?)\s+"
+        r"(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+(?:\s+\d{4})?|"
+        r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|"
+        r"\d{4}-\d{2}-\d{2})",
         re.IGNORECASE,
     )
 
     dates = []
     for match in date_pattern.finditer(original_text):
         preceding_text = original_text[max(0, match.start() - 24):match.start()]
-        if re.search(r"\\bmilestone\\s*$", preceding_text, re.IGNORECASE):
+        if re.search(r"\bmilestone\s*$", preceding_text, re.IGNORECASE):
             continue
         dates.append(match.group(1))
     return dates
