@@ -37,8 +37,25 @@ def detect_vague_terms(original_text: str) -> list:
     return detected_terms
 
 
+def _extract_clear_core_requirement_quote(source_quote: str) -> str:
+    """Return a contiguous, explicit core request when only its design modifier is vague.
+
+    This deliberately handles the common website wording pattern without inventing
+    a paraphrased source quote. The returned quote must remain an exact substring.
+    """
+    core_quote = re.sub(
+        r"\s+with\s+(?:a\s+)?(?:(?:simple|premium|modern|attractive|beautiful|professional)\s*,?\s*)+(?:design|look|style)\b.*$",
+        "",
+        source_quote,
+        flags=re.IGNORECASE,
+    ).strip(" ,;:-.")
+    if core_quote and re.search(r"\b(?:website|web\s+site|site|app|application|software|dashboard|online\s+store)\b", core_quote, re.IGNORECASE):
+        return core_quote
+    return ""
+
+
 def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -> list:
-    """Update an existing requirement when its source quote contains a vague term."""
+    """Separate vague modifiers from a clear core requirement when safe to do so."""
     for vague_item in vague_results:
         quote = vague_item["source_quote"]
         pattern = re.compile(rf"\b{re.escape(quote)}\b", re.IGNORECASE)
@@ -53,11 +70,27 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
         )
 
         if matching_requirement:
-            matching_requirement["status"] = "Unclear"
-            matching_requirement["reason"] = vague_item["reason"]
+            original_requirement_quote = matching_requirement.get("source_quote", "")
+            core_quote = _extract_clear_core_requirement_quote(original_requirement_quote)
+            if core_quote:
+                # Keep the explicit deliverable Confirmed using an exact contiguous quote.
+                matching_requirement["text"] = core_quote
+                matching_requirement["source_quote"] = core_quote
+                matching_requirement["status"] = "Confirmed"
+                matching_requirement["reason"] = ""
+                requirements.append({
+                    "text": f"Unclear wording: {quote}",
+                    "status": "Unclear",
+                    "source_quote": quote,
+                    "verification_status": "quote_found",
+                    "reason": vague_item["reason"],
+                })
+            else:
+                matching_requirement["status"] = "Unclear"
+                matching_requirement["reason"] = vague_item["reason"]
         else:
             requirements.append({
-                "text": f"Vague wording: {quote}",
+                "text": f"Unclear wording: {quote}",
                 "status": "Unclear",
                 "source_quote": quote,
                 "verification_status": "quote_found",
@@ -83,7 +116,6 @@ def has_ambiguous_deadline(original_text: str) -> bool:
     return any(re.search(pattern, original_text, re.IGNORECASE) for pattern in patterns)
 
 
-
 def extract_deadline_dates(original_text: str) -> list:
     """Return exact date strings explicitly tied to deadlines, excluding labelled milestones."""
     date_pattern = re.compile(
@@ -97,7 +129,6 @@ def extract_deadline_dates(original_text: str) -> list:
 
     dates = []
     for match in date_pattern.finditer(original_text):
-        # A date explicitly introduced as a milestone is not the final project deadline.
         preceding_text = original_text[max(0, match.start() - 24):match.start()]
         if re.search(r"\bmilestone\s*$", preceding_text, re.IGNORECASE):
             continue

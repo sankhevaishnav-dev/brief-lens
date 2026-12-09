@@ -197,3 +197,29 @@ def test_design_preferences_are_preserved_when_request_has_no_subjective_style_w
     result = sanitize_subjective_design_preferences(project_details, vague_results)
 
     assert result["design_preferences"] == "Blue and white colour palette"
+
+
+def test_subjective_design_modifiers_do_not_downgrade_explicit_website_requirement():
+    request = "Create a website with a simple, premium design."
+    requirements = [{
+        "text": request,
+        "status": "Confirmed",
+        "source_quote": request,
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+
+    result = apply_vague_terms_to_requirements(
+        requirements,
+        detect_vague_terms(request),
+    )
+
+    confirmed = [item for item in result if item["status"] == "Confirmed"]
+    unclear = [item for item in result if item["status"] == "Unclear"]
+
+    assert len(confirmed) == 1
+    assert confirmed[0]["text"] == "Create a website"
+    assert confirmed[0]["source_quote"] == "Create a website"
+    assert confirmed[0]["source_quote"] in request
+    assert {item["source_quote"] for item in unclear} == {"simple", "premium"}
+    assert all(item["verification_status"] == "quote_found" for item in unclear)
