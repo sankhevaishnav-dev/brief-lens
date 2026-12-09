@@ -134,3 +134,22 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 :root[data-theme="dark"] .review-confirmation label{color:#d2cfea}
 .project-type-strip{display:flex;align-items:center;gap:14px;padding:15px 22px;margin-top:12px}.project-type-strip strong{color:var(--navy);font-size:13px}.project-type-strip>span:last-child{margin-left:auto;color:var(--muted);font-size:11px}
 @media(max-width:600px){.project-type-strip{align-items:flex-start;flex-direction:column;gap:6px}.project-type-strip>span:last-child{margin-left:0}}
+
+
+/* Round 3: focused report printing for browser Save as PDF */
+@page{size:A4;margin:14mm}
+@media print{
+  html,body{min-width:0!important;background:#fff!important;color:#171717!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{margin:0!important}
+  .app-shell{width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
+  .app-shell>*:not(.report){display:none!important}
+  .report{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;color:#171717!important}
+  .report-title{margin:0 0 12mm!important}
+  .report-actions,.report-nav,.report-end button,.copy-actions,.review-confirmation{display:none!important}
+  .panel,.summary-card{box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+  .report-section,.brief-panel,.source-card,.readiness-panel{break-inside:auto;page-break-inside:auto}
+  .requirement-row,.missing-row,.deliverable-row,.question-row{break-inside:avoid;page-break-inside:avoid}
+  .brief-field textarea{min-height:0!important;resize:none!important;overflow:visible!important;border:1px solid #d5d5d5!important;color:#171717!important;background:#fff!important}
+  .footer,.topbar,.hero,.workspace{display:none!important}
+  a{color:inherit!important;text-decoration:none!important}
+}
