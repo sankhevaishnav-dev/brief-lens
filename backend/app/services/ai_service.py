@@ -912,6 +912,26 @@ IMPORTANT RULES:
         and not is_explicitly_excluded(item.get("field", ""), original_text)
     ]
 
+    # For fields represented in the project-type checklist, deterministic
+    # source-evidence checks are authoritative. Do not re-add an AI gap when
+    # the checklist has already established that the field is present.
+    checklist_field_keys = {
+        canonical_gap(field.get("field", ""))
+        for field in checklist.get("fields", [])
+    } | {
+        canonical_gap(field.get("label", ""))
+        for field in checklist.get("fields", [])
+    }
+    checklist_missing_keys = {
+        canonical_gap(item.get("label", ""))
+        for item in checklist_missing
+    }
+    result_data["missing_fields"] = [
+        item for item in result_data["missing_fields"]
+        if canonical_gap(item.get("field", "")) not in checklist_field_keys
+        or canonical_gap(item.get("field", "")) in checklist_missing_keys
+    ]
+
     # A conflict is not a settled exclusion: keep its decision gap visible.
     if payment_conflict and not any(
         canonical_gap(item.get("field", "")) == canonical_gap(payment_conflict["field"])
