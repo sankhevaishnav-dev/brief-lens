@@ -96,14 +96,46 @@ def detect_missing_fields(
         # Explicit source evidence can close fields even when the model leaves
         # the corresponding project_details value blank. This prevents a long
         # feature list or a named content owner from being reported as missing.
+        source_text = str(original_text).casefold()
+
         if field_name in {"features", "required_features"} and re.search(
             r"\b(homepage|product listing|product detail|shopping cart|wishlist|"
             r"product search|filters?|reviews?|order tracking|admin dashboard|"
             r"registration|secure login|payment gateway|notifications?|analytics|"
-            r"inventory management|sales reports|task assignment|progress tracking)\b",
-            source_text := str(original_text).casefold(),
+            r"inventory management|sales reports|task assignment|progress tracking|"
+            r"workout plans?|exercise plans?|daily progress|create and update|"
+            r"create or update|view workout|track (?:their )?daily)\b",
+            source_text,
         ):
             value = "Explicit features stated in the original request"
+
+        # A concrete launch/deadline date in the source is authoritative even
+        # when the model leaves project_details.deadline blank.
+        if field_name in {"deadline", "project_deadline"}:
+            from app.rules.vague_terms import (
+                extract_deadline_dates,
+                has_ambiguous_deadline,
+                has_conflicting_deadlines,
+            )
+            if (
+                extract_deadline_dates(original_text)
+                and not has_ambiguous_deadline(original_text)
+                and not has_conflicting_deadlines(original_text)
+            ):
+                value = "Project deadline explicitly stated in the original request"
+
+        # Roles may be named while their access boundaries remain unknown.
+        # Ask about permissions rather than claiming the roles do not exist.
+        if field_name in {"user_roles", "roles"}:
+            value = ""
+            if re.search(
+                r"\b(role permissions?|permissions by role|access levels?|"
+                r"role[- ]based access|only (?:the )?(?:coach|admin|user)s? can|"
+                r"who can (?:view|create|edit|update|delete|manage))\b",
+                source_text,
+            ):
+                value = "Role permissions explicitly stated in the original request"
+
 
         if field_name in {"content_owner", "content_provider", "content_responsibility"} and re.search(
             r"\b(?:the )?(?:business|client|customer|we|i)\s+will\s+provide\b.{0,160}\b(content|images?|descriptions?|branding|copy|text|materials?)\b|"
