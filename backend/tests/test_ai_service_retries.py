@@ -262,6 +262,8 @@ def test_uses_gemini_fallback_after_three_primary_503_responses(monkeypatch):
 
 
 def test_does_not_use_fallback_for_non_503_transient_errors(monkeypatch):
+    # Keep the test isolated from developer or CI environment configuration.
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     client = FakeClient([
         api_error(errors.ClientError, 429),
         api_error(errors.ClientError, 429),
