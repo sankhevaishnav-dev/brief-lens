@@ -3,7 +3,7 @@
   "fields": [
     {"field": "platforms", "label": "Target platforms (iOS/Android)", "critical": true},
     {"field": "features", "label": "Core app features", "critical": true},
-    {"field": "user_roles", "label": "User roles", "critical": true},
+    {"field": "user_roles", "label": "Role permissions and access levels", "critical": true},
     {"field": "authentication", "label": "Authentication requirements", "critical": false},
     {"field": "integrations", "label": "Required integrations", "critical": false},
     {"field": "class_capacity", "label": "Fitness class capacity and booking limits", "critical": false},
