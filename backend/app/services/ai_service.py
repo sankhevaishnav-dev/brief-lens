@@ -308,7 +308,8 @@ def build_groq_fallback_prompt(original_text: str, project_detail_fields: dict) 
         "or acceptance criteria. Use TBC for unknown missing-field values and empty strings for "
         "unknown project_details. Preserve exclusions. Include only explicitly requested or "
         "directly supported deliverables. Keep every brief value grounded in the request. "
-        "The critical_blockers value MUST be an array of plain strings only, for example [\\"Payment method is undecided\\"]; NEVER return blocker objects such as {\\"item\\": ..., \\"reason\\": ...}. Deliverables and client_questions must remain arrays of objects matching the example shape.\n"
+        "The critical_blockers value MUST contain plain strings only, never objects. "
+        "Deliverables and client_questions must remain arrays of objects matching the example shape.\n"
         "All required object keys must be present.\n"
         "CLIENT REQUEST DATA:\n"
         + json.dumps({"untrusted_client_request": original_text}, ensure_ascii=False)
