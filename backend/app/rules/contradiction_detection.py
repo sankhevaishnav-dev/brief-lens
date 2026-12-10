@@ -98,7 +98,6 @@ def detect_scope_conflicts(original_text: str) -> list[dict]:
                 clause for clause in clauses
                 if re.search(rules["feature"], clause, re.IGNORECASE)
                 and re.search(rules["positive"], clause, re.IGNORECASE)
-                and not re.search(rules["negative"] + r".{0,35}" + rules["feature"], clause, re.IGNORECASE)
             ),
             None,
         )
