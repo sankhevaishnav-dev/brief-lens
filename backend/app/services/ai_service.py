@@ -33,8 +33,12 @@ from app.rules.contradiction_detection import detect_payment_policy_conflict, de
 load_dotenv()
 
 
-def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -> list:
-    """Avoid presenting subjective style words as settled deliverable specifications."""
+def sanitize_deliverable_descriptions(
+    deliverables: list,
+    vague_results: list,
+    conflicts: list | None = None,
+) -> list:
+    """Keep subjective design and contradictory scope decisions unresolved in deliverables."""
     subjective_terms = {
         "modern", "simple", "premium", "attractive", "beautiful", "professional", "user-friendly"
     }
@@ -43,15 +47,34 @@ def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -
         for item in vague_results
         if str(item.get("term", "")).casefold() in subjective_terms
     }
-    if not flagged_terms:
-        return deliverables
+    conflict_patterns = {
+        "Payment method": r"online payments?|payment methods?|payment mode|pay online|checkout",
+        "Online ordering": r"online ordering|online orders?|orders? online",
+        "Delivery": r"delivery|shipping",
+        "Pickup": r"pickup|pick up|collection",
+        "Table booking": r"table booking|table reservations?|book a table|reserve a table",
+        "Authentication": r"authentication|user login|login|log[ -]?in|sign[ -]?in",
+        "External integrations": r"integrations?|integrate with external systems?",
+    }
 
     for deliverable in deliverables:
+        item_text = str(deliverable.get("item", ""))
         description = str(deliverable.get("desc", ""))
-        if any(re.search(rf"\b{re.escape(term)}\b", description, re.IGNORECASE) for term in flagged_terms):
-            deliverable["desc"] = "Design specifications need client clarification."
-    return deliverables
+        if any(re.search(rf"\\b{re.escape(term)}\\b", description, re.IGNORECASE) for term in flagged_terms):
+            description = "Design specifications need client clarification."
+            deliverable["desc"] = description
 
+        combined_text = f"{item_text} {description}"
+        for conflict in conflicts or []:
+            field = str(conflict.get("field", ""))
+            pattern = conflict_patterns.get(field)
+            if pattern and re.search(pattern, combined_text, re.IGNORECASE):
+                deliverable["desc"] = (
+                    f"{item_text or 'Project'} deliverable; {field} policy/scope "
+                    "to be confirmed because the request contains conflicting instructions."
+                )
+                break
+    return deliverables
 
 def sanitize_subjective_design_preferences(project_details: dict, vague_results: list) -> dict:
     """Keep subjective style words from becoming settled design specifications."""
@@ -685,7 +708,8 @@ IMPORTANT RULES:
             result_data["critical_blockers"].append(payment_conflict["blocker"])
 
     # Detect explicit include/exclude contradictions beyond payment policy.
-    for scope_conflict in detect_scope_conflicts(original_text):
+    detected_scope_conflicts = detect_scope_conflicts(original_text)
+    for scope_conflict in detected_scope_conflicts:
         conflict_reason = scope_conflict["reason"]
         for quote in (scope_conflict["positive_quote"], scope_conflict["negative_quote"]):
             matching = next(
@@ -808,7 +832,9 @@ IMPORTANT RULES:
 
     vague_results = detect_vague_terms(original_text)
     result_data["deliverables"] = sanitize_deliverable_descriptions(
-        result_data["deliverables"], vague_results
+        result_data["deliverables"],
+        vague_results,
+        ([payment_conflict] if payment_conflict else []) + detected_scope_conflicts,
     )
 
     # Do not add documentation, manuals, or user guides as default scope.
