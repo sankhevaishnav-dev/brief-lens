@@ -10,11 +10,7 @@ def evaluate_labelled_cases(
     environment: str,
     build_sha: str,
 ) -> dict:
-    """Calculate quote validity and known-gap coverage with auditable denominators.
-
-    Each case requires id, original_request, and known_missing_fields.
-    Analyses maps case id to an analysis result. No AI provider is called.
-    """
+    """Calculate quote validity and known-gap coverage with auditable denominators."""
     valid_quotes = 0
     confirmed_items = 0
     covered_gaps = 0
@@ -36,10 +32,7 @@ def evaluate_labelled_cases(
 
         if not isinstance(analysis, dict):
             analysis_failures.append(case_id)
-            misses.extend(
-                {"case_id": case_id, "field": field}
-                for field in sorted(known)
-            )
+            misses.extend({"case_id": case_id, "field": field} for field in sorted(known))
             continue
 
         request_text = str(case.get("original_request", ""))
@@ -65,14 +58,8 @@ def evaluate_labelled_cases(
         }
         covered = known & detected
         covered_gaps += len(covered)
-        false_positives.extend(
-            {"case_id": case_id, "field": field}
-            for field in sorted(detected - known)
-        )
-        misses.extend(
-            {"case_id": case_id, "field": field}
-            for field in sorted(known - detected)
-        )
+        false_positives.extend({"case_id": case_id, "field": field} for field in sorted(detected - known))
+        misses.extend({"case_id": case_id, "field": field} for field in sorted(known - detected))
 
     return {
         "case_set_version": case_set_version,
@@ -91,5 +78,79 @@ def evaluate_labelled_cases(
         "invalid_quotes": invalid_quotes,
         "false_positives": false_positives,
         "misses": misses,
+        "analysis_failures": analysis_failures,
+    }
+
+
+def evaluate_conflict_detection(
+    cases: list[dict],
+    analyses: dict[str, dict],
+    *,
+    case_set_version: str,
+    environment: str,
+    build_sha: str,
+) -> dict:
+    """Measure field-level conflict precision/recall on labelled cases.
+
+    Each case requires id and expected_conflicts (field labels). Each analysis
+    supplies detected_conflicts as objects with a field key. Missing analyses
+    count as missed expected conflicts, never as successful empty predictions.
+    """
+    true_positives = []
+    false_positives = []
+    false_negatives = []
+    analysis_failures = []
+
+    for case in cases:
+        case_id = str(case["id"])
+        expected = {
+            canonical_gap(field)
+            for field in case.get("expected_conflicts", [])
+            if canonical_gap(field)
+        }
+        analysis = analyses.get(case_id)
+        if not isinstance(analysis, dict):
+            analysis_failures.append(case_id)
+            detected = set()
+        else:
+            detected = {
+                canonical_gap(item.get("field", ""))
+                for item in analysis.get("detected_conflicts", [])
+                if isinstance(item, dict) and canonical_gap(item.get("field", ""))
+            }
+
+        true_positives.extend(
+            {"case_id": case_id, "field": field} for field in sorted(expected & detected)
+        )
+        false_positives.extend(
+            {"case_id": case_id, "field": field} for field in sorted(detected - expected)
+        )
+        false_negatives.extend(
+            {"case_id": case_id, "field": field} for field in sorted(expected - detected)
+        )
+
+    tp, fp, fn = len(true_positives), len(false_positives), len(false_negatives)
+    precision_denominator = tp + fp
+    recall_denominator = tp + fn
+    precision = tp / precision_denominator if precision_denominator else None
+    recall = tp / recall_denominator if recall_denominator else None
+
+    return {
+        "case_set_version": case_set_version,
+        "environment": environment,
+        "build_sha": build_sha,
+        "conflict_precision": {
+            "numerator": tp,
+            "denominator": precision_denominator,
+            "rate_percent": round(precision * 100, 2) if precision is not None else None,
+        },
+        "conflict_recall": {
+            "numerator": tp,
+            "denominator": recall_denominator,
+            "rate_percent": round(recall * 100, 2) if recall is not None else None,
+        },
+        "true_positives": true_positives,
+        "false_positives": false_positives,
+        "false_negatives": false_negatives,
         "analysis_failures": analysis_failures,
     }
