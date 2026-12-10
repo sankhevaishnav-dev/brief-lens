@@ -196,3 +196,45 @@ def test_storage_outage_returns_retryable_service_error(
         "Project storage is temporarily unavailable. Please try again shortly."
     )
     assert "database connection details" not in response.text
+
+
+
+def test_pdf_export_uses_latest_saved_edits_and_deliverable_state(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "pdf-current-state.sqlite3"))
+    captured = {}
+
+    def capture_pdf(payload):
+        captured.update(payload)
+        return b"%PDF-test"
+
+    monkeypatch.setattr(brief_routes, "build_project_pdf", capture_pdf)
+    client = TestClient(app)
+    original = {
+        "request": "Need a website for a bakery",
+        "result": {"original_request": "Need a website for a bakery", "requirements": []},
+        "brief": {"project_name": "Bakery website"},
+        "briefEdits": {},
+        "deliverables": [{"item": "Website", "desc": "Initial scope", "done": False}],
+    }
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    headers = {"X-Project-Token": saved["access_token"]}
+    latest = {
+        **original,
+        "brief": {"project_name": "Updated bakery website"},
+        "briefEdits": {"project_name": True},
+        "deliverables": [{"item": "Website", "desc": "Updated scope", "done": True}],
+    }
+    update = client.patch(
+        f"/api/briefs/{saved['id']}", json={"data": latest}, headers=headers
+    )
+    assert update.status_code == 200
+
+    response = client.get(f"/api/briefs/{saved['id']}/export", headers=headers)
+    assert response.status_code == 200
+    assert response.content == b"%PDF-test"
+    assert captured["brief"] == {"project_name": "Updated bakery website"}
+    assert captured["briefEdits"] == {"project_name": True}
+    assert captured["deliverables"] == [
+        {"item": "Website", "desc": "Updated scope", "done": True}
+    ]
