@@ -1,4 +1,7 @@
+import pytest
 from fastapi.testclient import TestClient
+
+from app.routes import briefs as brief_routes
 
 from app.main import app
 
@@ -79,3 +82,35 @@ def test_project_api_lifecycle_and_pdf_export(tmp_path, monkeypatch):
     delete_response = client.delete(f"/api/briefs/{project_id}", headers=headers)
     assert delete_response.status_code == 204
     assert client.get(f"/api/briefs/{project_id}", headers=headers).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("operation", "method", "path", "payload"),
+    [
+        ("get_project", "get", "/api/briefs/project-id", None),
+        ("update_project", "patch", "/api/briefs/project-id", {"data": {}}),
+        ("list_versions", "get", "/api/briefs/project-id/versions", None),
+        ("restore_version", "post", "/api/briefs/project-id/restore", {"version": 1}),
+        ("get_project", "get", "/api/briefs/project-id/export", None),
+        ("delete_project", "delete", "/api/briefs/project-id", None),
+    ],
+)
+def test_storage_outage_returns_retryable_service_error(
+    monkeypatch, operation, method, path, payload
+):
+    def unavailable(*_args, **_kwargs):
+        raise RuntimeError("database connection details must not leak")
+
+    monkeypatch.setattr(brief_routes.project_store, operation, unavailable)
+    client = TestClient(app)
+    response = getattr(client, method)(
+        path,
+        json=payload,
+        headers={"X-Project-Token": "test-token"},
+    )
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "15"
+    assert response.json()["detail"] == (
+        "Project storage is temporarily unavailable. Please try again shortly."
+    )
+    assert "database connection details" not in response.text
