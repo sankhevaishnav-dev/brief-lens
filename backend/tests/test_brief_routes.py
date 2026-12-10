@@ -140,7 +140,7 @@ def test_client_answer_reconciles_only_linked_gap_and_creates_version(tmp_path, 
     assert payload["data"]["result"]["critical_blockers"] == []
     readiness = payload["data"]["result"]["readiness_score"]
     assert readiness["score"] is not None
-    assert "Budget" in readiness["unresolved_fields"]
+    assert "Project budget" in readiness["unresolved_fields"]
     assert not any("page" in field.casefold() for field in readiness["unresolved_fields"])
     assert readiness["resolved_fields"] == readiness["total_fields"] - len(readiness["unresolved_fields"])
     assert payload["data"]["result"]["client_questions"][0]["answered"] is True
