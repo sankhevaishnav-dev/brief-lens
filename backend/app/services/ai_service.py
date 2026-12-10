@@ -76,6 +76,43 @@ def sanitize_deliverable_descriptions(
                 break
     return deliverables
 
+def sanitize_subjective_brief_scope(brief: dict, vague_results: list) -> dict:
+    """Prevent subjective design wording from being presented as settled brief scope."""
+    subjective_terms = {
+        "modern", "simple", "premium", "attractive", "beautiful", "professional", "user-friendly"
+    }
+    flagged_terms = {
+        str(item.get("term", "")).casefold()
+        for item in vague_results
+        if str(item.get("term", "")).casefold() in subjective_terms
+    }
+    scope = str(brief.get("scope", ""))
+    if flagged_terms and any(
+        re.search(rf"\\b{re.escape(term)}\\b", scope, re.IGNORECASE)
+        for term in flagged_terms
+    ):
+        adjective_pattern = (
+            r"\\b(?:(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)"
+            r"[\\s,/-]+)*(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)"
+            r"\\s+(?:look|design|style)\\b"
+        )
+        sanitized = re.sub(
+            adjective_pattern,
+            "design specifications requiring client clarification",
+            scope,
+            flags=re.IGNORECASE,
+        )
+        if sanitized == scope:
+            sanitized = re.sub(
+                r"\\b(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)\\b",
+                "unspecified",
+                scope,
+                flags=re.IGNORECASE,
+            )
+        brief["scope"] = sanitized
+    return brief
+
+
 def sanitize_subjective_design_preferences(project_details: dict, vague_results: list) -> dict:
     """Keep subjective style words from becoming settled design specifications."""
     subjective_terms = {
@@ -857,6 +894,10 @@ IMPORTANT RULES:
     # A subjective style word is evidence of a preference, not a usable design specification.
     result_data["project_details"] = sanitize_subjective_design_preferences(
         result_data["project_details"], vague_results
+    )
+
+    result_data["brief"] = sanitize_subjective_brief_scope(
+        result_data["brief"], vague_results
     )
 
     checklist_missing = detect_missing_fields(
