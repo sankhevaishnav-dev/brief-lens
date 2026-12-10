@@ -7,7 +7,7 @@ from google.genai import errors
 from app.schemas.brief import BriefRequest, BriefAnalysisResponse
 from app.services.ai_service import analyze_with_ai
 from app.services import project_store
-from app.schemas.brief import ProjectSaveRequest, ProjectUpdateRequest, RestoreVersionRequest
+from app.schemas.brief import ProjectSaveRequest, ProjectUpdateRequest, RestoreVersionRequest, ClientAnswerRequest
 from app.services.pdf_export import build_project_pdf
 
 router = APIRouter(
@@ -98,6 +98,69 @@ def edit_project(project_id: str, request: ProjectUpdateRequest, project_token: 
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     return project
+
+
+@router.post("/{project_id}/reconcile", tags=["Client Reply Reconciliation"])
+def reconcile_client_answer(
+    project_id: str,
+    request: ClientAnswerRequest,
+    project_token: str = Header(default="", alias="X-Project-Token"),
+):
+    current = _storage_call(project_store.get_project, project_id, project_token)
+    if current is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+
+    data = current["data"]
+    result = data.get("result") if isinstance(data.get("result"), dict) else {}
+    missing = result.get("missing_fields") if isinstance(result.get("missing_fields"), list) else []
+    normalize = lambda value: re.sub(r"[^a-z0-9]+", "", str(value).lower())
+    linked = normalize(request.linked_gap)
+    matching_gap = next(
+        (item for item in missing if isinstance(item, dict) and normalize(item.get("field", "")) == linked),
+        None,
+    )
+    if matching_gap is None:
+        raise HTTPException(status_code=409, detail="That linked gap is no longer open. Refresh the project before reconciling this answer.")
+
+    brief = data.get("brief") if isinstance(data.get("brief"), dict) else {}
+    field_key = next((key for key in brief if normalize(key) == linked), None)
+    if field_key is None:
+        field_key = re.sub(r"[^a-z0-9]+", "_", request.linked_gap.lower()).strip("_")
+    before = brief.get(field_key, matching_gap.get("value", "TBC"))
+    brief[field_key] = request.answer
+    data["brief"] = brief
+
+    result["missing_fields"] = [
+        item for item in missing
+        if not (isinstance(item, dict) and normalize(item.get("field", "")) == linked)
+    ]
+    for question in result.get("client_questions", []):
+        if isinstance(question, dict) and normalize(question.get("linked_gap", "")) == linked:
+            question["answered"] = True
+            question["answer"] = request.answer
+    data["result"] = result
+
+    responses = data.get("client_responses")
+    if not isinstance(responses, list):
+        responses = []
+    reconciliation = {
+        "linked_gap": request.linked_gap,
+        "question": request.question,
+        "answer": request.answer,
+        "field": field_key,
+        "before": before,
+        "after": request.answer,
+    }
+    responses.append(reconciliation)
+    data["client_responses"] = responses
+
+    updated = _storage_call(project_store.update_project, project_id, project_token, data)
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return {
+        **updated,
+        "reconciliation": reconciliation,
+    }
 
 
 @router.get("/{project_id}/versions", tags=["Project Storage"])
