@@ -61,7 +61,7 @@ _SCOPE_CONFLICTS = {
         "question": "Should table booking be included in the project scope or excluded?",
     },
     "Authentication": {
-        "feature": r"authentication|user login|login|sign[ -]?in",
+        "feature": r"authentication|user login|login|log[ -]?in|sign[ -]?in",
         "positive": r"\b(?:include|need|require|support|enable|must have|should have|users? must|users? should)\b",
         "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
         "question": "Should user authentication be included or should the application work without sign-in?",
