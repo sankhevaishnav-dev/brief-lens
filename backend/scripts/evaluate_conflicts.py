@@ -25,7 +25,7 @@ from app.services.quality_metrics import evaluate_conflict_detection  # noqa: E4
 # Load the single source of truth used by the detector's regression tests.
 TESTS_DIR = BACKEND_DIR / "tests"
 sys.path.insert(0, str(TESTS_DIR))
-from test_scope_conflicts import LABELLED_SCOPE_CASES_V1  # noqa: E402
+from test_scope_conflicts import LABELLED_SCOPE_CASES_V2  # noqa: E402
 
 
 def non_overwriting_output_path(path: Path) -> Path:
@@ -60,7 +60,7 @@ def main():
     cases = []
     analyses = {}
     case_outputs = []
-    for case in LABELLED_SCOPE_CASES_V1:
+    for case in LABELLED_SCOPE_CASES_V2:
         expected = [case["conflict"]] if case["conflict"] else []
         detected = detect_scope_conflicts(case["text"])
         analyses[case["id"]] = {
@@ -80,7 +80,7 @@ def main():
     metrics = evaluate_conflict_detection(
         cases,
         analyses,
-        case_set_version="SCV1",
+        case_set_version="SCV2",
         environment=args.environment,
         build_sha=build_sha,
     )
