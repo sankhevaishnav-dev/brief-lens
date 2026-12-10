@@ -58,6 +58,7 @@ function App() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [saveFeedback, setSaveFeedback] = useState('')
+  const [saveFeedbackType, setSaveFeedbackType] = useState('info')
   const [savingProject, setSavingProject] = useState(false)
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [projects, setProjects] = useState(readStoredProjects)
@@ -105,6 +106,7 @@ function App() {
     if (!result || savingProject) return
     setSavingProject(true)
     setSaveFeedback('Saving project…')
+    setSaveFeedbackType('info')
     const id = activeProjectId || crypto.randomUUID()
     const existing = projects.find(item => item.id === id)
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
@@ -123,9 +125,11 @@ function App() {
       project.accessToken = data.access_token || existing.accessToken
       project.version = data.version
       setSaveFeedback('Saved to cloud and this browser.')
+      setSaveFeedbackType('success')
       setNotice('Project saved to cloud and this browser.')
     } catch (err) {
       setSaveFeedback(`Cloud save failed: ${err.message} A browser copy was kept on this device only.`)
+      setSaveFeedbackType('error')
       setNotice(`Cloud save failed: ${err.message} Your browser copy is preserved.`)
     } finally {
       setProjects(current => [project, ...current.filter(item => item.id !== id)])
@@ -433,7 +437,7 @@ function App() {
         <div className="report" aria-live="polite" ref={reportRef}>
           <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject} disabled={savingProject}>{savingProject ? 'Saving…' : 'Save project'}</button>{activeSavedProject && <><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={loadProjectVersions} disabled={versionsLoading}>{versionsLoading ? 'Loading history…' : 'Version history'}</button></>}<button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           {projectVersions.length > 0 && <section className="panel saved-projects" aria-label="Project version history"><div className="saved-projects-head"><div><span className="field-label">CLOUD HISTORY</span><h3>Saved versions <span>{projectVersions.length}</span></h3></div><button className="secondary-button" type="button" onClick={() => setProjectVersions([])}>Close</button></div><div className="saved-project-list">{projectVersions.map(item => <article className="saved-project-row" key={item.version}><div><strong>Version {item.version}</strong><small>{new Date(item.created_at).toLocaleString()}</small></div><button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)}>Restore</button></article>)}</div></section>}
-          {saveFeedback && <p className="feedback success" role="status" aria-live="polite">{saveFeedback}</p>}
+          {saveFeedback && <p className={`feedback ${saveFeedbackType}`} role={saveFeedbackType === 'error' ? 'alert' : 'status'} aria-live={saveFeedbackType === 'error' ? 'assertive' : 'polite'}>{saveFeedback}</p>}
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
