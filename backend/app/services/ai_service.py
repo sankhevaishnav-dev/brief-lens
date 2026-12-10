@@ -28,7 +28,7 @@ from app.rules.exclusion_detection import is_explicitly_excluded
 from app.rules.project_type import detect_project_type
 from app.rules.requirement_normalization import (deduplicate_requirements, extract_explicit_page_count, extract_explicit_mobile_app_features)
 from app.rules.readiness_score import calculate_readiness_score
-from app.rules.contradiction_detection import detect_payment_policy_conflict
+from app.rules.contradiction_detection import detect_payment_policy_conflict, detect_scope_conflicts
 
 load_dotenv()
 
@@ -683,6 +683,46 @@ IMPORTANT RULES:
         })
         if payment_conflict["blocker"] not in result_data["critical_blockers"]:
             result_data["critical_blockers"].append(payment_conflict["blocker"])
+
+    # Detect explicit include/exclude contradictions beyond payment policy.
+    for scope_conflict in detect_scope_conflicts(original_text):
+        conflict_reason = scope_conflict["reason"]
+        for quote in (scope_conflict["positive_quote"], scope_conflict["negative_quote"]):
+            matching = next(
+                (
+                    item for item in result_data["requirements"]
+                    if quote.casefold() in item.get("source_quote", "").casefold()
+                    or item.get("source_quote", "").casefold() in quote.casefold()
+                ),
+                None,
+            )
+            if matching:
+                matching["status"] = "Unclear"
+                matching["reason"] = conflict_reason
+            else:
+                result_data["requirements"].append({
+                    "text": f"Conflicting scope instruction: {scope_conflict['field']}",
+                    "status": "Unclear",
+                    "source_quote": quote,
+                    "verification_status": "quote_found",
+                    "reason": conflict_reason,
+                })
+        if not any(
+            canonical_gap(item.get("field", "")) == canonical_gap(scope_conflict["field"])
+            for item in result_data["missing_fields"]
+        ):
+            result_data["missing_fields"].append({
+                "field": scope_conflict["field"],
+                "value": "TBC",
+                "priority": "high",
+            })
+        if scope_conflict["blocker"] not in result_data["critical_blockers"]:
+            result_data["critical_blockers"].append(scope_conflict["blocker"])
+        result_data["client_questions"].append({
+            "question": scope_conflict["question"],
+            "priority": "high",
+            "linked_gap": scope_conflict["field"],
+        })
 
     # Relative deadline wording is not a confirmed calendar date.
     # Clear any AI-extracted deadline so the checklist keeps it unresolved.
