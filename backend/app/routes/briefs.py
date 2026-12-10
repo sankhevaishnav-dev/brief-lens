@@ -129,6 +129,9 @@ def reconcile_client_answer(
     before = brief.get(field_key, matching_gap.get("value", "TBC"))
     brief[field_key] = request.answer
     data["brief"] = brief
+    # Keep the analysis snapshot and editable brief in sync. The frontend reads
+    # result.brief after reconciliation, while PDF export reads data.brief.
+    result["brief"] = brief
 
     result["missing_fields"] = [
         item for item in missing
