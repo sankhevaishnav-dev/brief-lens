@@ -202,3 +202,13 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
   .footer,.topbar,.hero,.workspace{display:none!important}
   a{color:inherit!important;text-decoration:none!important}
 }
+
+
+:root[data-theme="dark"] .analytics-grid article,:root[data-theme="dark"] .handoff-row{background:#1b1b2d;border-color:#393650}
+:root[data-theme="dark"] .analytics-breakdown{border-color:#393650}
+:root[data-theme="dark"] .analytics-grid span,:root[data-theme="dark"] .analytics-breakdown>div,:root[data-theme="dark"] .handoff-row span{color:#aaa8c0}
+:root[data-theme="dark"] .analytics-breakdown>strong,:root[data-theme="dark"] .analytics-grid strong,:root[data-theme="dark"] .handoff-row strong{color:#f0efff}
+:root[data-theme="dark"] .custom-control select{background:#19192b;border-color:#403d59;color:#f0efff}
+:root[data-theme="dark"] .accent-choice{border-color:#222139}
+:root[data-theme="dark"] .accent-choice.selected{box-shadow:0 0 0 2px #f0efff}
+:root[data-theme="dark"] .analytics-note{color:#aaa8c0}
