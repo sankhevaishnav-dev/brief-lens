@@ -1,4 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
+import os
+import uuid
 
 import pytest
 
@@ -85,3 +87,25 @@ def test_sqlite_is_the_local_default_without_database_url(isolated_database, mon
     assert project_store._postgres_url() is None
     created = project_store.create_project({"environment": "local"})
     assert project_store.get_project(created["id"], created["access_token"])["data"]["environment"] == "local"
+
+
+
+@pytest.mark.skipif(not os.getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_create_update_restore_and_delete(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    project_store.initialize_store()
+
+    created = project_store.create_project({"run": str(uuid.uuid4()), "value": "initial"})
+    project_id, token = created["id"], created["access_token"]
+    try:
+        updated = project_store.update_project(project_id, token, {"value": "updated"})
+        assert updated["version"] == 2
+        history = project_store.list_versions(project_id, token)
+        assert [item["version"] for item in history] == [2, 1]
+        restored = project_store.restore_version(project_id, token, 1)
+        assert restored["version"] == 3
+        assert restored["data"]["value"] == "initial"
+        assert project_store.get_project(project_id, token)["version"] == 3
+    finally:
+        assert project_store.delete_project(project_id, token) is True
