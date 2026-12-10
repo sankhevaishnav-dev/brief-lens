@@ -48,11 +48,17 @@ _SCOPE_CONFLICTS = {
         "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
         "question": "Should online ordering be included in the project scope or excluded?",
     },
-    "Delivery or pickup": {
-        "feature": r"delivery|pickup|pick up|shipping|collection",
-        "positive": r"\b(?:include|need|require|support|enable|offer|provide|must have|should have|available|offered)\b",
+    "Delivery": {
+        "feature": r"delivery|shipping",
+        "positive": r"\b(?:include|need(?:ed)?|require(?:d)?|support|enable|offer|provide|must have|should have|available|offered)\b",
         "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
-        "question": "Should delivery or pickup be included in the project scope or excluded?",
+        "question": "Should delivery be included in the project scope or excluded?",
+    },
+    "Pickup": {
+        "feature": r"pickup|pick up|collection",
+        "positive": r"\b(?:include|need(?:ed)?|require(?:d)?|support|enable|offer|provide|must have|should have|available|offered)\b",
+        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "question": "Should pickup be included in the project scope or excluded?",
     },
     "Table booking": {
         "feature": r"table booking|table reservations?|book a table|reserve a table",
