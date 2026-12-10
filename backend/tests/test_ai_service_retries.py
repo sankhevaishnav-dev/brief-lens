@@ -811,3 +811,21 @@ def test_groq_retries_once_after_rate_limit_cooldown(monkeypatch):
     assert result.text == VALID_RESPONSE
     assert len(calls) == 2
     assert sleeps == [3.0]
+
+
+def test_subjective_style_terms_are_removed_from_brief_scope(monkeypatch):
+    request = "Create a website with a simple, premium design."
+    response_data = json.loads(VALID_RESPONSE)
+    response_data["brief"]["scope"] = "Website creation with a simple, premium design."
+    client = FakeClient([SimpleNamespace(text=json.dumps(response_data))])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(ai_service, "load_project_checklist", lambda project_type: {"fields": []})
+
+    result = ai_service.analyze_with_ai(request)
+
+    scope = result["brief"]["scope"].casefold()
+    assert "simple" not in scope
+    assert "premium" not in scope
+    assert "design specifications requiring client clarification" in scope
