@@ -6,7 +6,10 @@ from google.genai import errors
 from pydantic import ValidationError
 
 from app.schemas.brief import BriefRequest, BriefAnalysisResponse
-from app.services.ai_service import analyze_with_ai
+from app.services.ai_service import analyze_with_ai, load_project_checklist
+from app.rules.question_generation import canonical_gap
+from app.rules.readiness_score import calculate_readiness_score
+from app.rules.project_type import detect_project_type
 from app.services import project_store
 from app.schemas.brief import ProjectSaveRequest, ProjectUpdateRequest, RestoreVersionRequest, ClientAnswerRequest
 from app.services.pdf_export import build_project_pdf
@@ -134,17 +137,23 @@ def reconcile_client_answer(
     data = current["data"]
     result = data.get("result") if isinstance(data.get("result"), dict) else {}
     missing = result.get("missing_fields") if isinstance(result.get("missing_fields"), list) else []
-    normalize = lambda value: re.sub(r"[^a-z0-9]+", "", str(value).lower())
-    linked = normalize(request.linked_gap)
+    linked = canonical_gap(request.linked_gap)
     matching_gap = next(
-        (item for item in missing if isinstance(item, dict) and normalize(item.get("field", "")) == linked),
+        (
+            item for item in missing
+            if isinstance(item, dict)
+            and canonical_gap(item.get("field", "")) == linked
+        ),
         None,
     )
     if matching_gap is None:
         raise HTTPException(status_code=409, detail="That linked gap is no longer open. Refresh the project before reconciling this answer.")
 
     brief = data.get("brief") if isinstance(data.get("brief"), dict) else {}
-    field_key = next((key for key in brief if normalize(key) == linked), None)
+    field_key = next(
+        (key for key in brief if canonical_gap(key) == linked),
+        None,
+    )
     if field_key is None:
         field_key = re.sub(r"[^a-z0-9]+", "_", request.linked_gap.lower()).strip("_")
     before = brief.get(field_key, matching_gap.get("value", "TBC"))
@@ -156,12 +165,37 @@ def reconcile_client_answer(
 
     result["missing_fields"] = [
         item for item in missing
-        if not (isinstance(item, dict) and normalize(item.get("field", "")) == linked)
+        if not (
+            isinstance(item, dict)
+            and canonical_gap(item.get("field", "")) == linked
+        )
     ]
     for question in result.get("client_questions", []):
-        if isinstance(question, dict) and normalize(question.get("linked_gap", "")) == linked:
+        if (
+            isinstance(question, dict)
+            and canonical_gap(question.get("linked_gap", "")) == linked
+        ):
             question["answered"] = True
             question["answer"] = request.answer
+    # Rebuild derived readiness indicators from the remaining unresolved gaps.
+    # Never retain stale AI-generated blockers after a client resolves a field.
+    result["critical_blockers"] = [
+        item["field"]
+        for item in result["missing_fields"]
+        if isinstance(item, dict) and item.get("priority") == "high"
+    ]
+    original_request = str(
+        result.get("original_request")
+        or data.get("request")
+        or ""
+    )
+    project_type = result.get("project_type") or detect_project_type(original_request)
+    checklist = load_project_checklist(project_type)
+    result["readiness_score"] = calculate_readiness_score(
+        checklist,
+        result["missing_fields"],
+        original_request,
+    )
     data["result"] = result
 
     responses = data.get("client_responses")
