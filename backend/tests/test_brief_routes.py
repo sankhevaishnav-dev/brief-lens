@@ -84,6 +84,88 @@ def test_project_api_lifecycle_and_pdf_export(tmp_path, monkeypatch):
     assert client.get(f"/api/briefs/{project_id}", headers=headers).status_code == 404
 
 
+def test_client_answer_reconciles_only_linked_gap_and_creates_version(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "reconcile.sqlite3"))
+    client = TestClient(app)
+    original = {
+        "request": "Need a website for a bakery",
+        "result": {
+            "original_request": "Need a website for a bakery",
+            "missing_fields": [
+                {"field": "Page count", "value": "TBC", "priority": "high"},
+                {"field": "Budget", "value": "TBC", "priority": "medium"},
+            ],
+            "client_questions": [
+                {"question": "How many pages?", "priority": "high", "linked_gap": "Page count"},
+                {"question": "What is the budget?", "priority": "medium", "linked_gap": "Budget"},
+            ],
+        },
+        "brief": {"project_name": "Bakery website", "page_count": "TBC", "budget": "TBC"},
+        "briefEdits": {},
+        "deliverables": [],
+    }
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    project_id = saved["id"]
+    headers = {"X-Project-Token": saved["access_token"]}
+
+    response = client.post(
+        f"/api/briefs/{project_id}/reconcile",
+        headers=headers,
+        json={
+            "linked_gap": "Page count",
+            "question": "How many pages?",
+            "answer": "Five pages",
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["version"] == 2
+    assert payload["reconciliation"] == {
+        "linked_gap": "Page count",
+        "question": "How many pages?",
+        "answer": "Five pages",
+        "field": "page_count",
+        "before": "TBC",
+        "after": "Five pages",
+    }
+    assert payload["data"]["brief"] == {
+        "project_name": "Bakery website",
+        "page_count": "Five pages",
+        "budget": "TBC",
+    }
+    assert [item["field"] for item in payload["data"]["result"]["missing_fields"]] == ["Budget"]
+    assert payload["data"]["result"]["client_questions"][0]["answered"] is True
+    assert payload["data"]["result"]["client_questions"][1].get("answered") is not True
+    assert len(payload["data"]["client_responses"]) == 1
+
+    versions = client.get(f"/api/briefs/{project_id}/versions", headers=headers).json()["versions"]
+    assert [item["version"] for item in versions] == [2, 1]
+    assert versions[1]["data"]["brief"]["page_count"] == "TBC"
+
+    unauthorized = client.post(
+        f"/api/briefs/{project_id}/reconcile",
+        json={"linked_gap": "Budget", "question": "Budget?", "answer": "$500"},
+    )
+    assert unauthorized.status_code == 404
+
+
+def test_client_answer_rejects_gap_that_is_not_open(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "closed-gap.sqlite3"))
+    client = TestClient(app)
+    saved = client.post(
+        "/api/briefs",
+        json={"data": {"result": {"missing_fields": []}, "brief": {"budget": "TBC"}}},
+    ).json()
+    response = client.post(
+        f"/api/briefs/{saved['id']}/reconcile",
+        headers={"X-Project-Token": saved["access_token"]},
+        json={"linked_gap": "Budget", "question": "Budget?", "answer": "$500"},
+    )
+    assert response.status_code == 409
+
+
 @pytest.mark.parametrize(
     ("operation", "method", "path", "payload"),
     [
