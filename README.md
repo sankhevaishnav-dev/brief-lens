@@ -162,7 +162,8 @@ The latest Round 3 GitHub Actions verification on 8 December 2026 completed with
 | `GROQ_API_KEY` | Backend | Optional secret key enabling independent Groq fallback |
 | `GROQ_MODEL` | Backend | Groq chat model |
 | `FRONTEND_ORIGINS` | Backend | Comma-separated allowed browser origins |
-| `DATABASE_URL` | Backend | PostgreSQL connection string (Neon in hosted environments); keep it server-side and require TLS |\n| `BRIEFLENS_DB_PATH` | Backend | Optional local SQLite file path; used only when `DATABASE_URL` is unset |
+| `DATABASE_URL` | Backend | PostgreSQL connection string (Neon in hosted environments); keep it server-side and require TLS |
+| `BRIEFLENS_DB_PATH` | Backend | Optional local SQLite file path; used only when `DATABASE_URL` is unset |
 | `VITE_API_URL` | Frontend | Base URL of the FastAPI backend |
 
 Never commit actual API keys or environment files. Variables prefixed with `VITE_` are exposed to browser code and must never contain secrets.
