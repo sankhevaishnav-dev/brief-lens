@@ -1,0 +1,115 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.routes import briefs as brief_routes
+
+from app.main import app
+
+
+def test_project_api_lifecycle_and_pdf_export(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "routes.sqlite3"))
+    client = TestClient(app)
+
+    original = {
+        "request": "Need a website for a bakery",
+        "result": {
+            "original_request": "Need a website for a bakery",
+            "requirements": [
+                {
+                    "text": "A website",
+                    "status": "Confirmed",
+                    "verification_status": "quote_found",
+                    "source_quote": "website",
+                    "reason": "",
+                }
+            ],
+            "missing_fields": [
+                {"field": "Page count", "value": "TBC", "priority": "high"}
+            ],
+            "critical_blockers": [],
+            "deliverables": [{"item": "Website", "desc": "Bakery website"}],
+            "client_questions": [],
+            "readiness_score": {"score": 25, "resolved_fields": 1, "total_fields": 4},
+        },
+        "brief": {"project_name": "Bakery website"},
+        "briefEdits": {},
+        "deliverables": [{"item": "Website", "desc": "Bakery website", "done": False}],
+        "clientReply": "",
+        "clientAnswers": {},
+    }
+
+    saved_response = client.post("/api/briefs", json={"data": original})
+    assert saved_response.status_code == 201
+    saved = saved_response.json()
+    project_id = saved["id"]
+    token = saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    unauthorized = client.get(f"/api/briefs/{project_id}")
+    assert unauthorized.status_code == 404
+
+    retrieved_response = client.get(f"/api/briefs/{project_id}", headers=headers)
+    assert retrieved_response.status_code == 200
+    assert retrieved_response.json()["data"] == original
+    assert "access_token" not in retrieved_response.json()
+
+    updated = {**original, "brief": {"project_name": "Updated bakery website"}}
+    update_response = client.patch(
+        f"/api/briefs/{project_id}", json={"data": updated}, headers=headers
+    )
+    assert update_response.status_code == 200
+    assert update_response.json()["version"] == 2
+
+    versions_response = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+    assert versions_response.status_code == 200
+    assert [item["version"] for item in versions_response.json()["versions"]] == [2, 1]
+
+    restore_response = client.post(
+        f"/api/briefs/{project_id}/restore",
+        json={"version": 1},
+        headers=headers,
+    )
+    assert restore_response.status_code == 200
+    assert restore_response.json()["version"] == 3
+    assert restore_response.json()["data"]["brief"]["project_name"] == "Bakery website"
+
+    pdf_response = client.get(f"/api/briefs/{project_id}/export", headers=headers)
+    assert pdf_response.status_code == 200
+    assert pdf_response.headers["content-type"] == "application/pdf"
+    assert pdf_response.content.startswith(b"%PDF")
+
+    delete_response = client.delete(f"/api/briefs/{project_id}", headers=headers)
+    assert delete_response.status_code == 204
+    assert client.get(f"/api/briefs/{project_id}", headers=headers).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("operation", "method", "path", "payload"),
+    [
+        ("get_project", "get", "/api/briefs/project-id", None),
+        ("update_project", "patch", "/api/briefs/project-id", {"data": {}}),
+        ("list_versions", "get", "/api/briefs/project-id/versions", None),
+        ("restore_version", "post", "/api/briefs/project-id/restore", {"version": 1}),
+        ("get_project", "get", "/api/briefs/project-id/export", None),
+        ("delete_project", "delete", "/api/briefs/project-id", None),
+    ],
+)
+def test_storage_outage_returns_retryable_service_error(
+    monkeypatch, operation, method, path, payload
+):
+    def unavailable(*_args, **_kwargs):
+        raise RuntimeError("database connection details must not leak")
+
+    monkeypatch.setattr(brief_routes.project_store, operation, unavailable)
+    client = TestClient(app)
+    request_kwargs = {"headers": {"X-Project-Token": "test-token"}}
+    if payload is not None:
+        request_kwargs["json"] = payload
+    response = client.request(method.upper(), path, **request_kwargs)
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "15"
+    assert response.json()["detail"] == (
+        "Project storage is temporarily unavailable. Please try again shortly."
+    )
+    assert "database connection details" not in response.text
