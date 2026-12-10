@@ -1,0 +1,65 @@
+{
+  "project_type": "ai_chatbot",
+  "fields": [
+    {
+      "field": "use_cases",
+      "label": "Chatbot use cases and intended users",
+      "critical": true
+    },
+    {
+      "field": "channels",
+      "label": "Deployment channels (web, mobile, messaging)",
+      "critical": true
+    },
+    {
+      "field": "knowledge_sources",
+      "label": "Approved knowledge sources and content",
+      "critical": true
+    },
+    {
+      "field": "conversation_flows",
+      "label": "Conversation flows and supported tasks",
+      "critical": true
+    },
+    {
+      "field": "escalation",
+      "label": "Human handoff and escalation rules",
+      "critical": false
+    },
+    {
+      "field": "integrations",
+      "label": "Required external integrations",
+      "critical": false
+    },
+    {
+      "field": "data_privacy",
+      "label": "User data privacy and retention requirements",
+      "critical": true
+    },
+    {
+      "field": "response_boundaries",
+      "label": "Topics, limitations and response boundaries",
+      "critical": true
+    },
+    {
+      "field": "analytics",
+      "label": "Conversation analytics and reporting",
+      "critical": false
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "budget",
+      "label": "Project budget",
+      "critical": false
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
