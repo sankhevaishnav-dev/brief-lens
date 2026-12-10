@@ -46,8 +46,20 @@ function App() {
   })
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    document.documentElement.dataset.accent = accent
+    document.documentElement.dataset.density = density
+    document.documentElement.dataset.motion = motion
     writeStoredValue('brief-lens-theme', theme)
-  }, [theme])
+    writeStoredValue('brief-lens-accent', accent)
+    writeStoredValue('brief-lens-density', density)
+    writeStoredValue('brief-lens-motion', motion)
+  }, [theme, accent, density, motion])
+  const [accent, setAccent] = useState(() => readStoredValue('brief-lens-accent', 'violet'))
+  const [density, setDensity] = useState(() => readStoredValue('brief-lens-density', 'comfortable'))
+  const [motion, setMotion] = useState(() => readStoredValue('brief-lens-motion', 'full'))
+  const [showAnalytics, setShowAnalytics] = useState(false)
+  const [showCustomisation, setShowCustomisation] = useState(false)
+  const importFileRef = useRef(null)
   const [draft] = useState(readStoredDraft)
   const [request, setRequest] = useState(draft.request || '')
   const [result, setResult] = useState(draft.result || null)
@@ -97,6 +109,42 @@ function App() {
       activeProjectId,
     }))
   }, [request, result, brief, briefEdits, deliverables, activeProjectId])
+  const analytics = useMemo(() => {
+    const total = projects.length
+    const completed = projects.filter(project => project && project.result).length
+    const openDecisions = projects.reduce((sum, project) => sum + (project.result?.missing_fields?.length || 0), 0)
+    const totalDeliverables = projects.reduce((sum, project) => sum + (project.deliverables?.length || 0), 0)
+    const doneDeliverables = projects.reduce((sum, project) => sum + (project.deliverables || []).filter(item => item.done).length, 0)
+    const types = projects.reduce((counts, project) => { const type = project.result?.project_type || 'general_software'; counts[type] = (counts[type] || 0) + 1; return counts }, {})
+    return { total, completed, openDecisions, totalDeliverables, doneDeliverables, types }
+  }, [projects])
+
+  const exportProject = (project) => {
+    const payload = { format: 'brief-lens-project', version: 1, exportedAt: new Date().toISOString(), project }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = String(project.title || 'brief-lens-project').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.json'
+    link.click()
+    URL.revokeObjectURL(url)
+    setNotice('Project handoff exported. Share the JSON file with a teammate.')
+  }
+
+  const importProject = async (event) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const payload = JSON.parse(await file.text())
+      const project = payload?.format === 'brief-lens-project' ? payload.project : null
+      if (!project || typeof project !== 'object' || !project.result || typeof project.id !== 'string') throw new Error('This is not a valid BriefLens project handoff file.')
+      const imported = { ...project, id: crypto.randomUUID(), title: (project.title || 'Imported project') + ' (imported)', importedAt: new Date().toISOString() }
+      setProjects(current => [imported, ...current])
+      setNotice('Project imported into this browser workspace.')
+    } catch (importError) { setError(importError.message || 'Could not import this project file.') }
+    finally { event.target.value = '' }
+  }
+
   const exportReportPdf = () => {
     if (!result) return
     window.print()
@@ -301,11 +349,11 @@ function App() {
         <div><span className="workflow-number">03</span><span><b>Refine</b><small>Edit, review and share</small></span></div>
       </section>
 
-      <section className="workspace" id="workspace" ref={workspaceRef} aria-labelledby="input-heading">
+      <section className="workspace-tools" aria-label="Workspace tools">\n        <div className="tool-heading"><div><span className="section-kicker">WORKSPACE CONTROLS</span><h2>Make the workspace yours.</h2><p>Track saved project activity, adjust the interface and exchange project handoffs.</p></div><div className="tool-actions"><button className="secondary-button" type="button" onClick={() => setShowAnalytics(value => !value)}>{showAnalytics ? "Hide analytics" : "View analytics"}</button><button className="secondary-button" type="button" onClick={() => setShowCustomisation(value => !value)}>{showCustomisation ? "Hide settings" : "Customise workspace"}</button></div></div>\n        {showAnalytics && <section className="analytics-panel panel" aria-label="Project analytics"><div className="analytics-grid"><article><span>Saved projects</span><strong>{analytics.total}</strong></article><article><span>Analysed briefs</span><strong>{analytics.completed}</strong></article><article><span>Open decisions</span><strong>{analytics.openDecisions}</strong></article><article><span>Deliverables complete</span><strong>{analytics.totalDeliverables ? Math.round(analytics.doneDeliverables / analytics.totalDeliverables * 100) : 0}%</strong></article></div><div className="analytics-breakdown"><strong>Project mix</strong>{Object.keys(analytics.types).length ? Object.entries(analytics.types).map(([type, count]) => <div key={type}><span>{type.replaceAll("_", " ")}</span><b>{count}</b></div>) : <p>No saved projects yet. Save an analysed brief to populate this dashboard.</p>}</div><p className="analytics-note">These metrics use projects saved in this browser only; they are not team-wide or cross-device analytics.</p></section>}\n        {showCustomisation && <section className="custom-panel panel" aria-label="Workspace customisation"><div className="custom-control"><strong>Accent colour</strong><div className="accent-options"><button type="button" className={"accent-choice violet " + (accent === "violet" ? "selected" : "")} onClick={() => setAccent("violet")} aria-label="Violet accent" /><button type="button" className={"accent-choice teal " + (accent === "teal" ? "selected" : "")} onClick={() => setAccent("teal")} aria-label="Teal accent" /><button type="button" className={"accent-choice blue " + (accent === "blue" ? "selected" : "")} onClick={() => setAccent("blue")} aria-label="Blue accent" /></div></div><label className="custom-control"><strong>Content density</strong><select value={density} onChange={event => setDensity(event.target.value)}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label><label className="custom-control"><strong>Motion effects</strong><select value={motion} onChange={event => setMotion(event.target.value)}><option value="full">Enhanced</option><option value="reduced">Reduced</option></select></label><label className="custom-control"><strong>Appearance</strong><select value={theme} onChange={event => setTheme(event.target.value)}><option value="light">Light</option><option value="dark">Dark</option></select></label><p className="analytics-note">Preferences are saved on this device.</p></section>}\n        <div className="handoff-row"><div><strong>Team handoff</strong><span>Export a saved project to share, or import a teammate’s JSON handoff.</span></div><input ref={importFileRef} type="file" accept="application/json,.json" onChange={importProject} hidden /><button className="secondary-button" type="button" onClick={() => importFileRef.current?.click()}>Import project JSON</button></div>\n      </section>\n\n      <section className="workspace" id="workspace" ref={workspaceRef} aria-labelledby="input-heading">
         <div className="workspace-intro"><div><span className="section-kicker">YOUR WORKSPACE</span><h2 id="input-heading">Let’s make sense of it.</h2><p>Start by sharing the client’s original words. We’ll organise the details without guessing what they meant.</p></div><div className="workspace-badge"><span>✳</span> Your brief, made clearer</div></div>
         {syncedProjects.length > 0 && <section className="saved-projects panel" aria-label="Saved projects">
           <div className="saved-projects-head"><div><span className="field-label">YOUR LIBRARY</span><h3>Saved projects <span>{projects.length}</span></h3></div><button className="secondary-button" type="button" onClick={startNewProject}>＋ New project</button></div>
-          <div className="saved-project-list">{syncedProjects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)}><strong>{project.title}</strong><small>Updated {new Date(project.updatedAt || project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
+          <div className="saved-project-list">{syncedProjects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)}><strong>{project.title}</strong><small>Updated {new Date(project.updatedAt || project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Share ${project.title}`} onClick={() => exportProject(project)}>Share</button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
         </section>}
         <div className="input-panel panel">
           <div className="panel-heading"><div><span className="field-label">PROJECT REQUEST</span><h3>What does the client need?</h3></div><button className="sample-button" type="button" onClick={() => { setRequest(SAMPLE_REQUEST); setError('') }}>Try a sample <span>↗</span></button></div>
