@@ -2,6 +2,11 @@
 from app.rules.question_generation import canonical_gap
 
 
+def _conflict_key(value: str) -> str:
+    """Normalize conflict labels without collapsing distinct scope fields."""
+    return " ".join(str(value).strip().casefold().replace("_", " ").split())
+
+
 def evaluate_labelled_cases(
     cases: list[dict],
     analyses: dict[str, dict],
@@ -104,9 +109,9 @@ def evaluate_conflict_detection(
     for case in cases:
         case_id = str(case["id"])
         expected = {
-            canonical_gap(field)
+            _conflict_key(field)
             for field in case.get("expected_conflicts", [])
-            if canonical_gap(field)
+            if _conflict_key(field)
         }
         analysis = analyses.get(case_id)
         if not isinstance(analysis, dict):
@@ -114,9 +119,9 @@ def evaluate_conflict_detection(
             detected = set()
         else:
             detected = {
-                canonical_gap(item.get("field", ""))
+                _conflict_key(item.get("field", ""))
                 for item in analysis.get("detected_conflicts", [])
-                if isinstance(item, dict) and canonical_gap(item.get("field", ""))
+                if isinstance(item, dict) and _conflict_key(item.get("field", ""))
             }
 
         true_positives.extend(
