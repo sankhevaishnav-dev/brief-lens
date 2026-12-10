@@ -97,18 +97,45 @@ function App() {
       activeProjectId,
     }))
   }, [request, result, brief, briefEdits, deliverables, activeProjectId])
-  const saveProject = () => {
+  const saveProject = async () => {
     if (!result) return
     const id = activeProjectId || crypto.randomUUID()
+    const existing = projects.find(item => item.id === id)
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
-    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, briefEdits, deliverables }
+    const payload = { request: result.original_request, result, brief, briefEdits, deliverables }
+    const project = { id, title, savedAt: existing?.savedAt || new Date().toISOString(), updatedAt: new Date().toISOString(), ...payload, remoteId: existing?.remoteId, accessToken: existing?.accessToken }
+    try {
+      const response = await fetch(existing?.remoteId ? `${API_BASE_URL}/api/briefs/${existing.remoteId}` : `${API_BASE_URL}/api/briefs`, {
+        method: existing?.remoteId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json', ...(existing?.accessToken ? { 'X-Project-Token': existing.accessToken } : {}) },
+        body: JSON.stringify(existing?.remoteId ? { data: payload } : { data: payload }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Cloud save is unavailable.')
+      project.remoteId = data.id || existing.remoteId
+      project.accessToken = data.access_token || existing.accessToken
+      project.version = data.version
+      setNotice('Project saved to your account and this browser.')
+    } catch (err) {
+      setNotice(`Cloud save failed: ${err.message} Your browser copy is preserved.`)
+    }
     setProjects(current => [project, ...current.filter(item => item.id !== id)])
     setActiveProjectId(id)
-    setNotice('Project saved in this browser.')
   }
-  const openProject = (project) => {
-    setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
-    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice(''); setReviewConfirmed(false)
+  const openProject = async (project) => {
+    let selected = project
+    if (project.remoteId && project.accessToken) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/briefs/${project.remoteId}`, { headers: { 'X-Project-Token': project.accessToken } })
+        const data = await response.json().catch(() => ({}))
+        if (!response.ok) throw new Error(data.detail || 'Could not retrieve cloud project.')
+        selected = { ...project, ...data.data }
+      } catch (err) {
+        setNotice(`Opened browser copy: ${err.message}`)
+      }
+    }
+    setActiveProjectId(project.id); setRequest(selected.request || ''); setResult(selected.result || null)
+    setBrief(selected.brief || {}); setBriefEdits(selected.briefEdits || {}); setDeliverables(selected.deliverables || []); setReviewConfirmed(false)
     setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
   }
   const startNewProject = () => {
@@ -116,7 +143,17 @@ function App() {
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const deleteProject = (id) => {
+  const deleteProject = async (id) => {
+    const project = projects.find(item => item.id === id)
+    if (project?.remoteId && project?.accessToken) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/briefs/${project.remoteId}`, { method: 'DELETE', headers: { 'X-Project-Token': project.accessToken } })
+        if (!response.ok) throw new Error('Cloud delete failed.')
+      } catch (err) {
+        setNotice(`${err.message} The browser copy was kept.`)
+        return
+      }
+    }
     setProjects(current => current.filter(project => project.id !== id))
     if (activeProjectId === id) setActiveProjectId(null)
   }
