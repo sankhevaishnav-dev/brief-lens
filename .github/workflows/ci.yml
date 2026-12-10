@@ -6,10 +6,12 @@ on:
       - main
       - round3-all-features
       - round3/neon-free-storage
+      - round3/neon-main-integration
   pull_request:
     branches:
       - main
       - round3-all-features
+      - round3/neon-main-integration
 
 permissions:
   contents: read
