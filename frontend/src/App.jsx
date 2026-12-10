@@ -44,6 +44,12 @@ function App() {
     const storedTheme = readStoredValue('brief-lens-theme', 'light')
     return storedTheme === 'dark' ? 'dark' : 'light'
   })
+  const [accent, setAccent] = useState(() => readStoredValue('brief-lens-accent', 'violet'))
+  const [density, setDensity] = useState(() => readStoredValue('brief-lens-density', 'comfortable'))
+  const [motion, setMotion] = useState(() => readStoredValue('brief-lens-motion', 'full'))
+  const [showAnalytics, setShowAnalytics] = useState(false)
+  const [showCustomisation, setShowCustomisation] = useState(false)
+  const importFileRef = useRef(null)
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.documentElement.dataset.accent = accent
@@ -54,12 +60,6 @@ function App() {
     writeStoredValue('brief-lens-density', density)
     writeStoredValue('brief-lens-motion', motion)
   }, [theme, accent, density, motion])
-  const [accent, setAccent] = useState(() => readStoredValue('brief-lens-accent', 'violet'))
-  const [density, setDensity] = useState(() => readStoredValue('brief-lens-density', 'comfortable'))
-  const [motion, setMotion] = useState(() => readStoredValue('brief-lens-motion', 'full'))
-  const [showAnalytics, setShowAnalytics] = useState(false)
-  const [showCustomisation, setShowCustomisation] = useState(false)
-  const importFileRef = useRef(null)
   const [draft] = useState(readStoredDraft)
   const [request, setRequest] = useState(draft.request || '')
   const [result, setResult] = useState(draft.result || null)
@@ -374,7 +374,7 @@ function App() {
           <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={exportReportPdf}>Print / Save as PDF</button><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
-          <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
+          <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software", desktop_app: "Desktop application", api_service: "API / backend service", browser_extension: "Browser extension", ai_chatbot: "AI chatbot" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
           <div className="summary-grid">
             <div className="summary-card"><span className="summary-icon green">✓</span><span className="summary-label">Confirmed</span><strong>{confirmed.length}</strong><small>Supported by source wording</small></div>
             <div className="summary-card"><span className="summary-icon amber">!</span><span className="summary-label">Needs clarity</span><strong>{unclear.length}</strong><small>Review before sign-off</small></div>
