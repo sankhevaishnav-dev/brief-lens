@@ -1,10 +1,14 @@
 import re
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
+from fastapi.responses import Response
 from google.genai import errors
 
 from app.schemas.brief import BriefRequest, BriefAnalysisResponse
 from app.services.ai_service import analyze_with_ai
+from app.services import project_store
+from app.schemas.brief import ProjectSaveRequest, ProjectUpdateRequest, RestoreVersionRequest
+from app.services.pdf_export import build_project_pdf
 
 router = APIRouter(
     prefix="/api/briefs",
@@ -61,3 +65,75 @@ def analyze_brief(request: BriefRequest):
             status_code=502,
             detail="Brief analysis failed unexpectedly. Please try again."
         ) from error
+
+
+def _storage_call(operation, *args):
+    try:
+        return operation(*args)
+    except Exception as error:
+        print(f"Project storage operation failed ({type(error).__name__}); details redacted.")
+        raise HTTPException(status_code=503, detail="Project storage is temporarily unavailable. Please try again shortly.", headers={"Retry-After": "15"}) from error
+
+
+@router.post("", status_code=201, tags=["Project Storage"])
+def save_project(request: ProjectSaveRequest):
+    try:
+        return project_store.create_project(request.data)
+    except Exception as error:
+        print(f"Project save failed ({type(error).__name__}); details redacted.")
+        raise HTTPException(status_code=503, detail="Project storage is temporarily unavailable.") from error
+
+
+@router.get("/{project_id}", tags=["Project Storage"])
+def retrieve_project(project_id: str, project_token: str = Header(default="", alias="X-Project-Token")):
+    project = _storage_call(project_store.get_project, project_id, project_token)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return project
+
+
+@router.patch("/{project_id}", tags=["Project Storage"])
+def edit_project(project_id: str, request: ProjectUpdateRequest, project_token: str = Header(default="", alias="X-Project-Token")):
+    project = _storage_call(project_store.update_project, project_id, project_token, request.data)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return project
+
+
+@router.get("/{project_id}/versions", tags=["Project Storage"])
+def project_versions(project_id: str, project_token: str = Header(default="", alias="X-Project-Token")):
+    versions = _storage_call(project_store.list_versions, project_id, project_token)
+    if versions is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return {"versions": versions}
+
+
+@router.post("/{project_id}/restore", tags=["Project Storage"])
+def restore_project_version(project_id: str, request: RestoreVersionRequest, project_token: str = Header(default="", alias="X-Project-Token")):
+    project = _storage_call(project_store.restore_version, project_id, project_token, request.version)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project or requested version not found.")
+    return project
+
+
+@router.get("/{project_id}/export", tags=["Project Export"])
+def export_project_pdf(project_id: str, project_token: str = Header(default="", alias="X-Project-Token")):
+    project = _storage_call(project_store.get_project, project_id, project_token)
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    data = project["data"]
+    result = data.get("result", data)
+    export_payload = {**result, "brief": data.get("brief", result.get("brief", {})), "briefEdits": data.get("briefEdits", {}), "client_responses": result.get("client_responses", [])}
+    try:
+        pdf_bytes = build_project_pdf(export_payload)
+    except Exception as error:
+        print(f"PDF export failed ({type(error).__name__}); details redacted.")
+        raise HTTPException(status_code=500, detail="The PDF export could not be generated.") from error
+    return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": 'attachment; filename="brief-lens-project.pdf"' })
+
+
+@router.delete("/{project_id}", status_code=204, tags=["Project Storage"])
+def remove_project(project_id: str, project_token: str = Header(default="", alias="X-Project-Token")):
+    if not _storage_call(project_store.delete_project, project_id, project_token):
+        raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
+    return None
