@@ -1,0 +1,95 @@
+"""Deterministic quality metrics for labelled BriefLens analysis snapshots."""
+from app.rules.question_generation import canonical_gap
+
+
+def evaluate_labelled_cases(
+    cases: list[dict],
+    analyses: dict[str, dict],
+    *,
+    case_set_version: str,
+    environment: str,
+    build_sha: str,
+) -> dict:
+    """Calculate quote validity and known-gap coverage with auditable denominators.
+
+    Each case requires id, original_request, and known_missing_fields.
+    Analyses maps case id to an analysis result. No AI provider is called.
+    """
+    valid_quotes = 0
+    confirmed_items = 0
+    covered_gaps = 0
+    known_gaps_total = 0
+    false_positives = []
+    misses = []
+    invalid_quotes = []
+    analysis_failures = []
+
+    for case in cases:
+        case_id = str(case["id"])
+        analysis = analyses.get(case_id)
+        known = {
+            canonical_gap(item)
+            for item in case.get("known_missing_fields", [])
+            if canonical_gap(item)
+        }
+        known_gaps_total += len(known)
+
+        if not isinstance(analysis, dict):
+            analysis_failures.append(case_id)
+            misses.extend(
+                {"case_id": case_id, "field": field}
+                for field in sorted(known)
+            )
+            continue
+
+        request_text = str(case.get("original_request", ""))
+        requirements = analysis.get("requirements", [])
+        for item in requirements if isinstance(requirements, list) else []:
+            if not isinstance(item, dict) or item.get("status") != "Confirmed":
+                continue
+            confirmed_items += 1
+            quote = item.get("source_quote")
+            if isinstance(quote, str) and quote and quote in request_text:
+                valid_quotes += 1
+            else:
+                invalid_quotes.append({
+                    "case_id": case_id,
+                    "requirement": item.get("text", ""),
+                    "source_quote": quote or "",
+                })
+
+        detected = {
+            canonical_gap(item.get("field", ""))
+            for item in analysis.get("missing_fields", [])
+            if isinstance(item, dict) and canonical_gap(item.get("field", ""))
+        }
+        covered = known & detected
+        covered_gaps += len(covered)
+        false_positives.extend(
+            {"case_id": case_id, "field": field}
+            for field in sorted(detected - known)
+        )
+        misses.extend(
+            {"case_id": case_id, "field": field}
+            for field in sorted(known - detected)
+        )
+
+    return {
+        "case_set_version": case_set_version,
+        "environment": environment,
+        "build_sha": build_sha,
+        "quote_validity": {
+            "numerator": valid_quotes,
+            "denominator": confirmed_items,
+            "rate_percent": round(valid_quotes / confirmed_items * 100, 2) if confirmed_items else None,
+        },
+        "gap_coverage": {
+            "numerator": covered_gaps,
+            "denominator": known_gaps_total,
+            "rate_percent": round(covered_gaps / known_gaps_total * 100, 2) if known_gaps_total else None,
+        },
+        "invalid_quotes": invalid_quotes,
+        "false_positives": false_positives,
+        "misses": misses,
+        "analysis_failures": analysis_failures,
+    }
