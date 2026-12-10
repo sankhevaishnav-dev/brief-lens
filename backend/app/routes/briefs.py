@@ -188,7 +188,7 @@ def export_project_pdf(project_id: str, project_token: str = Header(default="", 
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     data = project["data"]
     result = data.get("result", data)
-    export_payload = {**result, "brief": data.get("brief", result.get("brief", {})), "briefEdits": data.get("briefEdits", {}), "client_responses": result.get("client_responses", [])}
+    export_payload = {**result, "brief": data.get("brief", result.get("brief", {})), "briefEdits": data.get("briefEdits", {}), "deliverables": data.get("deliverables", result.get("deliverables", [])), "client_responses": data.get("client_responses", result.get("client_responses", []))}
     try:
         pdf_bytes = build_project_pdf(export_payload)
     except Exception as error:
