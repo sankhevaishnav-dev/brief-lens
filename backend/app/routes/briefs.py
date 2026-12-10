@@ -18,11 +18,11 @@ from app.services.pdf_export import build_project_pdf
 router = APIRouter(prefix="/api/briefs", tags=["Brief Analysis"])
 
 PROJECT_TERMS = re.compile(
-    r"\\b(website|web site|webpage|web page|web app|application|"
+    r"\b(website|web site|webpage|web page|web app|application|"
     r"software|app|e-commerce|ecommerce|portfolio|landing page|"
     r"online store|storefront|project|build|create|develop|design|"
     r"feature|deliverable|client|business site|business website|"
-    r"mobile app|dashboard|api|platform|booking system|system|tool|automation|automate|workflow)\\b",
+    r"mobile app|dashboard|api|platform|booking system|system|tool|automation|automate|workflow)\b",
     re.IGNORECASE,
 )
 
