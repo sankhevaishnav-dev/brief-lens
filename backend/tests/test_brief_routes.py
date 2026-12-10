@@ -134,6 +134,8 @@ def test_client_answer_reconciles_only_linked_gap_and_creates_version(tmp_path, 
         "page_count": "Five pages",
         "budget": "TBC",
     }
+    assert payload["data"]["result"]["brief"] == payload["data"]["brief"]
+    assert payload["data"]["result"]["brief"]["page_count"] == "Five pages"
     assert [item["field"] for item in payload["data"]["result"]["missing_fields"]] == ["Budget"]
     assert payload["data"]["result"]["client_questions"][0]["answered"] is True
     assert payload["data"]["result"]["client_questions"][1].get("answered") is not True
