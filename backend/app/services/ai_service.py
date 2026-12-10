@@ -602,20 +602,9 @@ IMPORTANT RULES:
                     )
                     raise
         else:
-            # Non-transient Gemini client errors (for example invalid request,
-            # model access, or account configuration errors) must still attempt
-            # the independent provider. This keeps a Gemini-side 4xx from
-            # disabling analysis when Groq is correctly configured.
-            if not groq_key_configured:
-                raise
-            print(
-                "Gemini primary rejected the request "
-                f"(status={primary_status or 'unknown'}); attempting Groq fallback."
-            )
-            response = _generate_with_groq(
-                build_groq_fallback_prompt(original_text, project_detail_fields)
-            )
-            response_provider = "groq"
+            # Non-transient client errors indicate a rejected request or
+            # configuration problem. Do not mask them with a second provider.
+            raise
 
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
