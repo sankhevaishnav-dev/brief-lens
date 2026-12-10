@@ -88,13 +88,13 @@ def sanitize_subjective_brief_scope(brief: dict, vague_results: list) -> dict:
     }
     scope = str(brief.get("scope", ""))
     if flagged_terms and any(
-        re.search(rf"\\b{re.escape(term)}\\b", scope, re.IGNORECASE)
+        re.search(rf"\b{re.escape(term)}\b", scope, re.IGNORECASE)
         for term in flagged_terms
     ):
         adjective_pattern = (
-            r"\\b(?:(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)"
-            r"[\\s,/-]+)*(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)"
-            r"\\s+(?:look|design|style)\\b"
+            r"\b(?:(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)"
+            r"[\s,/-]+)*(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)"
+            r"\s+(?:look|design|style)\b"
         )
         sanitized = re.sub(
             adjective_pattern,
@@ -104,7 +104,7 @@ def sanitize_subjective_brief_scope(brief: dict, vague_results: list) -> dict:
         )
         if sanitized == scope:
             sanitized = re.sub(
-                r"\\b(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)\\b",
+                r"\b(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)\b",
                 "unspecified",
                 scope,
                 flags=re.IGNORECASE,
