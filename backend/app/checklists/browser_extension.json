@@ -1,0 +1,60 @@
+{
+  "project_type": "browser_extension",
+  "fields": [
+    {
+      "field": "target_browsers",
+      "label": "Supported browsers and versions",
+      "critical": true
+    },
+    {
+      "field": "features",
+      "label": "Core extension features",
+      "critical": true
+    },
+    {
+      "field": "extension_permissions",
+      "label": "Required browser permissions",
+      "critical": true
+    },
+    {
+      "field": "browser_apis",
+      "label": "Browser APIs and capabilities required",
+      "critical": false
+    },
+    {
+      "field": "authentication",
+      "label": "Authentication requirements",
+      "critical": false
+    },
+    {
+      "field": "data_requirements",
+      "label": "Data storage and synchronisation requirements",
+      "critical": false
+    },
+    {
+      "field": "privacy_data",
+      "label": "User data collection and privacy requirements",
+      "critical": true
+    },
+    {
+      "field": "distribution",
+      "label": "Extension store and distribution approach",
+      "critical": false
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "budget",
+      "label": "Project budget",
+      "critical": false
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
