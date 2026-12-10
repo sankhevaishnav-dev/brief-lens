@@ -152,7 +152,7 @@ def export_project_pdf(
     project_id: str,
     project_token: str = Header(default="", alias="X-Project-Token"),
 ):
-    project = project_store.get_project(project_id, project_token)
+    project = _storage_call(project_store.get_project, project_id, project_token)
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     data = project["data"]
