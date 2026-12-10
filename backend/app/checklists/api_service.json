@@ -1,0 +1,65 @@
+{
+  "project_type": "api_service",
+  "fields": [
+    {
+      "field": "api_purpose",
+      "label": "API purpose and consumers",
+      "critical": true
+    },
+    {
+      "field": "endpoints",
+      "label": "Required endpoints and operations",
+      "critical": true
+    },
+    {
+      "field": "authentication",
+      "label": "API authentication and authorisation",
+      "critical": true
+    },
+    {
+      "field": "data_formats",
+      "label": "Request and response data formats",
+      "critical": true
+    },
+    {
+      "field": "integrations",
+      "label": "Required external integrations",
+      "critical": false
+    },
+    {
+      "field": "rate_limits",
+      "label": "Rate limits and usage quotas",
+      "critical": false
+    },
+    {
+      "field": "error_handling",
+      "label": "Error response and validation conventions",
+      "critical": false
+    },
+    {
+      "field": "data_requirements",
+      "label": "Data storage and persistence requirements",
+      "critical": false
+    },
+    {
+      "field": "deployment_environment",
+      "label": "Target hosting and deployment environment",
+      "critical": true
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "budget",
+      "label": "Project budget",
+      "critical": false
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
