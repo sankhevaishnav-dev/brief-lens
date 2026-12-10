@@ -7,6 +7,46 @@ def canonical_gap(value: str) -> str:
     label = _normalize(value).replace("_", " ")
     if "class capacity" in label or "booking limit" in label:
         return "class_capacity"
+    if "endpoint" in label or "api operation" in label:
+        return "endpoints"
+    if "data format" in label or "request and response" in label:
+        return "data_formats"
+    if "rate limit" in label or "usage quota" in label:
+        return "rate_limits"
+    if "error response" in label or "error handling" in label:
+        return "error_handling"
+    if "deployment environment" in label or "hosting environment" in label:
+        return "deployment_environment"
+    if "operating system" in label or "target operating" in label:
+        return "platforms"
+    if "offline" in label or "synchronisation" in label or "synchronization" in label:
+        return "offline_support"
+    if "installation" in label or "update process" in label:
+        return "installation_updates"
+    if "browser" in label and ("support" in label or "target" in label):
+        return "target_browsers"
+    if "extension permission" in label or "browser permission" in label:
+        return "extension_permissions"
+    if "browser api" in label:
+        return "browser_apis"
+    if "privacy" in label or "data retention" in label:
+        return "data_privacy"
+    if "knowledge source" in label:
+        return "knowledge_sources"
+    if "conversation flow" in label:
+        return "conversation_flows"
+    if "human handoff" in label or "escalation" in label:
+        return "escalation"
+    if "response boundary" in label or "response limitation" in label:
+        return "response_boundaries"
+    if "chatbot use case" in label or "use case" in label:
+        return "use_cases"
+    if "deployment channel" in label or "channel" in label:
+        return "channels"
+    if "distribution" in label or "extension store" in label:
+        return "distribution"
+    if "analytics" in label or "conversation report" in label:
+        return "analytics"
     if "cancellation" in label or "booking rule" in label:
         return "booking_cancellation"
     if "class schedule" in label or "schedule and time" in label or "time zone" in label or "timezone" in label:
@@ -90,6 +130,26 @@ def _question_mentions_gap(question: str, gap: str) -> bool:
         "inventory_audit_history": ("audit history", "stock movement", "inventory history", "who changed"),
         "inventory_reports": ("report format", "report frequency", "export", "inventory report"),
         "inventory_units": ("unit of measure", "units", "sku", "item identifier", "barcode"),
+        "endpoints": ("endpoint", "api operation", "http method", "route"),
+        "data_formats": ("data format", "json", "xml", "request body", "response body"),
+        "rate_limits": ("rate limit", "usage quota", "requests per"),
+        "error_handling": ("error response", "error handling", "validation error"),
+        "deployment_environment": ("deployment", "hosting environment", "cloud provider"),
+        "platforms": ("operating system", "windows", "macos", "linux"),
+        "offline_support": ("offline", "without internet", "synchronisation", "synchronization"),
+        "installation_updates": ("installation", "installer", "auto update", "update process"),
+        "target_browsers": ("supported browser", "chrome", "firefox", "edge", "safari"),
+        "extension_permissions": ("extension permission", "browser permission"),
+        "browser_apis": ("browser api", "tabs api", "storage api", "webextension"),
+        "data_privacy": ("privacy", "data retention", "personal data", "user data"),
+        "knowledge_sources": ("knowledge source", "documents", "faq", "knowledge base"),
+        "conversation_flows": ("conversation flow", "dialogue flow", "dialog flow"),
+        "escalation": ("human handoff", "escalation", "live agent"),
+        "response_boundaries": ("response boundary", "topics chatbot must not", "out of scope"),
+        "use_cases": ("chatbot use case", "use case", "tasks chatbot should"),
+        "channels": ("deployment channel", "messaging channel", "whatsapp", "telegram"),
+        "distribution": ("extension store", "distribution", "chrome web store"),
+        "analytics": ("conversation analytics", "chatbot analytics"),
     }
     return any(marker in text for marker in markers.get(gap, (gap.replace("_", " "),)))
 
@@ -122,6 +182,48 @@ def _build_question(gap: str, project_type: str = "website") -> str:
             "booking_cancellation": "What are the booking, cancellation and no-show rules, including any cutoff times?",
             "class_schedule_details": "Who manages class schedules, what class durations or recurring times apply, and which time zone should be used?",
             "notification_channels": "Should booking notifications be sent by push notification, email, SMS, or a combination?",
+        },
+        "desktop_app": {
+            "platforms": "Which operating systems must the desktop application support (Windows, macOS, Linux, or others)?",
+            "features": "Which core features should the desktop application provide?",
+            "user_roles": "Who will use the desktop application, and what permissions does each role need?",
+            "authentication": "How should users authenticate, if authentication is required?",
+            "offline_support": "Which features must work offline, and how should data synchronise when connectivity returns?",
+            "installation_updates": "How should users install the application and receive updates?",
+            "integrations": "Which external systems or devices must the application integrate with?",
+            "data_requirements": "What data should be stored locally versus remotely?",
+        },
+        "api_service": {
+            "api_purpose": "What business capability should the API provide, and which applications or consumers will call it?",
+            "endpoints": "Which API endpoints or operations are required, and what should each one do?",
+            "authentication": "How should API clients authenticate and what authorisation rules apply?",
+            "data_formats": "Which request and response formats should the API support (for example, JSON or XML)?",
+            "integrations": "Which external services must the API connect to?",
+            "rate_limits": "Are rate limits, quotas or throttling rules required?",
+            "error_handling": "What error response format and input-validation rules should the API follow?",
+            "data_requirements": "What data must the API store, retrieve or process?",
+            "deployment_environment": "Where should the API be hosted and deployed?",
+        },
+        "browser_extension": {
+            "target_browsers": "Which browsers and minimum versions must the extension support?",
+            "features": "Which core tasks should the browser extension perform?",
+            "extension_permissions": "Which browser permissions does the extension need, and why?",
+            "browser_apis": "Which browser APIs or capabilities must the extension use?",
+            "authentication": "Do users need to sign in, and how should authentication work?",
+            "data_requirements": "What data should be stored locally or synchronised across devices?",
+            "privacy_data": "What user data will be collected or processed, and how should it be protected?",
+            "distribution": "How should the extension be distributed (for example, through browser extension stores)?",
+        },
+        "ai_chatbot": {
+            "use_cases": "Which user problems and tasks should the chatbot handle?",
+            "channels": "Where should users be able to access the chatbot (website, app, or messaging channel)?",
+            "knowledge_sources": "Which approved documents, websites or knowledge bases may the chatbot use?",
+            "conversation_flows": "Which conversation flows or tasks should the chatbot support?",
+            "escalation": "When should the chatbot hand a conversation over to a human, and to whom?",
+            "integrations": "Which external systems should the chatbot connect to?",
+            "data_privacy": "What user data may be collected, how long may it be retained, and who can access it?",
+            "response_boundaries": "Which topics must the chatbot avoid, and what should it do when it cannot answer reliably?",
+            "analytics": "Which chatbot metrics or conversation reports are required?",
         },
         "general_software": {
             "software_purpose": "What problem should the software solve?",
