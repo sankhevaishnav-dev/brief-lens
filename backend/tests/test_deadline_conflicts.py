@@ -68,3 +68,22 @@ def test_multiple_deadline_dates_keep_exact_source_quotes():
     assert dates == ["15 July 2027", "1 August 2027"]
     assert all(date in request for date in dates)
     assert has_conflicting_deadlines(request) is True
+
+def test_conflicting_deadline_gap_generates_clarification_question():
+    from app.rules.question_generation import generate_questions_for_blockers
+
+    questions = generate_questions_for_blockers(
+        missing_fields=[{
+            "field": "Project deadline",
+            "value": "TBC",
+            "priority": "high",
+        }],
+        critical_blockers=["Project deadline"],
+        existing_questions=[],
+        project_type="website",
+    )
+
+    assert len(questions) == 1
+    assert questions[0]["linked_gap"] == "Project deadline"
+    assert questions[0]["priority"] == "high"
+    assert "exact deadline" in questions[0]["question"].casefold()
