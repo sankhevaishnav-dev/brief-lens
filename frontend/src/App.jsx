@@ -60,6 +60,8 @@ function App() {
   const [saveFeedback, setSaveFeedback] = useState('')
   const [saveFeedbackType, setSaveFeedbackType] = useState('info')
   const [savingProject, setSavingProject] = useState(false)
+  const [clientAnswers, setClientAnswers] = useState({})
+  const [reconciliationFeedback, setReconciliationFeedback] = useState({})
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [projects, setProjects] = useState(readStoredProjects)
   const [projectVersions, setProjectVersions] = useState([])
@@ -212,6 +214,41 @@ function App() {
       setReviewConfirmed(false)
     } catch (err) {
       setNotice(err.message || 'Could not restore this version.')
+    }
+  }
+
+  const submitClientAnswer = async (item, index) => {
+    const answer = String(clientAnswers[index] || '').trim()
+    if (!answer) {
+      setReconciliationFeedback(current => ({ ...current, [index]: { type: 'error', message: 'Enter the client’s answer first.' } }))
+      return
+    }
+    if (!activeSavedProject) {
+      setReconciliationFeedback(current => ({ ...current, [index]: { type: 'error', message: 'Save this project to the cloud first. Then you can reconcile the reply and create a version snapshot.' } }))
+      return
+    }
+    setReconciliationFeedback(current => ({ ...current, [index]: { type: 'info', message: 'Reconciling the linked field…' } }))
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}/reconcile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Project-Token': activeSavedProject.accessToken },
+        body: JSON.stringify({ linked_gap: item.linked_gap, question: item.question, answer }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Could not reconcile this client reply.')
+      setBrief(data.data.brief || {})
+      setResult(data.data.result || result)
+      setProjects(current => current.map(project => project.id === activeProjectId ? { ...project, ...data.data, version: data.version } : project))
+      setProjectVersions([])
+      setClientAnswers(current => ({ ...current, [index]: '' }))
+      setReconciliationFeedback(current => ({
+        ...current,
+        [index]: { type: 'success', before: data.reconciliation.before, after: data.reconciliation.after, field: data.reconciliation.field, version: data.version },
+      }))
+      setNotice(`Client reply reconciled. Version ${data.version} was saved.`)
+      setReviewConfirmed(false)
+    } catch (err) {
+      setReconciliationFeedback(current => ({ ...current, [index]: { type: 'error', message: err.message || 'Could not reconcile this client reply.' } }))
     }
   }
 
@@ -466,7 +503,7 @@ function App() {
             {deliverables.length === 0 ? <p className="empty-state">No deliverables were identified.</p> : deliverables.map(item => <label className="deliverable-row" key={item.id}><input type="checkbox" checked={item.done} onChange={event => { setReviewConfirmed(false); setDeliverables(current => current.map(deliverable => deliverable.id === item.id ? { ...deliverable, done: event.target.checked } : deliverable)) }} /><span><strong>{item.item}</strong><small>{item.desc}</small></span></label>)}
           </section>
           <section className="panel report-section" id="questions"><div className="card-title"><span className="number-tag">05</span><div><h3>Questions for the client</h3><p>Prioritised follow-ups connected to unresolved details.</p></div></div>
-            {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
+            {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div>{item.answered ? <p className="review-note">Client answered: {item.answer}</p> : <div className="client-answer-form"><label className="field-label" htmlFor={`client-answer-${index}`}>CLIENT REPLY</label><textarea id={`client-answer-${index}`} rows={2} value={clientAnswers[index] || ''} placeholder="Enter the client’s answer…" onChange={event => setClientAnswers(current => ({ ...current, [index]: event.target.value }))} /><button className="secondary-button" type="button" onClick={() => submitClientAnswer(item, index)} disabled={!clientAnswers[index]?.trim()}>Reconcile answer</button>{reconciliationFeedback[index]?.type === 'success' ? <p className="feedback success" role="status">Before: {reconciliationFeedback[index].before || 'TBC'} → After: {reconciliationFeedback[index].after}. Updated only “{reconciliationFeedback[index].field}” and saved version {reconciliationFeedback[index].version}.</p> : reconciliationFeedback[index] && <p className={`feedback ${reconciliationFeedback[index].type === 'error' ? 'error' : 'success'}`} role={reconciliationFeedback[index].type === 'error' ? 'alert' : 'status'}>{reconciliationFeedback[index].message}</p>}</div>}</div></article>)}
           </section>
           <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
             <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
