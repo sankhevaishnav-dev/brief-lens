@@ -255,7 +255,24 @@ function App() {
   const exportProjectPdf = async () => {
     if (!activeSavedProject) return
     try {
-      const response = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}/export`, { headers: { 'X-Project-Token': activeSavedProject.accessToken } })
+      // Persist the exact visible workspace state before exporting, so the PDF
+      // cannot silently lag behind edits or deliverable checkbox changes.
+      const payload = { request: result?.original_request || request, result, brief, briefEdits, deliverables }
+      const headers = { 'Content-Type': 'application/json', 'X-Project-Token': activeSavedProject.accessToken }
+      const saveResponse = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ data: payload }),
+      })
+      const savedData = await saveResponse.json().catch(() => ({}))
+      if (!saveResponse.ok) throw new Error(savedData.detail || 'Could not save the latest edits before PDF export.')
+      setProjects(current => current.map(project => project.id === activeProjectId
+        ? { ...project, ...payload, version: savedData.version, updatedAt: new Date().toISOString() }
+        : project))
+
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}/export`, {
+        headers: { 'X-Project-Token': activeSavedProject.accessToken },
+      })
       if (!response.ok) {
         const data = await response.json().catch(() => ({}))
         throw new Error(data.detail || 'PDF export failed.')
@@ -269,7 +286,7 @@ function App() {
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
-      setNotice('PDF export downloaded.')
+      setNotice('Latest edits saved and PDF export downloaded.')
     } catch (err) {
       setNotice(err.message || 'PDF export failed.')
     }
