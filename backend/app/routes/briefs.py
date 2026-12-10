@@ -3,6 +3,7 @@ import re
 from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import Response
 from google.genai import errors
+from pydantic import ValidationError
 
 from app.schemas.brief import BriefRequest, BriefAnalysisResponse
 from app.services.ai_service import analyze_with_ai
@@ -60,7 +61,27 @@ def analyze_brief(request: BriefRequest):
         ) from error
 
     except Exception as error:
-        print(f"Brief analysis failed ({type(error).__name__}); exception details redacted.")
+        if isinstance(error, ValidationError):
+            # Log schema locations and error types only; never log submitted input values.
+            issues = [
+                {
+                    "field": ".".join(str(part) for part in item.get("loc", ())),
+                    "type": item.get("type", "unknown"),
+                }
+                for item in error.errors(include_input=False)[:12]
+            ]
+            print(f"Brief analysis response validation failed: {issues}")
+        elif isinstance(error, ValueError):
+            # JSON/provider parsing messages are useful for diagnosis; scrub credential-like text.
+            diagnostic = str(error)[:200]
+            diagnostic = re.sub(
+                r"(?i)(api[_ -]?key|authorization|bearer)\s*[:=]\s*[^\s,;]+",
+                r"\1=[redacted]",
+                diagnostic,
+            )
+            print(f"Brief analysis failed (ValueError): {diagnostic}")
+        else:
+            print(f"Brief analysis failed ({type(error).__name__}); details redacted.")
         raise HTTPException(
             status_code=502,
             detail="Brief analysis failed unexpectedly. Please try again."
