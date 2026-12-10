@@ -153,6 +153,8 @@ def reconcile_client_answer(
     }
     responses.append(reconciliation)
     data["client_responses"] = responses
+    result["client_responses"] = responses
+    data["result"] = result
 
     updated = _storage_call(project_store.update_project, project_id, project_token, data)
     if updated is None:
