@@ -73,3 +73,27 @@ def test_labelled_scope_conflict_set_v1():
             assert conflict["positive_quote"] in case["text"]
             assert conflict["negative_quote"] in case["text"]
             assert conflict["positive_quote"] != conflict["negative_quote"]
+
+
+
+def test_multiple_independent_scope_conflicts_are_all_reported():
+    text = (
+        "Include online ordering. No online ordering is required. "
+        "Include table booking. No table booking is needed."
+    )
+    conflicts = detect_scope_conflicts(text)
+    assert {item["field"] for item in conflicts} == {
+        "Online ordering",
+        "Table booking",
+    }
+    for conflict in conflicts:
+        assert conflict["positive_quote"] in text
+        assert conflict["negative_quote"] in text
+
+
+def test_feature_mention_without_opposing_instruction_is_not_a_conflict():
+    text = (
+        "The site may show delivery information. "
+        "The client has not decided whether delivery is needed."
+    )
+    assert detect_scope_conflicts(text) == []
