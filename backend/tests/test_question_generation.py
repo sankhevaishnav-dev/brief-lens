@@ -1,3 +1,5 @@
+import pytest
+
 from app.rules.question_generation import generate_questions_for_blockers
 
 
