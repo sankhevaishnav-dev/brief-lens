@@ -14,7 +14,7 @@ BriefLens turns informal client project requests into structured, reviewable pro
 - Generate follow-up questions linked to unresolved fields.
 - Review deliverables and edit the generated project brief.
 - Copy the brief, checklist and questions separately.
-- Save projects to SQLite with token-protected retrieval, editing, version history, restore and deletion.
+- Save projects to Neon PostgreSQL in hosted environments (or local SQLite during development) with token-protected retrieval, editing, version history, restore and deletion.
 - Transfer a private project access backup between devices.
 - Paste client replies back, map answers to open decisions and recalculate readiness without overwriting original-request evidence.
 - Detect supported payment-policy and explicit-deadline conflicts between original requests and client follow-ups.
@@ -32,7 +32,7 @@ The live frontend and backend have been exercised together. On 8 December 2026, 
 
 - Frontend: React 19 and Vite
 - Backend: Python, FastAPI and Pydantic
-- Persistence and export: SQLite and ReportLab
+- Persistence and export: Neon PostgreSQL (hosted), SQLite (local development) and ReportLab
 - AI providers: Google Gemini (primary, with a second Gemini model as same-provider fallback) and optional Groq (independent fallback when configured)
 - Frontend hosting: Vercel
 - Backend hosting: Render
@@ -47,7 +47,7 @@ backend/
   app/
     routes/     FastAPI endpoints
     schemas/    Pydantic request/response models
-    services/   AI analysis, SQLite project store and PDF export
+    services/   AI analysis, PostgreSQL/SQLite project store and PDF export
     rules/      Project classification, gaps, blockers and questions
     validator/  Source quote verification
     checklists/ Project-type checklist JSON files (11 supported categories)
@@ -162,14 +162,14 @@ The latest Round 3 GitHub Actions verification on 8 December 2026 completed with
 | `GROQ_API_KEY` | Backend | Optional secret key enabling independent Groq fallback |
 | `GROQ_MODEL` | Backend | Groq chat model |
 | `FRONTEND_ORIGINS` | Backend | Comma-separated allowed browser origins |
-| `BRIEFLENS_DB_PATH` | Backend | Writable SQLite database file path; configure a persistent Render disk/volume for durable production storage |
+| `DATABASE_URL` | Backend | PostgreSQL connection string (Neon in hosted environments); keep it server-side and require TLS |\n| `BRIEFLENS_DB_PATH` | Backend | Optional local SQLite file path; used only when `DATABASE_URL` is unset |
 | `VITE_API_URL` | Frontend | Base URL of the FastAPI backend |
 
 Never commit actual API keys or environment files. Variables prefixed with `VITE_` are exposed to browser code and must never contain secrets.
 
 ## Privacy and responsible use
 
-Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if the independent fallback is configured and invoked. The frontend saves drafts and private project access tokens in this browser's `localStorage`. Saved project payloads are also stored in SQLite on the backend. Server-side durability depends on configuring `BRIEFLENS_DB_PATH` to a persistent Render disk; the default process filesystem may be ephemeral. A private JSON backup transfers the bearer token between devices, so anyone who obtains it can access the project. There is no account login, token rotation or recovery. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review generated output with the client before sharing or treating it as an agreed specification.
+Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if the independent fallback is configured and invoked. The frontend saves drafts and private project access tokens in this browser's `localStorage`. Saved project payloads are stored in PostgreSQL when `DATABASE_URL` is configured. Without it, the backend uses local SQLite for development; that file is not durable on Render's ephemeral free filesystem. A private JSON backup transfers the bearer token between devices, so anyone who obtains it can access the project. There is no account login, token rotation or recovery. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review generated output with the client before sharing or treating it as an agreed specification.
 
 ## Known limitations
 
@@ -178,7 +178,7 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 - Project classification uses phrase-based rules for the listed categories and may misclassify ambiguous requests.
 - Follow-up conflict reconciliation currently covers explicit payment-policy and year-qualified deadline conflicts, not every semantic contradiction.
 - Calendar export only uses a year-qualified date in a Confirmed requirement with a verified source quote.
-- Server-side persistence is not durable until a persistent Render disk is configured; the new APIs and UI require full local and production verification.
+- Hosted server-side persistence requires a free external PostgreSQL database configured through `DATABASE_URL`; verify database availability and export backups. Local SQLite is not durable on Render's free ephemeral filesystem.
 - Contradiction detection is not a complete semantic capability; ambiguous or conflicting requests require human review.
 - AI output can be incomplete or incorrect. Missing information should remain TBC until confirmed.
 - A completeness score measures checklist information coverage, not project success or semantic correctness; critical blockers must be reviewed separately.
