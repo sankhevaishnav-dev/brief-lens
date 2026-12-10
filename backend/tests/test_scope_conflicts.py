@@ -11,7 +11,7 @@ LABELLED_SCOPE_CASES_V1 = [
     {
         "id": "SC02",
         "text": "Delivery must be available. No delivery is required.",
-        "conflict": "Delivery or pickup",
+        "conflict": "Delivery",
     },
     {
         "id": "SC03",
