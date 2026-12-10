@@ -19,6 +19,18 @@ from app.rules.contradiction_detection import detect_followup_conflicts
 
 router = APIRouter(prefix="/api/briefs", tags=["Brief Analysis"])
 
+def _storage_call(operation, *args):
+    try:
+        return operation(*args)
+    except Exception as error:
+        print(f"Project storage operation failed ({type(error).__name__}); details redacted.")
+        raise HTTPException(
+            status_code=503,
+            detail="Project storage is temporarily unavailable. Please try again shortly.",
+            headers={"Retry-After": "15"},
+        ) from error
+
+
 PROJECT_TERMS = re.compile(
     r"\b(website|web site|webpage|web page|web app|application|"
     r"software|app|e-commerce|ecommerce|portfolio|landing page|"
@@ -94,7 +106,7 @@ def retrieve_project(
     project_id: str,
     project_token: str = Header(default="", alias="X-Project-Token"),
 ):
-    project = project_store.get_project(project_id, project_token)
+    project = _storage_call(project_store.get_project, project_id, project_token)
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     return project
@@ -106,7 +118,7 @@ def edit_project(
     request: ProjectUpdateRequest,
     project_token: str = Header(default="", alias="X-Project-Token"),
 ):
-    project = project_store.update_project(project_id, project_token, request.data)
+    project = _storage_call(project_store.update_project, project_id, project_token, request.data)
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     return project
@@ -117,7 +129,7 @@ def project_versions(
     project_id: str,
     project_token: str = Header(default="", alias="X-Project-Token"),
 ):
-    versions = project_store.list_versions(project_id, project_token)
+    versions = _storage_call(project_store.list_versions, project_id, project_token)
     if versions is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     return {"versions": versions}
@@ -129,7 +141,7 @@ def restore_project_version(
     request: RestoreVersionRequest,
     project_token: str = Header(default="", alias="X-Project-Token"),
 ):
-    project = project_store.restore_version(project_id, project_token, request.version)
+    project = _storage_call(project_store.restore_version, project_id, project_token, request.version)
     if project is None:
         raise HTTPException(status_code=404, detail="Project or requested version not found.")
     return project
@@ -140,7 +152,7 @@ def export_project_pdf(
     project_id: str,
     project_token: str = Header(default="", alias="X-Project-Token"),
 ):
-    project = project_store.get_project(project_id, project_token)
+    project = _storage_call(project_store.get_project, project_id, project_token)
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     data = project["data"]
@@ -168,6 +180,6 @@ def remove_project(
     project_id: str,
     project_token: str = Header(default="", alias="X-Project-Token"),
 ):
-    if not project_store.delete_project(project_id, project_token):
+    if not _storage_call(project_store.delete_project, project_id, project_token):
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     return None

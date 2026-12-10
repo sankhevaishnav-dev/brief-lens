@@ -41,14 +41,14 @@ The extended round requires us to implement Round 1's core, optional and future-
 | Reconcile new conflicts | `POST /api/briefs/reconcile` detects opposing payment instructions, explicit deadline changes and bounded feature-scope reversals across original/follow-up messages | Partial: deterministic patterns only |
 | Full AI re-analysis of replies | Follow-up replies are not yet semantically re-analysed by an LLM | Not implemented; do not claim |
 
-## 3. SQLite persistence, APIs and version history
+## 3. PostgreSQL/PostgreSQL persistence, APIs and version history
 
 | Requirement | Current implementation | Status |
 |---|---|---|
-| SQLite persistence | Standard-library SQLite store in `backend/app/services/project_store.py` | Implemented |
+| Storage adapter | Neon/PostgreSQL when `DATABASE_URL` is configured; SQLite fallback for local development and tests | Implemented on the working branch; Neon integration test pending |
 | Save project | `POST /api/briefs` | Implemented |
 | Retrieve project | `GET /api/briefs/{id}`, requires `X-Project-Token` | Implemented |
-| Edit project | `PATCH /api/briefs/{id}`, atomically authorizes, updates the payload and allocates a unique snapshot version | Implemented; concurrent-update regression test added, CI pending |
+| Edit project | `PATCH /api/briefs/{id}`, atomically authorizes, updates the payload and allocates a unique snapshot version | Implemented; concurrent-update regression test and PostgreSQL-backed CI passed |
 | List version history | `GET /api/briefs/{id}/versions` | Implemented |
 | Restore version | `POST /api/briefs/{id}/restore`; restore creates a new version and retains history | Implemented |
 | Delete project and history | `DELETE /api/briefs/{id}`, cascading deletion | Implemented |
@@ -57,14 +57,14 @@ The extended round requires us to implement Round 1's core, optional and future-
 | Frontend save/open/update/delete | Explicit UI actions call the server APIs; local browser record retains project ID/token | Implemented; browser workflow pending |
 | Cross-device transfer | User-controlled JSON access backup export/import transfers project ID and bearer token | Implemented; two-device test pending |
 | User accounts / token recovery | No account login, token rotation or recovery mechanism | Not implemented; documented limitation |
-| Durable production storage | Requires `BRIEFLENS_DB_PATH` to point to a persistent Render disk/volume; current Render service has no disk attached and runs on the free plan | Pending; must not claim cross-redeploy durability until a persistent disk is provisioned and verified |
+| Durable hosted storage | PostgreSQL adapter uses `DATABASE_URL`; intended free provider is Neon, while Render remains on its free plan | Code adapter added; PostgreSQL CI passed. Free Neon project/connection string and hosted smoke test remain manual/pending. Do not claim hosted durability until verified. |
 
 ## 4. Exports and integrations
 
 | Requirement | Current implementation | Status |
 |---|---|---|
 | Copy brief, questions and checklist | Copy controls | Implemented |
-| ReportLab PDF export | PDF builder and token-protected `GET /api/briefs/{id}/export` endpoint | Implemented; API/browser download test pending |
+| ReportLab PDF export | PDF builder and token-protected `GET /api/briefs/{id}/export` endpoint | Implemented; API PDF generation test passed; browser download verification pending |
 | Print-friendly report | A4 print stylesheet | Implemented; browser print verification pending |
 | Task export | CSV export with task, description, status and source request | Implemented; browser verification pending |
 | Optional integration | User-triggered `.ics` calendar-file export | Implemented as file-based calendar interoperability |
@@ -98,7 +98,7 @@ The template loader validates category, unique field names, labels and critical 
 | Input and project payload limits | Analysis input limits and 500 KB stored-project payload validation | Verify edge cases |
 | Secret handling | Provider keys remain server-side; project bearer token is stored in browser localStorage for the saved-project UX | Review XSS/browser-profile risk; keep backup private |
 | Stored-data deletion | Token-protected project deletion removes version history | Verify against deployed database |
-| Database durability | SQLite path configurable with `BRIEFLENS_DB_PATH` | Configure persistent Render disk before production use |
+| Database durability | PostgreSQL adapter via `DATABASE_URL`; SQLite fallback for local development | Configure free Neon and verify hosted persistence before production use |
 | HTTPS/CORS | Existing deployment configuration | Recheck against new endpoints |
 | Accessibility | Existing labels/focus styles; new controls have labels/ARIA text | Full keyboard, contrast and screen-reader audit pending |
 | Responsive layout | Existing responsive layout | Test phone, tablet and desktop |
@@ -108,18 +108,19 @@ The template loader validates category, unique field names, labels and critical 
 
 ## 7. Automated verification completed
 
-GitHub Actions run [#71](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48033684348), commit `3421f892ee2f0898ec81a727b9aa51bacd6f7ae043d8ff65c9b4fea462eb00f2`:
+GitHub Actions run [#101](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48469185056), commit `dc2cf587526fc485c48f1e33981d1ed7b87f98e168010ccfea396afed1a00968`:
 
-- Backend: **176 passed, 1 warning**
-- Frontend ESLint: **passed**
-- Frontend production build: **passed**
+- Backend: **passed**, including the PostgreSQL 16 service-backed test suite.
+- Frontend dependency installation: **passed**.
+- Frontend ESLint: **passed**.
+- Frontend production build: **passed**.
 
-The warning is a FastAPI telemetry dependency deprecation warning. CI ran on Ubuntu/Python 3.12 and Node 22. Documentation commits were made after this code-verification commit; they do not change application code.
+This verifies automated tests on GitHub-hosted runners. It does not verify the live Render service, free Neon configuration, or browser workflows on the deployed application.
 
 ## 8. Remaining work before declaring the feature phase complete
 
 1. Run the current branch on the team's Windows environment and confirm lint/build/tests.
-2. Configure Render `BRIEFLENS_DB_PATH` on a persistent disk and verify create/retrieve/update/restore/delete across a redeploy.
+2. Create a free Neon database, set Render's `DATABASE_URL`, and verify create/retrieve/update/restore/delete across a backend restart/redeploy.
 3. Run browser end-to-end tests for client reply mapping, readiness, version history, private backup/import, PDF, CSV, calendar and print.
 4. Run representative AI evaluations for all 11 project categories, yearless deadlines, contradictions, negation, malformed outputs and provider failures.
 5. Reconcile measured quote accuracy, gap coverage and latency against labelled expected outputs; do not present targets as results.
