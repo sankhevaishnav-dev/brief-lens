@@ -181,3 +181,16 @@ class ProjectUpdateRequest(BaseModel):
 
 class RestoreVersionRequest(BaseModel):
     version: int = Field(ge=1)
+
+
+class ClientAnswerRequest(BaseModel):
+    linked_gap: str = Field(min_length=1, max_length=120)
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(min_length=1, max_length=5000)
+
+    @field_validator("linked_gap", "question", "answer")
+    @classmethod
+    def strip_client_answer_fields(cls, value):
+        if isinstance(value, str):
+            value = value.strip()
+        return value
