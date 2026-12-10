@@ -110,14 +110,14 @@ function App() {
     }))
   }, [request, result, brief, briefEdits, deliverables, activeProjectId])
   const analytics = useMemo(() => {
-    const total = projects.length
-    const completed = projects.filter(project => project && project.result).length
-    const openDecisions = projects.reduce((sum, project) => sum + (project.result?.missing_fields?.length || 0), 0)
-    const totalDeliverables = projects.reduce((sum, project) => sum + (project.deliverables?.length || 0), 0)
-    const doneDeliverables = projects.reduce((sum, project) => sum + (project.deliverables || []).filter(item => item.done).length, 0)
-    const types = projects.reduce((counts, project) => { const type = project.result?.project_type || 'general_software'; counts[type] = (counts[type] || 0) + 1; return counts }, {})
+    const total = syncedProjects.length
+    const completed = syncedProjects.filter(project => project && project.result).length
+    const openDecisions = syncedProjects.reduce((sum, project) => sum + (project.result?.missing_fields?.length || 0), 0)
+    const totalDeliverables = syncedProjects.reduce((sum, project) => sum + (project.deliverables?.length || 0), 0)
+    const doneDeliverables = syncedProjects.reduce((sum, project) => sum + (project.deliverables || []).filter(item => item.done).length, 0)
+    const types = syncedProjects.reduce((counts, project) => { const type = project.result?.project_type || 'general_software'; counts[type] = (counts[type] || 0) + 1; return counts }, {})
     return { total, completed, openDecisions, totalDeliverables, doneDeliverables, types }
-  }, [projects])
+  }, [syncedProjects])
 
   const exportProject = (project) => {
     const payload = { format: 'brief-lens-project', version: 1, exportedAt: new Date().toISOString(), project }
