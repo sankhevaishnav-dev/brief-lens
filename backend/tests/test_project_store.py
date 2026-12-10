@@ -7,6 +7,7 @@ from app.services import project_store
 
 @pytest.fixture
 def isolated_database(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "brief-lens-test.sqlite3"))
     project_store.initialize_store()
 
@@ -62,7 +63,6 @@ def test_invalid_token_cannot_update_or_read_history(isolated_database):
     assert project_store.get_project(created["id"], created["access_token"])["data"]["name"] == "Private project"
 
 
-
 def test_concurrent_updates_allocate_unique_versions_atomically(isolated_database):
     created = project_store.create_project({"revision": 0})
     project_id = created["id"]
@@ -78,3 +78,10 @@ def test_concurrent_updates_allocate_unique_versions_atomically(isolated_databas
     assert sorted(result["version"] for result in results) == list(range(2, 10))
     versions = project_store.list_versions(project_id, token)
     assert sorted(item["version"] for item in versions) == list(range(1, 10))
+
+
+def test_sqlite_is_the_local_default_without_database_url(isolated_database, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    assert project_store._postgres_url() is None
+    created = project_store.create_project({"environment": "local"})
+    assert project_store.get_project(created["id"], created["access_token"])["data"]["environment"] == "local"
