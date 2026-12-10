@@ -172,3 +172,12 @@ GEMINI_RESPONSE_SCHEMA = {
     "brief"
 ]
 }
+
+class ProjectSaveRequest(BaseModel):
+    data: dict
+
+class ProjectUpdateRequest(BaseModel):
+    data: dict
+
+class RestoreVersionRequest(BaseModel):
+    version: int = Field(ge=1)
