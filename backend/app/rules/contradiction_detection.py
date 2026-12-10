@@ -38,3 +38,85 @@ def detect_payment_policy_conflict(original_text: str) -> dict | None:
             "payments remain disabled? Please confirm one agreed payment policy."
         ),
     }
+
+
+
+_SCOPE_CONFLICTS = {
+    "Online ordering": {
+        "feature": r"online ordering|online orders?|orders? online",
+        "positive": r"\b(?:include|need|require|support|enable|offer|provide|accept|take|must have|should have)\b",
+        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "question": "Should online ordering be included in the project scope or excluded?",
+    },
+    "Delivery or pickup": {
+        "feature": r"delivery|pickup|pick up|shipping|collection",
+        "positive": r"\b(?:include|need|require|support|enable|offer|provide|must have|should have|available|offered)\b",
+        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "question": "Should delivery or pickup be included in the project scope or excluded?",
+    },
+    "Table booking": {
+        "feature": r"table booking|table reservations?|book a table|reserve a table",
+        "positive": r"\b(?:include|need|require|support|enable|offer|provide|must have|should have)\b",
+        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "question": "Should table booking be included in the project scope or excluded?",
+    },
+    "Authentication": {
+        "feature": r"authentication|user login|login|sign[ -]?in",
+        "positive": r"\b(?:include|need|require|support|enable|must have|should have|users? must|users? should)\b",
+        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "question": "Should user authentication be included or should the application work without sign-in?",
+    },
+    "External integrations": {
+        "feature": r"integrations?|integrate with external systems?",
+        "positive": r"\b(?:include|need|require|support|must have|should have|integrate|connect)\b",
+        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include)\b",
+        "question": "Are external integrations required or should they be excluded from scope?",
+    },
+}
+
+
+def detect_scope_conflicts(original_text: str) -> list[dict]:
+    """Detect explicit include-versus-exclude conflicts for non-payment scope items.
+
+    Each side is returned as an exact source clause. Clauses are separated at
+    sentence boundaries and contrast words so a negation for one feature does
+    not accidentally cancel another feature.
+    """
+    clauses = [
+        clause.strip()
+        for clause in re.split(
+            r"[.!?;\\n]+|\\b(?:but|however|whereas|although|yet)\\b",
+            original_text,
+            flags=re.IGNORECASE,
+        )
+        if clause.strip()
+    ]
+    conflicts = []
+    for field, rules in _SCOPE_CONFLICTS.items():
+        positive_clause = next(
+            (
+                clause for clause in clauses
+                if re.search(rules["feature"], clause, re.IGNORECASE)
+                and re.search(rules["positive"], clause, re.IGNORECASE)
+                and not re.search(rules["negative"] + r".{0,35}" + rules["feature"], clause, re.IGNORECASE)
+            ),
+            None,
+        )
+        negative_clause = next(
+            (
+                clause for clause in clauses
+                if re.search(rules["feature"], clause, re.IGNORECASE)
+                and re.search(rules["negative"], clause, re.IGNORECASE)
+            ),
+            None,
+        )
+        if positive_clause and negative_clause and positive_clause != negative_clause:
+            conflicts.append({
+                "field": field,
+                "positive_quote": positive_clause,
+                "negative_quote": negative_clause,
+                "reason": f"The request both includes and excludes {field.casefold()}. Confirm one agreed scope decision.",
+                "blocker": f"Conflicting {field.casefold()} scope instructions",
+                "question": rules["question"],
+            })
+    return conflicts
