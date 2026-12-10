@@ -103,11 +103,10 @@ def test_storage_outage_returns_retryable_service_error(
 
     monkeypatch.setattr(brief_routes.project_store, operation, unavailable)
     client = TestClient(app)
-    response = getattr(client, method)(
-        path,
-        json=payload,
-        headers={"X-Project-Token": "test-token"},
-    )
+    request_kwargs = {"headers": {"X-Project-Token": "test-token"}}
+    if payload is not None:
+        request_kwargs["json"] = payload
+    response = client.request(method.upper(), path, **request_kwargs)
     assert response.status_code == 503
     assert response.headers["retry-after"] == "15"
     assert response.json()["detail"] == (
