@@ -124,10 +124,19 @@ def build_project_pdf(payload: dict[str, Any]) -> bytes:
             small,
         ))
         for response in responses:
-            for answer in response.get("answers", []):
+            # Current reconciliation records are flat objects. Also accept the
+            # earlier grouped {answers: [...]} representation for old projects.
+            answers = response.get("answers")
+            if not isinstance(answers, list):
+                answers = [response]
+            for answer in answers:
+                if not isinstance(answer, dict):
+                    continue
+                field = answer.get("field") or answer.get("linked_gap") or "Client answer"
+                answer_text = answer.get("answer") or "TBC"
+                status = answer.get("status", "recorded")
                 story.append(_p(
-                    f"• {answer.get('field')}: {answer.get('answer') or 'TBC'} "
-                    f"({answer.get('status', 'unclear')}; client follow-up)", body
+                    f"• {field}: {answer_text} ({status}; client follow-up)", body
                 ))
 
     score = payload.get("readiness_score", {})
