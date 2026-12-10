@@ -1,5 +1,5 @@
 """Formula tests for the labelled Round 3 quality report (fixture version QV1)."""
-from app.services.quality_metrics import evaluate_labelled_cases
+from app.services.quality_metrics import evaluate_labelled_cases, evaluate_conflict_detection
 
 
 LABELLED_CASES_QV1 = [
@@ -38,32 +38,17 @@ def test_quality_metrics_report_numerators_denominators_and_failures():
     }
 
     report = evaluate_labelled_cases(
-        LABELLED_CASES_QV1,
-        analyses,
-        case_set_version="QV1",
-        environment="CI fixture",
-        build_sha="test-build-sha",
+        LABELLED_CASES_QV1, analyses,
+        case_set_version="QV1", environment="CI fixture", build_sha="test-build-sha",
     )
 
-    assert report["quote_validity"] == {
-        "numerator": 2,
-        "denominator": 3,
-        "rate_percent": 66.67,
-    }
-    assert report["gap_coverage"] == {
-        "numerator": 3,
-        "denominator": 4,
-        "rate_percent": 75.0,
-    }
+    assert report["quote_validity"] == {"numerator": 2, "denominator": 3, "rate_percent": 66.67}
+    assert report["gap_coverage"] == {"numerator": 3, "denominator": 4, "rate_percent": 75.0}
     assert report["invalid_quotes"] == [
         {"case_id": "QV01", "requirement": "Online orders", "source_quote": "online orders"}
     ]
-    assert report["false_positives"] == [
-        {"case_id": "QV02", "field": "payment"}
-    ]
-    assert report["misses"] == [
-        {"case_id": "QV01", "field": "deadline"}
-    ]
+    assert report["false_positives"] == [{"case_id": "QV02", "field": "payment"}]
+    assert report["misses"] == [{"case_id": "QV01", "field": "deadline"}]
     assert report["analysis_failures"] == []
     assert report["case_set_version"] == "QV1"
     assert report["environment"] == "CI fixture"
@@ -72,21 +57,50 @@ def test_quality_metrics_report_numerators_denominators_and_failures():
 
 def test_quality_metrics_reports_missing_analysis_as_failure_and_gap_misses():
     report = evaluate_labelled_cases(
-        [LABELLED_CASES_QV1[0]],
-        {},
-        case_set_version="QV1",
-        environment="CI fixture",
-        build_sha="test-build-sha",
+        [LABELLED_CASES_QV1[0]], {},
+        case_set_version="QV1", environment="CI fixture", build_sha="test-build-sha",
     )
     assert report["analysis_failures"] == ["QV01"]
     assert report["quote_validity"]["denominator"] == 0
     assert report["quote_validity"]["rate_percent"] is None
-    assert report["gap_coverage"] == {
-        "numerator": 0,
-        "denominator": 2,
-        "rate_percent": 0.0,
-    }
+    assert report["gap_coverage"] == {"numerator": 0, "denominator": 2, "rate_percent": 0.0}
     assert report["misses"] == [
         {"case_id": "QV01", "field": "budget"},
         {"case_id": "QV01", "field": "deadline"},
     ]
+
+
+def test_conflict_metrics_report_precision_recall_and_failure_cases():
+    cases = [
+        {"id": "C01", "expected_conflicts": ["Online ordering"]},
+        {"id": "C02", "expected_conflicts": ["Delivery"]},
+        {"id": "C03", "expected_conflicts": []},
+    ]
+    analyses = {
+        "C01": {"detected_conflicts": [{"field": "Online ordering"}]},
+        "C02": {"detected_conflicts": [{"field": "Pickup"}]},
+        "C03": {"detected_conflicts": [{"field": "Authentication"}]},
+    }
+    report = evaluate_conflict_detection(
+        cases, analyses,
+        case_set_version="SCV1", environment="CI fixture", build_sha="test-build-sha",
+    )
+    assert report["conflict_precision"] == {"numerator": 1, "denominator": 3, "rate_percent": 33.33}
+    assert report["conflict_recall"] == {"numerator": 1, "denominator": 2, "rate_percent": 50.0}
+    assert report["false_positives"] == [
+        {"case_id": "C02", "field": "pickup"},
+        {"case_id": "C03", "field": "authentication"},
+    ]
+    assert report["false_negatives"] == [{"case_id": "C02", "field": "delivery"}]
+    assert report["analysis_failures"] == []
+
+
+def test_conflict_metrics_count_missing_analysis_as_missed_conflict():
+    report = evaluate_conflict_detection(
+        [{"id": "C01", "expected_conflicts": ["Delivery"]}], {},
+        case_set_version="SCV1", environment="CI fixture", build_sha="test-build-sha",
+    )
+    assert report["analysis_failures"] == ["C01"]
+    assert report["conflict_precision"]["rate_percent"] is None
+    assert report["conflict_recall"] == {"numerator": 0, "denominator": 1, "rate_percent": 0.0}
+    assert report["false_negatives"] == [{"case_id": "C01", "field": "delivery"}]
