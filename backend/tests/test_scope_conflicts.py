@@ -97,3 +97,81 @@ def test_feature_mention_without_opposing_instruction_is_not_a_conflict():
         "The client has not decided whether delivery is needed."
     )
     assert detect_scope_conflicts(text) == []
+
+# V1 is retained as a frozen baseline. V2 adds broader phrasing and controls.
+LABELLED_SCOPE_CASES_V2 = LABELLED_SCOPE_CASES_V1 + [
+    {
+        "id": "SC12",
+        "text": "The app must support online orders. Online orders are not required.",
+        "conflict": "Online ordering",
+    },
+    {
+        "id": "SC13",
+        "text": "Shipping must be available. Shipping is not needed.",
+        "conflict": "Delivery",
+    },
+    {
+        "id": "SC14",
+        "text": "Include pickup. No pickup is required.",
+        "conflict": "Pickup",
+    },
+    {
+        "id": "SC15",
+        "text": "Provide table reservations. Table reservations are not needed.",
+        "conflict": "Table booking",
+    },
+    {
+        "id": "SC16",
+        "text": "Users should sign in. Sign-in is not required.",
+        "conflict": "Authentication",
+    },
+    {
+        "id": "SC17",
+        "text": "Integrate with external systems. No integrations are required.",
+        "conflict": "External integrations",
+    },
+    {
+        "id": "SC18",
+        "text": "No online ordering is required, but the site must provide delivery.",
+        "conflict": None,
+    },
+    {
+        "id": "SC19",
+        "text": "The site must display delivery information. The client has not decided on delivery.",
+        "conflict": None,
+    },
+    {
+        "id": "SC20",
+        "text": "Pickup is available, whereas delivery is excluded.",
+        "conflict": None,
+    },
+    {
+        "id": "SC21",
+        "text": "The project needs a catalogue and contact form, with no account login.",
+        "conflict": None,
+    },
+    {
+        "id": "SC22",
+        "text": "The website should explain integrations, but no external integrations are required.",
+        "conflict": None,
+    },
+    {
+        "id": "SC23",
+        "text": "Customers can browse menu items and view opening hours.",
+        "conflict": None,
+    },
+]
+
+
+def test_labelled_scope_conflict_set_v2():
+    for case in LABELLED_SCOPE_CASES_V2:
+        conflicts = detect_scope_conflicts(case["text"])
+        fields = {item["field"] for item in conflicts}
+        if case["conflict"] is None:
+            assert fields == set(), case["id"]
+        else:
+            assert fields == {case["conflict"]}, case["id"]
+            conflict = conflicts[0]
+            assert conflict["positive_quote"] in case["text"]
+            assert conflict["negative_quote"] in case["text"]
+            assert conflict["positive_quote"] != conflict["negative_quote"]
