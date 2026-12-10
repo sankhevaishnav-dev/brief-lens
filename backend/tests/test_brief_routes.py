@@ -238,3 +238,42 @@ def test_pdf_export_uses_latest_saved_edits_and_deliverable_state(tmp_path, monk
     assert captured["deliverables"] == [
         {"item": "Website", "desc": "Updated scope", "done": True}
     ]
+
+
+
+def test_project_access_token_is_never_returned_after_creation(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "token-privacy.sqlite3"))
+    client = TestClient(app)
+    created = client.post(
+        "/api/briefs",
+        json={"data": {"request": "Private project", "brief": {"scope": "TBC"}}},
+    )
+    assert created.status_code == 201
+    payload = created.json()
+    token = payload["access_token"]
+    project_id = payload["id"]
+    headers = {"X-Project-Token": token}
+
+    retrieved = client.get(f"/api/briefs/{project_id}", headers=headers)
+    assert retrieved.status_code == 200
+    assert "access_token" not in retrieved.json()
+    assert token not in retrieved.text
+
+    updated = client.patch(
+        f"/api/briefs/{project_id}",
+        headers=headers,
+        json={"data": {"request": "Private project", "brief": {"scope": "Updated"}}},
+    )
+    assert updated.status_code == 200
+    assert "access_token" not in updated.json()
+    assert token not in updated.text
+
+    history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+    assert history.status_code == 200
+    assert token not in history.text
+    assert all("access_token" not in version for version in history.json()["versions"])
+
+    exported = client.get(f"/api/briefs/{project_id}/export", headers=headers)
+    assert exported.status_code == 200
+    assert token.encode("utf-8") not in exported.content
