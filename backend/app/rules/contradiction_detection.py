@@ -85,7 +85,7 @@ def detect_scope_conflicts(original_text: str) -> list[dict]:
     clauses = [
         clause.strip()
         for clause in re.split(
-            r"[.!?;\\n]+|\\b(?:but|however|whereas|although|yet)\\b",
+            r"[.!?;\n]+|\b(?:but|however|whereas|although|yet)\b",
             original_text,
             flags=re.IGNORECASE,
         )
