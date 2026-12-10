@@ -1,0 +1,60 @@
+{
+  "project_type": "desktop_app",
+  "fields": [
+    {
+      "field": "platforms",
+      "label": "Target operating systems (Windows/macOS/Linux)",
+      "critical": true
+    },
+    {
+      "field": "features",
+      "label": "Core desktop application features",
+      "critical": true
+    },
+    {
+      "field": "user_roles",
+      "label": "User roles and permissions",
+      "critical": true
+    },
+    {
+      "field": "authentication",
+      "label": "Authentication requirements",
+      "critical": false
+    },
+    {
+      "field": "offline_support",
+      "label": "Offline functionality and synchronisation",
+      "critical": false
+    },
+    {
+      "field": "installation_updates",
+      "label": "Installation and update process",
+      "critical": false
+    },
+    {
+      "field": "integrations",
+      "label": "Required external integrations",
+      "critical": false
+    },
+    {
+      "field": "data_requirements",
+      "label": "Local or remote data storage requirements",
+      "critical": false
+    },
+    {
+      "field": "deadline",
+      "label": "Project deadline",
+      "critical": true
+    },
+    {
+      "field": "budget",
+      "label": "Project budget",
+      "critical": false
+    },
+    {
+      "field": "acceptance_criteria",
+      "label": "Definition of project completion",
+      "critical": true
+    }
+  ]
+}
