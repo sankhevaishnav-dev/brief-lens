@@ -7,6 +7,10 @@ def canonical_gap(value: str) -> str:
     label = _normalize(value).replace("_", " ")
     if "class capacity" in label or "booking limit" in label:
         return "class_capacity"
+    if "api purpose" in label:
+        return "api_purpose"
+    if "operating system" in label or "target operating" in label:
+        return "platforms"
     if "endpoint" in label or "api operation" in label:
         return "endpoints"
     if "data format" in label or "request and response" in label:
