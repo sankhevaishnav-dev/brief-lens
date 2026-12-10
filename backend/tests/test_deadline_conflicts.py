@@ -17,7 +17,7 @@ LABELLED_DEADLINE_CASES_V1 = [
         "id": "DL02",
         "text": "Deadline 15 July 2027. The launch is on 15 July 2027.",
         "conflict": False,
-        "dates": ["15 July 2027", "15 July 2027"],
+        "dates": ["15 July 2027"],
     },
     {
         "id": "DL03",
