@@ -43,7 +43,7 @@ def analyze_brief(request: BriefRequest):
         return result
 
     except errors.APIError as error:
-        print(f"Brief analysis provider error ({type(error).__name__}, status={getattr(error, 'code', 'unknown')}); provider message redacted.")
+        print(f"Brief analysis provider error ({type(error).__name__}, status={getattr(error, 'code', 'unknown')}); provider details redacted.")
         status_code = getattr(error, "code", None)
         if status_code in (408, 429, 500, 502, 503, 504):
             raise HTTPException(
@@ -81,7 +81,7 @@ def analyze_brief(request: BriefRequest):
             )
             print(f"Brief analysis failed (ValueError): {diagnostic}")
         else:
-            print(f"Brief analysis failed ({type(error).__name__}); details redacted.")
+            print(f"Brief analysis failed ({type(error).__name__}); exception details redacted.")
         raise HTTPException(
             status_code=502,
             detail="Brief analysis failed unexpectedly. Please try again."
