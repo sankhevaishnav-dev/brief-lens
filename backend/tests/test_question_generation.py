@@ -297,3 +297,28 @@ def test_sorts_open_decisions_by_priority_and_preserves_ties():
     assert [item["field"] for item in result] == [
         "Platform", "Completion criteria", "Budget", "Integrations", "Optional detail"
     ]
+
+
+@pytest.mark.parametrize(
+    ("project_type", "field", "expected_fragment"),
+    [
+        ("desktop_app", "Target operating systems", "operating systems"),
+        ("api_service", "Required endpoints", "API endpoints"),
+        ("browser_extension", "Supported browsers", "browsers"),
+        ("ai_chatbot", "Chatbot use cases", "chatbot handle"),
+    ],
+)
+def test_generates_project_specific_questions_for_new_templates(
+    project_type, field, expected_fragment
+):
+    result = generate_questions_for_blockers(
+        [{"field": field, "value": "TBC", "priority": "high"}],
+        [],
+        [],
+        project_type=project_type,
+    )
+
+    assert len(result) == 1
+    assert expected_fragment.casefold() in result[0]["question"].casefold()
+    assert result[0]["priority"] == "high"
+    assert result[0]["linked_gap"] == field
