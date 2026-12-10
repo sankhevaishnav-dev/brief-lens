@@ -15,7 +15,7 @@ LABELLED_DEADLINE_CASES_V1 = [
     },
     {
         "id": "DL02",
-        "text": "Deadline: 15 July 2027. The launch is on 15 July 2027.",
+        "text": "Deadline 15 July 2027. The launch is on 15 July 2027.",
         "conflict": False,
         "dates": ["15 July 2027", "15 July 2027"],
     },
@@ -53,7 +53,7 @@ def test_labelled_deadline_conflict_set_v1():
 
 
 def test_deadline_conflict_normalizes_case_and_spacing():
-    request = "Deadline: 15 July 2027. Launch by 15 JULY 2027."
+    request = "Deadline 15 July 2027. Launch by 15 JULY 2027."
     assert has_conflicting_deadlines(request) is False
 
 
