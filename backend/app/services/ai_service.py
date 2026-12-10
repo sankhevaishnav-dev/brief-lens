@@ -60,7 +60,7 @@ def sanitize_deliverable_descriptions(
     for deliverable in deliverables:
         item_text = str(deliverable.get("item", ""))
         description = str(deliverable.get("desc", ""))
-        if any(re.search(rf"\\b{re.escape(term)}\\b", description, re.IGNORECASE) for term in flagged_terms):
+        if any(re.search(rf"\b{re.escape(term)}\b", description, re.IGNORECASE) for term in flagged_terms):
             description = "Design specifications need client clarification."
             deliverable["desc"] = description
 
