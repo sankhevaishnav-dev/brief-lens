@@ -43,6 +43,21 @@ LABELLED_SCOPE_CASES_V1 = [
         "text": "The bakery website needs online ordering and delivery.",
         "conflict": None,
     },
+    {
+        "id": "SC09",
+        "text": "No delivery, but pickup is required.",
+        "conflict": None,
+    },
+    {
+        "id": "SC10",
+        "text": "Delivery must be available. No delivery is required.",
+        "conflict": "Delivery",
+    },
+    {
+        "id": "SC11",
+        "text": "No pickup, but delivery is required.",
+        "conflict": None,
+    },
 ]
 
 
