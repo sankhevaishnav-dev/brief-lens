@@ -51,6 +51,18 @@ def _extract_clear_core_requirement_quote(source_quote: str) -> str:
     ).strip(" ,;:-.")
     if core_quote and re.search(r"\b(?:website|web\s+site|site|app|application|software|dashboard|online\s+store)\b", core_quote, re.IGNORECASE):
         return core_quote
+
+    # Preserve the clear deliverable in short requests with vague modifiers,
+    # e.g. "Build a modern website quickly." The quote remains exact source text.
+    core_match = re.search(
+        r"\b(build|create|develop|make)\s+(?:a|an|the)\s+(?:modern|simple|premium|attractive|beautiful|professional)\s+(website|web\s+site|site|app|application)\b",
+        source_quote,
+        re.IGNORECASE,
+    )
+    if core_match:
+        action, noun = core_match.group(1), core_match.group(2)
+        article = "an" if noun.casefold().startswith(("app", "application")) else "a"
+        return (f"{action} {article} {noun}", noun)
     return ""
 
 
@@ -71,10 +83,14 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
 
         if matching_requirement:
             original_requirement_quote = matching_requirement.get("source_quote", "")
-            core_quote = _extract_clear_core_requirement_quote(original_requirement_quote)
-            if core_quote:
-                # Keep the explicit deliverable Confirmed using an exact contiguous quote.
-                matching_requirement["text"] = core_quote
+            core_requirement = _extract_clear_core_requirement_quote(original_requirement_quote)
+            if core_requirement:
+                # Keep the explicit deliverable Confirmed with exact source evidence.
+                core_text, core_quote = (
+                    core_requirement if isinstance(core_requirement, tuple)
+                    else (core_requirement, core_requirement)
+                )
+                matching_requirement["text"] = core_text
                 matching_requirement["source_quote"] = core_quote
                 matching_requirement["status"] = "Confirmed"
                 matching_requirement["reason"] = ""
