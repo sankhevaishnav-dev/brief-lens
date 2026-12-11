@@ -66,7 +66,7 @@ def test_provider_diagnostics_are_bounded_and_do_not_log_request_or_credentials(
             {
                 "error": {
                     "code": 503,
-                    "message": "temporary provider failure",
+                    "message": "temporary provider failure api_key: PRIVATE_API_KEY_SENTINEL",
                     "status": "UNAVAILABLE",
                 }
             },
@@ -76,7 +76,7 @@ def test_provider_diagnostics_are_bounded_and_do_not_log_request_or_credentials(
     monkeypatch.setattr(briefs, "analyze_with_ai", fail_analysis)
 
     with pytest.raises(HTTPException):
-        briefs.analyze_brief(BriefRequest(original_request=request_secret))
+        briefs.analyze_brief(BriefRequest(original_request=f"Build a website. {request_secret}"))
 
     output = "\n".join(printed)
     assert "code=503" in output
@@ -84,6 +84,7 @@ def test_provider_diagnostics_are_bounded_and_do_not_log_request_or_credentials(
     assert "temporary provider failure" in output
     assert request_secret not in output
     assert credential_secret not in output
+    assert "[redacted]" in output
 
 
 def test_unexpected_exception_details_are_redacted_from_logs(monkeypatch, capsys):
