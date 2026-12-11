@@ -995,7 +995,15 @@ IMPORTANT RULES:
                 "value": "TBC",
                 "priority": priority,
             }
-    result_data["missing_fields"] = sort_missing_fields_by_priority(list(merged_missing.values()))
+    final_missing_fields = list(merged_missing.values())
+    # Re-apply explicit page-count evidence after merging AI and checklist gaps.
+    # This prevents a stale page-count gap from becoming a false critical blocker.
+    if extract_explicit_page_count(original_text):
+        final_missing_fields = [
+            item for item in final_missing_fields
+            if canonical_gap(item.get("field", "")) != "pages"
+        ]
+    result_data["missing_fields"] = sort_missing_fields_by_priority(final_missing_fields)
 
     result_data["requirements"] = apply_vague_terms_to_requirements(
         result_data["requirements"],
