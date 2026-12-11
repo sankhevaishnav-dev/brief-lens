@@ -52,8 +52,8 @@ def analyze_brief(request: BriefRequest):
         # request). Keep it short and redact credential-like values before logging.
         diagnostic = str(getattr(error, "message", "") or "")[:300]
         diagnostic = re.sub(
-            r"(?i)(api[_ -]?key|authorization|bearer)\\s*[:=]\\s*[^\\s,;]+",
-            r"\\1=[redacted]",
+            r"(?i)(api[_ -]?key|authorization|bearer)\s*[:=]\s*[^\s,;]+",
+            r"\1=[redacted]",
             diagnostic,
         )
         diagnostic = re.sub(r"AIza[0-9A-Za-z_-]{20,}", "[redacted]", diagnostic)
