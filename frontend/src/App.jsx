@@ -115,11 +115,20 @@ function App() {
     const payload = { request: result.original_request, result, brief, briefEdits, deliverables }
     const project = { id, title, savedAt: existing?.savedAt || new Date().toISOString(), updatedAt: new Date().toISOString(), ...payload, remoteId: existing?.remoteId, accessToken: existing?.accessToken }
     try {
-      const response = await fetch(existing?.remoteId ? `${API_BASE_URL}/api/briefs/${existing.remoteId}` : `${API_BASE_URL}/api/briefs`, {
+      let response = await fetch(existing?.remoteId ? `${API_BASE_URL}/api/briefs/${existing.remoteId}` : `${API_BASE_URL}/api/briefs`, {
         method: existing?.remoteId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', ...(existing?.accessToken ? { 'X-Project-Token': existing.accessToken } : {}) },
         body: JSON.stringify({ data: payload }),
       })
+      // A browser workspace may contain a cloud ID from another backend.
+      // If that record is absent here, create a fresh cloud record instead.
+      if (response.status === 404 && existing?.remoteId) {
+        response = await fetch(`${API_BASE_URL}/api/briefs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: payload }),
+        })
+      }
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.detail || `Save request failed (HTTP ${response.status}).`)
       if (!data.id && !existing?.remoteId) throw new Error('The server response did not include a project ID.')
