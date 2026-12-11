@@ -58,7 +58,7 @@ def test_provider_diagnostics_are_bounded_and_do_not_log_request_or_credentials(
     request_secret = "PRIVATE_REQUEST_SENTINEL"
     credential_secret = "PRIVATE_API_KEY_SENTINEL"
     printed = []
-    monkeypatch.setattr(briefs, "print", lambda *args: printed.append(" ".join(map(str, args))))
+    monkeypatch.setattr("builtins.print", lambda *args: printed.append(" ".join(map(str, args))))
 
     def fail_analysis(_):
         raise errors.ServerError(
