@@ -57,6 +57,8 @@ def test_unexpected_analysis_errors_keep_generic_502(monkeypatch):
 def test_provider_diagnostics_are_bounded_and_do_not_log_request_or_credentials(monkeypatch, capsys):
     request_secret = "PRIVATE_REQUEST_SENTINEL"
     credential_secret = "PRIVATE_API_KEY_SENTINEL"
+    printed = []
+    monkeypatch.setattr(briefs, "print", lambda *args: printed.append(" ".join(map(str, args))))
 
     def fail_analysis(_):
         raise errors.ServerError(
@@ -76,7 +78,7 @@ def test_provider_diagnostics_are_bounded_and_do_not_log_request_or_credentials(
     with pytest.raises(HTTPException):
         briefs.analyze_brief(BriefRequest(original_request=request_secret))
 
-    output = capsys.readouterr().out
+    output = "\n".join(printed)
     assert "code=503" in output
     assert "status=UNAVAILABLE" in output
     assert "temporary provider failure" in output
