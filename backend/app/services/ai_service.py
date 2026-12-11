@@ -874,6 +874,26 @@ IMPORTANT RULES:
             if canonical_gap(item.get("field", "")) != "pages"
         ]
 
+    # Resolve content ownership when the client explicitly assigns it in the request.
+    # This prevents a checklist/model-generated question from contradicting direct evidence.
+    client_provides_content = bool(re.search(
+        r"\\b(?:the\\s+)?client\\s+(?:will|shall|is going to)\\s+provide\\b"
+        r"[^.]{0,160}\\b(?:content|text|copy|images?|photos?)\\b",
+        original_text,
+        re.IGNORECASE,
+    ))
+    if client_provides_content:
+        result_data["project_details"]["content_owner"] = "Client"
+        content_owner_gap = canonical_gap("Who provides website content")
+        result_data["missing_fields"] = [
+            item for item in result_data["missing_fields"]
+            if canonical_gap(item.get("field", "")) != content_owner_gap
+        ]
+        result_data["client_questions"] = [
+            question for question in result_data["client_questions"]
+            if canonical_gap(question.get("linked_gap", "")) != content_owner_gap
+        ]
+
     vague_results = detect_vague_terms(original_text)
     result_data["deliverables"] = sanitize_deliverable_descriptions(
         result_data["deliverables"],
