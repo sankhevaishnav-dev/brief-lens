@@ -46,8 +46,22 @@ def analyze_brief(request: BriefRequest):
         return result
 
     except errors.APIError as error:
-        print(f"Brief analysis provider error ({type(error).__name__}, status={getattr(error, 'code', 'unknown')}); provider details redacted.")
         status_code = getattr(error, "code", None)
+        provider_status = getattr(error, "status", None)
+        # Gemini's APIError message contains provider diagnostics (not the submitted
+        # request). Keep it short and redact credential-like values before logging.
+        diagnostic = str(getattr(error, "message", "") or "")[:300]
+        diagnostic = re.sub(
+            r"(?i)(api[_ -]?key|authorization|bearer)\\s*[:=]\\s*[^\\s,;]+",
+            r"\\1=[redacted]",
+            diagnostic,
+        )
+        diagnostic = re.sub(r"AIza[0-9A-Za-z_-]{20,}", "[redacted]", diagnostic)
+        print(
+            "Brief analysis provider error "
+            f"(type={type(error).__name__}, code={status_code}, "
+            f"status={provider_status or 'unknown'}, reason={diagnostic or 'unavailable'})."
+        )
         if status_code in (408, 429, 500, 502, 503, 504):
             raise HTTPException(
                 status_code=503,
