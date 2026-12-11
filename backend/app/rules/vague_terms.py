@@ -37,7 +37,7 @@ def detect_vague_terms(original_text: str) -> list:
     return detected_terms
 
 
-def _extract_clear_core_requirement_quote(source_quote: str) -> str:
+def _extract_clear_core_requirement_quote(source_quote: str) -> str | tuple[str, str]:
     """Return a contiguous, explicit core request when only its design modifier is vague.
 
     This deliberately handles the common website wording pattern without inventing
@@ -49,7 +49,8 @@ def _extract_clear_core_requirement_quote(source_quote: str) -> str:
         source_quote,
         flags=re.IGNORECASE,
     ).strip(" ,;:-.")
-    if core_quote and re.search(r"\b(?:website|web\s+site|site|app|application|software|dashboard|online\s+store)\b", core_quote, re.IGNORECASE):
+    normalized_source = source_quote.strip().strip(" ,;:-.")
+    if core_quote and core_quote != normalized_source and re.search(r"\b(?:website|web\s+site|site|app|application|software|dashboard|online\s+store)\b", core_quote, re.IGNORECASE):
         return core_quote
 
     # Preserve the clear deliverable in short requests with vague modifiers,
