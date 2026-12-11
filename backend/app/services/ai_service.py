@@ -877,8 +877,8 @@ IMPORTANT RULES:
     # Resolve content ownership when the client explicitly assigns it in the request.
     # This prevents a checklist/model-generated question from contradicting direct evidence.
     client_provides_content = bool(re.search(
-        r"\\b(?:the\\s+)?client\\s+(?:will|shall|is going to)\\s+provide\\b"
-        r"[^.]{0,160}\\b(?:content|text|copy|images?|photos?)\\b",
+        r"\b(?:the\s+)?client\s+(?:will|shall|is going to)\s+provide\b"
+        r"[^.]{0,160}\b(?:content|text|copy|images?|photos?)\b",
         original_text,
         re.IGNORECASE,
     ))
