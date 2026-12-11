@@ -868,6 +868,11 @@ IMPORTANT RULES:
     explicit_page_count = extract_explicit_page_count(original_text)
     if explicit_page_count:
         result_data["project_details"]["page_count"] = explicit_page_count
+        # Do not keep a stale AI page-count gap when the source explicitly states the total.
+        result_data["missing_fields"] = [
+            item for item in result_data["missing_fields"]
+            if canonical_gap(item.get("field", "")) != "pages"
+        ]
 
     vague_results = detect_vague_terms(original_text)
     result_data["deliverables"] = sanitize_deliverable_descriptions(
