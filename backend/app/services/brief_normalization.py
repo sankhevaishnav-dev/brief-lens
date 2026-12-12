@@ -32,3 +32,19 @@ def confirm_explicit_broad_website_request(requirements: list, original_request:
             requirement["status"] = "Confirmed"
             requirement["reason"] = "The request explicitly asks for a website; its scope remains unresolved separately."
     return requirements
+
+
+
+def filter_missing_fields_to_checklist(missing_fields: list, checklist: dict) -> list:
+    """Discard model-invented gaps that are not decisions in this project's checklist."""
+    from app.rules.question_generation import canonical_gap
+
+    checklist_keys = set()
+    for field in checklist.get("fields", []):
+        checklist_keys.add(canonical_gap(field.get("field", "")))
+        checklist_keys.add(canonical_gap(field.get("label", "")))
+
+    return [
+        item for item in (missing_fields or [])
+        if canonical_gap(item.get("field", "")) in checklist_keys
+    ]
