@@ -190,6 +190,8 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 - [Evaluation case definitions and metric formulas](docs/evaluation-set.md)
 - [Demo script](docs/demo-script.md)
 - [Issue and submission-evidence log](docs/bug-log.md)
+- [Round 3 completion guide and step-by-step checklist](docs/round3-completion-guide.md)
+- [Round 3 measured evaluation evidence](docs/round3-evaluation-evidence.md)
 
 ## Contribution and disclosure
 
