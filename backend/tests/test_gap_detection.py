@@ -368,3 +368,36 @@ def test_explicit_completion_definition_closes_acceptance_gap():
         "implemented, tested and approved by the business owner."
     )
     assert detect_missing_fields({"acceptance_criteria": ""}, checklist, request) == []
+
+
+def test_explicit_table_booking_closes_general_features_gap():
+    checklist = {"fields": [
+        {"field": "features", "label": "Required website features", "critical": True},
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    request = "Build a website for our restaurant with table booking."
+    result = detect_missing_fields(
+        {"features": "", "booking_details": ""},
+        checklist,
+        request,
+    )
+    assert [item["field"] for item in result] == ["booking_details"]
+
+
+def test_explicit_table_booking_details_remain_missing_without_booking_rules():
+    checklist = {"fields": [
+        {"field": "features", "label": "Required website features", "critical": True},
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    request = "Build a website for our restaurant with table booking."
+    result = detect_missing_fields(
+        {"features": "", "booking_details": ""},
+        checklist,
+        request,
+    )
+    assert result == [{
+        "field": "booking_details",
+        "label": "Table booking details",
+        "critical": True,
+        "status": "TBC",
+    }]
