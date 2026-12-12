@@ -100,7 +100,9 @@ def detect_missing_fields(
             r"\b(homepage|product listing|product detail|shopping cart|wishlist|"
             r"product search|filters?|reviews?|order tracking|admin dashboard|"
             r"registration|secure login|payment gateway|notifications?|analytics|"
-            r"inventory management|sales reports|task assignment|progress tracking)\b",
+            r"inventory management|sales reports|task assignment|progress tracking|"
+            r"table booking|table reservations?|restaurant reservations?|book a table|"
+            r"reserve a table|appointment booking|appointment scheduling)\b",
             source_text := str(original_text).casefold(),
         ):
             value = "Explicit features stated in the original request"
