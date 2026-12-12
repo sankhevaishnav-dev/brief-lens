@@ -65,6 +65,41 @@ def test_invalid_token_cannot_update_or_read_history(isolated_database):
     assert project_store.get_project(created["id"], created["access_token"])["data"]["name"] == "Private project"
 
 
+def test_stale_snapshot_update_is_rejected_without_overwriting_latest_data(isolated_database):
+    created = project_store.create_project(
+        {"brief": {"page_count": "TBC", "budget": "TBC"}}
+    )
+    project_id, token = created["id"], created["access_token"]
+    stale_version = created["version"]
+
+    first_update = {
+        "brief": {"page_count": "Five pages", "budget": "TBC"},
+    }
+    second_update_from_same_snapshot = {
+        "brief": {"page_count": "TBC", "budget": "$5,000"},
+    }
+
+    saved = project_store.update_project(
+        project_id, token, first_update, expected_version=stale_version
+    )
+    assert saved["version"] == 2
+
+    with pytest.raises(project_store.ProjectVersionConflict):
+        project_store.update_project(
+            project_id, token, second_update_from_same_snapshot,
+            expected_version=stale_version,
+        )
+
+    latest = project_store.get_project(project_id, token)
+    assert latest["version"] == 2
+    assert latest["data"]["brief"] == {
+        "page_count": "Five pages",
+        "budget": "TBC",
+    }
+    versions = project_store.list_versions(project_id, token)
+    assert [item["version"] for item in versions] == [2, 1]
+
+
 def test_concurrent_updates_allocate_unique_versions_atomically(isolated_database):
     created = project_store.create_project({"revision": 0})
     project_id = created["id"]
