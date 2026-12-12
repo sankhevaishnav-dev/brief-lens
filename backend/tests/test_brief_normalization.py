@@ -142,3 +142,24 @@ def test_explicit_audience_is_preserved():
         brief, [], "Build a website for parents of school-age children."
     )
     assert brief["target_audience"] == "Parents of school-age children"
+
+
+
+def test_subjective_visual_objective_is_cleared():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    brief = {"objectives": "Deliver a clean, premium website."}
+    brief, _ = sanitize_unsupported_generic_website_inferences(
+        brief, [], "Create a website with a simple, premium design."
+    )
+    assert brief["objectives"] == ""
+
+
+def test_specific_business_objective_is_preserved():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    brief = {"objectives": "Increase online table bookings."}
+    brief, _ = sanitize_unsupported_generic_website_inferences(
+        brief, [], "Build a website for our restaurant with table booking to increase online reservations."
+    )
+    assert brief["objectives"] == "Increase online table bookings."
