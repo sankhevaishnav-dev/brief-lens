@@ -401,3 +401,32 @@ def test_explicit_table_booking_details_remain_missing_without_booking_rules():
         "critical": True,
         "status": "TBC",
     }]
+
+
+def test_ai_guess_of_table_booking_does_not_resolve_booking_rules():
+    checklist = {"fields": [
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {"booking_details": "table booking"},
+        checklist,
+        "Build a website for our restaurant with table booking.",
+    )
+    assert [item["field"] for item in result] == ["booking_details"]
+
+
+def test_explicit_table_booking_capacity_availability_and_rules_resolve_gap():
+    checklist = {"fields": [
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    request = (
+        "Build a restaurant website with table booking for parties of 2 to 6, "
+        "available dates and time slots, booking confirmation emails, and "
+        "cancellation rules."
+    )
+    result = detect_missing_fields(
+        {"booking_details": "parties of 2 to 6; dates and time slots; confirmation and cancellation rules"},
+        checklist,
+        request,
+    )
+    assert result == []
