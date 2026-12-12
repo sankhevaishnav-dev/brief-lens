@@ -50,12 +50,12 @@ def filter_missing_fields_to_checklist(
         checklist_keys.add(canonical_gap(field.get("label", "")))
 
     explicit_feature_evidence = bool(re.search(
-        r"\\b(homepage|product listing|product detail|shopping cart|wishlist|"
+        r"\b(homepage|product listing|product detail|shopping cart|wishlist|"
         r"product search|filters?|reviews?|order tracking|admin dashboard|"
         r"registration|secure login|payment gateway|notifications?|analytics|"
         r"inventory management|sales reports|task assignment|progress tracking|"
         r"table booking|table reservations?|restaurant reservations?|book a table|"
-        r"reserve a table|appointment booking|appointment scheduling)\\b",
+        r"reserve a table|appointment booking|appointment scheduling)\b",
         str(original_request),
         re.IGNORECASE,
     ))
