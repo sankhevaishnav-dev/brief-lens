@@ -124,7 +124,7 @@ def detect_missing_fields(
             source,
         ):
             party_rules_defined = bool(re.search(
-                r"\b(party sizes?|number of (?:guests|people)|guest capacity|"
+                r"\b(party sizes?|parties of \d+|number of (?:guests|people)|guest capacity|"
                 r"maximum (?:guests|people)|seating capacity|groups? of \d+)\b",
                 source,
             ))
