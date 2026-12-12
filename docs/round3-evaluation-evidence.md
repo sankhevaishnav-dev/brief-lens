@@ -15,7 +15,7 @@ This document separates measured results, manually observed feature checks, and 
 | Expected rejections | 1 |
 | Runner errors | 0 |
 
-The run summary establishes execution counts only. The full per-case expected-versus-actual annotations, source-quote item counts, applicable-gap counts, and measured durations are not reproduced here; therefore this run does **not** establish quote-verification rate, gap coverage, or a ten-case accuracy percentage.
+The run summary establishes execution counts. The raw JSON was also reviewed case by case against the expected observations in [the labelled evaluation set](evaluation-set.md). The observed output structure and quote-status counts are summarized below. This is a manual comparison of the supplied output, not an independent gold-labelled accuracy study; gap coverage and editable-output rate remain unmeasured.
 
 ## Round 2 commitments — Round 3 delivery evidence
 
@@ -53,6 +53,25 @@ Per-case durations (seconds): T01 9.221; T02 8.102; T03 8.459; T04 9.423; T05 7.
 The 25/25 result is a count of records whose output field says `verification_status=quote_found`. It is **not independently adjudicated quote accuracy**: this JSON does not contain a human gold label for whether each extracted requirement is semantically supported by its source quote. Therefore do not report this as 100% quote accuracy.
 
 The 51 missing-field records are output counts only. The raw run does not provide an independently annotated list of all applicable expected gaps, so gap coverage cannot be calculated from this count. The raw run also does not provide gold expected/actual conflict labels, so conflict precision/recall must be taken from the separate SCV2 deterministic conflict evaluation below, not inferred from this run.
+
+### Case-by-case review of the later run
+
+Counts below are taken directly from each completed case's JSON output. “Confirmed quote records” counts requirements whose status is Confirmed and whose verification_status is quote_found; it does not adjudicate whether the quote semantically supports the requirement. T10 was rejected before model analysis.
+
+| Case | Expected behaviour checked against output | Requirements (confirmed / unclear) | Confirmed quote records | Missing-field records | Client questions | Duration (s) |
+|---|---|---:|---:|---:|---:|---:|
+| T01 | Five-page portfolio, gallery, contact form, launch date, and client-provided content extracted; budget and completion criteria remain unresolved. | 5 / 0 | 5 / 5 | 2 | 2 | 9.221 |
+| T02 | “Modern” and “quickly” marked Unclear; major scope and timing gaps surfaced with linked questions. | 1 / 2 | 1 / 1 | 7 | 7 | 8.102 |
+| T03 | Broad small-business website request retained without inventing pages, features, audience, budget, or deadline. | 1 / 0 | 1 / 1 | 6 | 6 | 8.459 |
+| T04 | Bakery and online orders extracted; “modern” and “next month” marked Unclear; payment and delivery/pickup remain unresolved. | 2 / 2 | 2 / 2 | 8 | 8 | 9.423 |
+| T05 | Explicit exclusion of online payment retained; no payment-provider question or payment requirement generated. | 2 / 0 | 2 / 2 | 6 | 6 | 7.719 |
+| T06 | Five pages, blog, contact form, and “15 December” extracted; no year was added. | 4 / 0 | 4 / 4 | 3 | 3 | 8.747 |
+| T07 | “Simple” and “premium” marked Unclear; design references/preferences requested. | 1 / 2 | 1 / 1 | 7 | 7 | 8.152 |
+| T08 | Restaurant and table booking extracted; booking rules queried; no payment, delivery, or takeaway functionality assumed. | 2 / 0 | 2 / 2 | 6 | 6 | 11.159 |
+| T09 | Only the broad business website request confirmed; major unspecified fields surfaced. | 1 / 0 | 1 / 1 | 6 | 6 | 8.985 |
+| T10 | Unrelated greeting rejected by the project-term validation check; no model analysis output. | N/A | N/A | N/A | N/A | 0.000 |
+
+Across T01–T09, the JSON contains 19 Confirmed requirement records and all 19 have verification_status=quote_found. There are also 6 Unclear requirement records, each marked quote_found, giving 25/25 quote-presence statuses overall. These are **recorded quote-presence counts**, not a human-verified semantic quote accuracy result. The table’s missing-field and question counts are output counts only; they do not establish whether every applicable gap was detected. The JSON contains brief, deliverable, and question data structures, but does not establish that those outputs were editable in the browser UI.
 
 ### Earlier-run comparison
 
