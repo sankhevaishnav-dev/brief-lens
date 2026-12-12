@@ -99,32 +99,40 @@ def sanitize_unsupported_generic_website_inferences(
         brief["target_audience"] = ""
 
     objective = str(brief.get("objectives", "")).strip()
-    if objective and re.search(
-        r"^(?:provide|establish|create)\s+(?:an?\s+)?(?:online presence|digital presence)\b",
+    # Subjective visual adjectives do not establish a business objective.
+    if objective and re.fullmatch(
+        r"(?:deliver|create|build|provide)\s+(?:a\s+)?"
+        r"(?:(?:clean|simple|premium|modern|professional|attractive|beautiful)"
+        r"[\s,/-]+)*(?:clean|simple|premium|modern|professional|attractive|beautiful)"
+        r"\s+(?:website|design)\.?",
         objective,
         re.IGNORECASE,
     ):
         brief["objectives"] = ""
 
-    # A generic request for a website does not establish that it will be
-    # fully functional. Only neutralize this stock promise when no concrete
-    # website capability is named in the source request.
-    explicit_capability = re.search(
-        r"\b(gallery|contact form|booking|reservation|online orders?|e-?commerce|"
-        r"shopping cart|checkout|login|authentication|payment|search|"
-        r"product listing|appointment|dashboard|blog)\b",
-        text,
-        re.IGNORECASE,
-    )
-    if not explicit_capability:
-        for item in deliverables or []:
-            description = str(item.get("desc", ""))
-            if re.search(
-                r"\b(?:fully\s+)?functional\s+website\b|"
-                r"\bcomplete\s+(?:end[- ]to[- ]end\s+)?website\b",
-                description,
-                re.IGNORECASE,
-            ):
-                item["desc"] = "Website deliverable; functionality and detailed scope to be confirmed."
+    # A generic "functional website" phrase promises an undefined level of
+    # completeness even when one or more features were explicitly requested.
+    # Preserve explicit feature names in the deliverable item; keep its
+    # description neutral until implementation details are agreed.
+    for item in deliverables or []:
+        description = str(item.get("desc", ""))
+        item_name = str(item.get("item", ""))
+        if re.search(
+            r"\b(?:fully\s+)?functional\s+website\b|"
+            r"\bcomplete\s+(?:end[- ]to[- ]end\s+)?website\b",
+            description,
+            re.IGNORECASE,
+        ):
+            item["desc"] = (
+                "Website deliverable; functionality and detailed scope to be confirmed."
+            )
+        elif re.search(r"table\s+booking\s+system", item_name, re.IGNORECASE) and re.search(
+            r"integrated|online|reserve|reservation",
+            description,
+            re.IGNORECASE,
+        ):
+            item["desc"] = (
+                "Table-booking functionality requested; booking workflow and implementation details to be confirmed."
+            )
 
     return brief, deliverables
