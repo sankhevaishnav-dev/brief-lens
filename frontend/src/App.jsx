@@ -213,7 +213,7 @@ function App() {
     } catch (err) {
       setSaveFeedback(`Cloud save failed: ${err.message} A browser copy was kept on this device only.`)
       setSaveFeedbackType('error')
-      showNotice(`Cloud save failed: ${err.message} Your browser copy is preserved.`)
+      showNotice(`Cloud save failed: ${err.message} Your browser copy is preserved.`, 'error')
     } finally {
       setProjects(current => [project, ...current.filter(item => item.id !== id)])
       setActiveProjectId(id)
@@ -510,6 +510,8 @@ function App() {
       let copied = false
       try {
         copied = document.execCommand('copy')
+      } catch {
+        copied = false
       } finally {
         fallback.remove()
       }
