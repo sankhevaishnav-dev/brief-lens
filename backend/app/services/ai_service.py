@@ -1031,7 +1031,14 @@ IMPORTANT RULES:
         )
         if checklist_item:
             field_name = checklist_item.get("label", field_name)
-            priority = "high" if checklist_item.get("critical", False) else "medium"
+            # A deterministic contradiction is a critical unresolved decision even
+            # when the general checklist classifies the same field as non-critical.
+            priority = (
+                "high"
+                if checklist_item.get("critical", False)
+                or str(item.get("priority", "medium")).casefold() == "high"
+                else "medium"
+            )
         else:
             priority = item.get("priority", "medium")
         if key not in merged_missing:
