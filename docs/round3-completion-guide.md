@@ -12,7 +12,7 @@ This guide follows the official Round 3 rubric and the three commitments named i
 | Client-reply reconciliation, readable change labels, version history and restore | Team reports these work, including multiple distinct changes | Preserve evidence; no repeat test required |
 | 12 Dec labelled run | Raw JSON recovered and T01–T10 reviewed case by case; 9 analyses completed, 1 expected rejection, 0 runner errors | Case-level observations are recorded in `round3-evaluation-evidence.md`; retain raw JSON with submission artifacts |
 | Quote verification | 19/19 Confirmed records have `quote_found`; 6/6 Unclear records also have quote-presence status | Human semantic-entailment adjudication is still required before reporting quote accuracy |
-| Gap coverage | Not measured | Count expected applicable missing fields and those detected |
+| Gap coverage | Not measured; design-preference detector fix committed and CI-verified | Re-run T01–T10 on updated commit and independently review applicable-gap denominator |
 | Conflict quality | SCV2 local deterministic benchmark: 12 TP, 0 FP, 0 FN, 11 TN (100% precision/recall on 23 labelled cases) | Extend with distinct cases, especially payment policy; do not generalise beyond SCV2 |
 | Processing time | Later run median 8.747 s; range 7.719–11.159 s across T01–T09 | Preserve raw run and environment/build metadata; T10 expected rejection excluded |
 | Editable output rate | Not measured; JSON contains brief/deliverable/question structures | Verify actual browser editability for T01–T09; data presence alone is insufficient |
@@ -73,7 +73,7 @@ For every case, record the exact input, expected conflict class, whether a confl
 
 ## Step 4 — Reliability evidence
 
-Latest developer-reported local checks in the project record: backend suite **220 passed, 1 skipped**, with 1 warning; frontend lint passed with no warnings/errors; frontend production build passed. Treat these as local results, not independent production assurance or proof of a new production deployment. Preserve fresh terminal output and exact commit if available.
+Latest GitHub Actions verification for commit `d85996df9b02bc0f6677165e0ac532c00a9568b40e65b7ec7968d1cca795e1ac`: backend job **passed**; frontend job **passed** (workflow runs frontend lint and production build). This verifies the repository CI workflow for that commit. It does not establish a fresh production deployment or measure semantic accuracy. [CI run #305](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/48946316334). Earlier developer-reported local checks: backend suite 220 passed, 1 skipped, 1 warning; frontend lint and build passed.
 
 From the repository root:
 ```powershell
@@ -88,7 +88,7 @@ Save the complete terminal output with date, branch and commit. If a command fai
 
 Check the existing test suite covers empty/whitespace input, repeated requests, malformed model output, timeout/quota/provider errors, retry exhaustion, and safe rejection. Add tests only for uncovered cases; do not duplicate existing tests.
 
-**Partially complete:** latest local test/lint/build results are recorded in the project work log. Preserve raw terminal output, warning detail, durations and exact tested commit in the submission evidence.
+**CI verified:** backend and frontend jobs passed on commit `d85996d` (run #305). **Still open:** preserve detailed test output/warning annotations and exact tested commit in the submission evidence; CI success is not a production deployment or an accuracy benchmark.
 
 ## Step 5 — Usability and responsible-design review
 
@@ -120,7 +120,7 @@ The official problem statement requires truthful contribution records and disclo
 
 
 **Completed in repository documentation**
-- [x] Raw 12 December evaluation JSON reviewed; T01–T10 case observations and durations recorded.
+- [x] Raw 12 December evaluation JSON reviewed; T01–T10 case observations and durations recorded.\n- [x] GitHub Actions CI passed for backend and frontend on commit `d85996d` (run #305).
 - [x] SCV2 deterministic conflict benchmark documented with its labelled case matrix and bounded precision/recall.
 - [x] Later-run timing statistics recorded.
 
