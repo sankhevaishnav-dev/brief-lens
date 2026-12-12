@@ -15,7 +15,7 @@ This document separates measured results, manually observed feature checks, and 
 | Expected rejections | 1 |
 | Runner errors | 0 |
 
-The run summary above is recorded in the team's evaluation-run output. It establishes execution counts only. The full per-case expected-versus-actual annotations, source-quote item counts, applicable-gap counts, and measured durations are not reproduced here; therefore this run does **not** establish quote-verification rate, gap coverage, or a ten-case accuracy percentage.
+The run summary establishes execution counts only. The full per-case expected-versus-actual annotations, source-quote item counts, applicable-gap counts, and measured durations are not reproduced here; therefore this run does **not** establish quote-verification rate, gap coverage, or a ten-case accuracy percentage.
 
 ## Round 2 commitments — Round 3 delivery evidence
 
@@ -23,9 +23,7 @@ The three scored improvements are the exact commitments in the Round 2 final sub
 
 1. **Reliable saved briefs in production.** Server-side save/reopen, client answers, and PDF export with persistent storage. The team reports that save, reopen, and PDF export work in the production application. Keep the claim scoped to those exercised journeys; do not infer multi-user accounts, cross-device discovery, or a formal backup/retention policy.
 2. **Client-reply reconciliation and version history.** The team reports that client-reply reconciliation, readable change labels, version history, and restore work. The team also reports testing multiple distinct changes. These are feature-level manual checks, not a measured user-study result.
-3. **Broader conflict detection with measured quality.** The repository contains deterministic conflict rules and regression tests for additional policy/scope cases. The 12 December run summary records execution counts, but the required measured quality results are still outstanding until each labelled conflict has an expected label and actual result, including false positives and missed conflicts.
-
-
+3. **Broader conflict detection with measured quality.** A deterministic scope-conflict test set (SCV2) was evaluated locally on 11 December 2026. Its measured precision and recall are both 100% on the 23 labelled cases described below. This is a bounded deterministic-rule result, not a measure of AI semantic understanding or payment-policy conflict detection.
 
 ## Raw evaluation files inspected on 12 December 2026
 
@@ -54,31 +52,44 @@ Per-case durations (seconds): T01 9.221; T02 8.102; T03 8.459; T04 9.423; T05 7.
 
 The 25/25 result is a count of records whose output field says `verification_status=quote_found`. It is **not independently adjudicated quote accuracy**: this JSON does not contain a human gold label for whether each extracted requirement is semantically supported by its source quote. Therefore do not report this as 100% quote accuracy.
 
-The 51 missing-field records are output counts only. The raw run does not provide an independently annotated list of all applicable expected gaps, so gap coverage cannot be calculated from this count. The raw run also does not provide gold expected/actual conflict labels, so conflict precision/recall remain unmeasured.
+The 51 missing-field records are output counts only. The raw run does not provide an independently annotated list of all applicable expected gaps, so gap coverage cannot be calculated from this count. The raw run also does not provide gold expected/actual conflict labels, so conflict precision/recall must be taken from the separate SCV2 deterministic conflict evaluation below, not inferred from this run.
 
 ### Earlier-run comparison
 
 The 05:47:37 run contains 21 requirement records, all 21 marked `quote_found`, and 68 missing-field records. Its nine completed analyses have a mean duration of 9.394 seconds and median duration of 9.510 seconds (range 8.379–10.094 seconds). These are descriptive run observations only; differences between model outputs do not establish quality improvement without labelled expected-versus-actual adjudication.
 
-### Required remaining evidence
+## Deterministic scope-conflict evaluation — SCV2
 
-- The separate `round3-conflict-evaluation-f601fb1.json` has **not** been supplied in the two uploaded files inspected here. Conflict-class metrics remain unmeasured.
-- Expected-gap annotations and human quote-entailment labels are still needed to calculate gap coverage and independently verified quote accuracy.
-- The raw files do not identify the exact source commit or deployed build for each run; record those separately before attributing results to a release.
+Source: `round3-conflict-evaluation-f601fb1.json`. Run timestamp: 2026-12-11 20:41:41.166213 UTC. Environment: local. Case-set version: SCV2. Evaluated build SHA: `f601fb1ce61588980e298e4f8be85ddb9d9641afdd1229143796d778bd94213c`.
 
-## Accuracy metrics — not yet calculated
+| Measure | Result |
+|---|---:|
+| Labelled cases | 23 |
+| Expected conflict instances | 12 |
+| True positives (TP) | 12 |
+| False positives (FP) | 0 |
+| False negatives (FN) | 0 |
+| True negatives (TN) | 11 |
+| Conflict precision | 12 / (12 + 0) = **100%** |
+| Conflict recall | 12 / (12 + 0) = **100%** |
+| Analysis failures | 0 |
 
-Use the formulas from `docs/evaluation-set.md`. Preserve the numerator, denominator, sample size, case IDs, commit/build, and any failures.
+The labelled cases cover contradictory positive/negative requirements involving online ordering, delivery, table booking, authentication, external integrations, and pickup. They also include negative controls and unrelated requirements that should not be flagged. The 12 positive cases were SC01–SC05, SC10, SC12–SC17. The 11 negative cases were SC06–SC09, SC11, and SC18–SC23.
+
+**Scope limitation:** the evaluation explicitly measures the deterministic scope-conflict detector only. It does not measure AI semantic understanding or payment-policy conflicts. It was run locally against the recorded build SHA, so it does not by itself establish that the same build is deployed in production or that production traffic has identical results. The 100% figures apply only to this 23-case labelled set.
+
+## Accuracy metrics — status
 
 | Metric | Formula | Result |
 |---|---|---|
 | Quote verification rate | Confirmed items with valid exact source quotes / all Confirmed items | **Not independently measured** — later run has 25/25 records marked `quote_found`, but no human semantic-entailment labels |
 | Gap coverage | Known applicable missing fields detected / all known applicable missing fields | **Not measured** — expected and detected field counts not compiled |
-| Conflict detection quality | Report per conflict class: true positives, false positives, false negatives; calculate precision and recall where labels support it | **Not measured** — per-case conflict labels and counts required |
+| Deterministic scope-conflict precision | TP / (TP + FP) | **100% (12/12)** on local SCV2, 23 cases |
+| Deterministic scope-conflict recall | TP / (TP + FN) | **100% (12/12)** on local SCV2, 23 cases |
 | Processing time | Per-case submission-to-report durations; report median and range | **Measured for the later raw run** — median 8.747 s; range 7.719–11.159 s (n=9) |
 | Editable output rate | Valid project-request runs with editable brief, checklist, and questions / valid project-request runs | **Not measured** — per-run feature checks required; exclude expected rejection |
 
-Round 1's initial targets were 100% quote verification, at least 90% gap coverage, under one minute processing time, and 100% editable output. These remain targets unless the corresponding measured results are calculated.
+Round 1's initial targets were 100% quote verification, at least 90% gap coverage, under one minute processing time, and 100% editable output. These remain targets unless the corresponding measured results are calculated. The measured SCV2 conflict results are a separate bounded metric and do not establish quote verification or gap coverage.
 
 ## Required annotation table
 
@@ -99,10 +110,11 @@ Complete one row per case from the preserved raw evaluation output. Do not infer
 
 ## Interpretation and limitations
 
-- The 12 December run summary is an execution record, not an accuracy score.
+- The 12 December run summary is an execution record, not an overall accuracy score.
+- The SCV2 conflict result is a local deterministic-rule benchmark on 23 labelled cases, not an AI semantic benchmark or production-wide guarantee.
 - The earlier 7 December T01–T10 review in `docs/testing.md` is a separate historical run and must not be merged with the 12 December run.
 - Quote presence does not prove semantic entailment.
-- Pattern-based conflict and exclusion rules can miss paraphrases, context, and negation scope.
+- Pattern-based conflict and exclusion rules can miss paraphrases, context, and negation scope outside the tested cases.
 - Production feature checks reported by the team should be described as manual checks unless captured test artifacts are available.
 - Do not claim a formal accessibility audit, broad user research, production Groq failover, or independently verified security certification without evidence.
 
@@ -111,7 +123,7 @@ Complete one row per case from the preserved raw evaluation output. Do not infer
 - Preserved raw JSON output for the 12 December run, with per-case annotations.
 - Exact tested branch/commit and deployed frontend/backend build identifiers.
 - Field-level quote and gap annotation sheet with reproducible calculations.
-- Conflict test matrix covering payment, ordering, delivery/pickup, table booking, scope inclusion/exclusion, and incompatible requirements.
+- Conflict test matrix covering payment, ordering, delivery/pickup, table booking, scope inclusion/exclusion, and incompatible requirements. SCV2 currently covers the stated deterministic categories but explicitly excludes payment-policy conflict evaluation.
 - Screenshots or recordings of save/reopen/export and client-reply/version/restore flows.
 - Any production API/network/console traces actually captured.
 
