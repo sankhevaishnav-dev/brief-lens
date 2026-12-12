@@ -32,9 +32,10 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         return bool(re.search(r"\b(table booking|table reservation|restaurant reservation|book a table|reserve a table)\b", text))
 
     if "design" in field or "aesthetic" in field or "visual style" in field:
+        # Design preferences are unresolved for every website request, not
+        # only when the client already uses a subjective style adjective.
         return bool(re.search(
-            r"\b(modern|simple|premium(?:[- ]looking)?|attractive|beautiful|"
-            r"professional|elegant|minimal(?:ist)?|creative|user[- ]friendly)\b",
+            r"\\b(website|web site|webpage|web page|portfolio site|business site|e-commerce site|online store)\\b",
             text,
         ))
 
