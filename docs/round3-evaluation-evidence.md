@@ -156,4 +156,15 @@ Complete one row per case from the preserved raw evaluation output. Do not infer
 - Screenshots or recordings of save/reopen/export and client-reply/version/restore flows.
 - Any production API/network/console traces actually captured.
 
+
+## Repository artifact availability audit — 12 December 2026
+
+A follow-up repository check at integration commit `abef00d9b7d54569b2dadab09ac5292abb2291b401b3b56b380c4e4fc45ab832` found that neither `round3-final-evaluation.json` nor `round3-final-evaluation-2.json` is present in the tracked file tree of `round3/neon-main-integration`. The tracked `backend/evaluation-results*.json` files inspected on that branch are older, individual 7 December case runs and are not substitutes for the 12 December ten-case run.
+
+The repository's currently listed, unexpired GitHub Actions artifacts are three deterministic conflict-evaluation artifacts associated with the payment-conflict and appointment-cancellation benchmark PR runs. They are not the Gemini T01–T10 full-run JSON. Therefore the December 12 run statistics and case summaries above remain **team-supplied/reported evidence that is not reproducible from the current integration-branch checkout or its currently listed Actions artifacts**. This audit does not establish that the raw file is absent from a team member's local machine or separate submission folder.
+
+Before submission, attach the exact two raw files (or at minimum the later run used for the case table) to the repository or submission evidence package, preserve them unchanged, and record the tested commit/environment metadata. If the team cannot locate them, relabel the figures above as reported but unavailable for independent inspection; do not regenerate a new run and present it as the original December 12 run.
+
+The annotation table above is intentionally still pending for independent semantic quote adjudication, applicable-gap denominators, conflict labels for each T-case, browser editability, and final pass/partial/fail decisions. The narrative case observations and durations are summaries of the supplied run, not a completed gold-label annotation sheet.
+
 Last updated: 12 December 2026.
