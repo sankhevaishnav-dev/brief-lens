@@ -93,3 +93,21 @@ def test_checklist_gap_filter_accepts_field_names_and_human_labels():
     assert [item["field"] for item in result] == [
         "page_count", "Required website features"
     ]
+
+def test_model_feature_gap_is_removed_when_original_request_names_table_booking():
+    checklist = {"fields": [
+        {"field": "features", "label": "Required website features", "critical": True},
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    model_gaps = [
+        {"field": "Required website features", "value": "TBC", "priority": "high"},
+        {"field": "Table booking details", "value": "TBC", "priority": "high"},
+    ]
+
+    result = filter_missing_fields_to_checklist(
+        model_gaps,
+        checklist,
+        "Build a website for our restaurant with table booking.",
+    )
+
+    assert [item["field"] for item in result] == ["Table booking details"]
