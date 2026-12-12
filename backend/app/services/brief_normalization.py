@@ -13,7 +13,7 @@ def confirm_explicit_broad_website_request(requirements: list, original_request:
     import re
 
     explicit_website_request = re.search(
-        r"\\b(?:build|create|make|develop|need|want)\\b[^.!?\\n]{0,120}\\bwebsite\\b",
+        r"\b(?:build|create|make|develop|need|want)\b[^.!?\n]{0,120}\bwebsite\b",
         original_request,
         re.IGNORECASE,
     )
