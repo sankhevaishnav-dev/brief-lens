@@ -69,6 +69,12 @@ _SCOPE_CONFLICTS = {
         "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
         "question": "Should table booking be included in the project scope or excluded?",
     },
+    "Booking and cancellation rules": {
+        "feature": r"appointment cancellation|cancel(?:ling)? appointments?|appointment cancellations?",
+        "positive": r"\\b(?:allow(?:s|ed|ing)?|enable(?:s|d)?|support(?:s|ed)?|users? can)\\b[^.!?]{0,60}\\bcancel(?:ling)? appointments?\\b",
+        "negative": r"\\b(?:must|should|need to)\\s+not\\s+be\\s+available\\s+to\\s+users?\\b|\\b(?:do not|don't|must not|should not)\\s+allow\\s+users?\\s+to\\s+cancel\\b|\\bno\\s+appointment cancellations?\\b",
+        "question": "Should users be allowed to cancel appointments, or should appointment cancellation be disabled for users?",
+    },
     "Authentication": {
         "feature": r"authentication|user login|login|log[ -]?in|sign[ -]?in",
         "positive": r"\b(?:include|need|require|support|enable|must have|should have|users? must|users? should)\b",
