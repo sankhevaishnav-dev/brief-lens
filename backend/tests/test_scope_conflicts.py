@@ -160,6 +160,16 @@ LABELLED_SCOPE_CASES_V2 = LABELLED_SCOPE_CASES_V1 + [
         "text": "Customers can browse menu items and view opening hours.",
         "conflict": None,
     },
+    {
+        "id": "SC24",
+        "text": "The system must allow users to cancel appointments. Do not allow users to cancel appointments.",
+        "conflict": "Booking and cancellation rules",
+    },
+    {
+        "id": "SC25",
+        "text": "No appointment cancellations are required.",
+        "conflict": None,
+    },
 ]
 
 
