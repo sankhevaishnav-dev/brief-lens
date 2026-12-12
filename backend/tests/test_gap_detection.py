@@ -111,20 +111,26 @@ def test_table_booking_details_are_conditional():
     assert detect_missing_fields({}, checklist, "Build a restaurant website") == []
 
 
-def test_design_preferences_are_conditional_on_vague_style_terms():
+def test_design_preferences_are_missing_for_any_website_request():
     checklist = {"fields": [
         {"field": "design_preferences", "label": "Design preferences", "critical": False},
     ]}
-    assert detect_missing_fields({}, checklist, "I need a simple and premium-looking portfolio website") == [
-        {
-            "field": "design_preferences",
-            "label": "Design preferences",
-            "critical": False,
-            "status": "TBC",
-        }
-    ]
-    assert detect_missing_fields({}, checklist, "Build a portfolio website") == []
+    expected = [{
+        "field": "design_preferences",
+        "label": "Design preferences",
+        "critical": False,
+        "status": "TBC",
+    }]
+    assert detect_missing_fields({}, checklist, "I need a simple and premium-looking portfolio website") == expected
+    assert detect_missing_fields({}, checklist, "Build a portfolio website") == expected
+    assert detect_missing_fields({}, checklist, "Build a website for our business") == expected
 
+
+def test_design_preferences_do_not_apply_to_non_website_requests():
+    checklist = {"fields": [
+        {"field": "design_preferences", "label": "Design preferences", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a mobile banking app") == []
 
 def test_excluding_online_ordering_suppresses_payment_and_delivery_gaps():
     checklist = {"fields": [
