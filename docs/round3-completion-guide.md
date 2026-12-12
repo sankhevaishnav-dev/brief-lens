@@ -118,7 +118,6 @@ The official problem statement requires truthful contribution records and disclo
 
 ## Current checklist status after 12 December evidence review
 
-<text></text>
 
 **Completed in repository documentation**
 - [x] Raw 12 December evaluation JSON reviewed; T01–T10 case observations and durations recorded.
