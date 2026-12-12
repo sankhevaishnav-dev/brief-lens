@@ -957,6 +957,7 @@ IMPORTANT RULES:
     result_data["missing_fields"] = filter_missing_fields_to_checklist(
         result_data["missing_fields"],
         checklist,
+        original_text,
     )
 
     # Remove applicable AI-generated missing fields explicitly excluded by the client.
