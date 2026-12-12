@@ -10,12 +10,12 @@ This guide follows the official Round 3 rubric and the three commitments named i
 |---|---|---|
 | Server-side save, reopen and PDF export | Team reports the production journeys work | Preserve screenshots or a short recording if available; do not re-test unless a defect is found |
 | Client-reply reconciliation, readable change labels, version history and restore | Team reports these work, including multiple distinct changes | Preserve evidence; no repeat test required |
-| 12 Dec labelled run | 10 submitted; 9 analyses completed; 1 expected rejection; 0 runner errors | Recover raw JSON and annotate each case; execution counts are not accuracy |
-| Quote verification | Not measured for the 12 Dec run | Count valid exact quotes and all Confirmed items |
+| 12 Dec labelled run | Raw JSON recovered and T01–T10 reviewed case by case; 9 analyses completed, 1 expected rejection, 0 runner errors | Case-level observations are recorded in `round3-evaluation-evidence.md`; retain raw JSON with submission artifacts |
+| Quote verification | 19/19 Confirmed records have `quote_found`; 6/6 Unclear records also have quote-presence status | Human semantic-entailment adjudication is still required before reporting quote accuracy |
 | Gap coverage | Not measured | Count expected applicable missing fields and those detected |
-| Conflict quality | Not measured | Label conflicts and calculate TP, FP, FN by class |
-| Processing time | Per-case values not in the summary | Extract durations from raw JSON |
-| Editable output rate | Not measured | Check brief, checklist and questions on each valid project request |
+| Conflict quality | SCV2 local deterministic benchmark: 12 TP, 0 FP, 0 FN, 11 TN (100% precision/recall on 23 labelled cases) | Extend with distinct cases, especially payment policy; do not generalise beyond SCV2 |
+| Processing time | Later run median 8.747 s; range 7.719–11.159 s across T01–T09 | Preserve raw run and environment/build metadata; T10 expected rejection excluded |
+| Editable output rate | Not measured; JSON contains brief/deliverable/question structures | Verify actual browser editability for T01–T09; data presence alone is insufficient |
 | Accessibility and user research | No formal audit/user study evidenced | Run a small, documented keyboard/mobile review; do not claim a formal audit |
 
 ## Step 1 — Freeze the submission baseline
@@ -34,16 +34,16 @@ This guide follows the official Round 3 rubric and the three commitments named i
 
 ## Step 2 — Complete the 12 December evaluation record
 
-The recorded run summary is 10 cases submitted, 9 completed analyses, 1 expected rejection and 0 runner errors. That is an execution summary only.
+The preserved `round3-final-evaluation-2.json` run contains 10 cases: 9 completed analyses, 1 expected rejection and 0 runner errors. Its T01–T10 outputs have now been compared with `docs/evaluation-set.md` and summarized case by case in `round3-evaluation-evidence.md`. This review is not a fully independent gold-label accuracy study.
 
-1. Locate the preserved raw output in the backend directory. The runner defaults to `evaluation-results.json` and uses a numbered filename if that file already exists.
+1. The supplied raw output `round3-final-evaluation-2.json` has been recovered and reviewed. Keep the original unchanged alongside the submission evidence. The runner defaults to `evaluation-results.json` and uses a numbered filename if that file already exists.
 2. From PowerShell:
    ```powershell
    cd backend
    Get-ChildItem evaluation-results*.json | Sort-Object LastWriteTime -Descending
    ```
 3. Open the file and confirm it belongs to the 12 December run (timestamp/model/case count). Do not use a 7 December file as a substitute.
-4. For each T01–T10, complete the annotation table in `round3-evaluation-evidence.md`: expected vs actual result, quote counts, expected/detected applicable gaps, conflict TP/FP/FN, duration, editable outputs, pass/partial/fail and evidence.
+4. Case-level expected-versus-actual observations and durations are now recorded in `round3-evaluation-evidence.md`. Remaining annotations are expected/detected applicable gaps, human-adjudicated quote validity, conflict TP/FP/FN for these cases where applicable, browser editability, and final pass/partial/fail decisions.
 5. Use the definitions in `docs/evaluation-set.md`. Exclude T10 from editable-output denominator because it is an expected rejection. Do not merge the separate 7 December subset.
 6. If the raw file cannot be found, mark it unavailable. Do not rerun and call it the 12 December run.
 
@@ -54,7 +54,7 @@ The recorded run summary is 10 cases submitted, 9 completed analyses, 1 expected
 - Processing time = per-case submission-to-report duration; report median and range for T01–T09.
 - Editable output = valid project-request runs with all three outputs editable/available / valid project-request runs.
 
-**Done when:** each metric has numerator, denominator, sample size, case IDs and build SHA, or is explicitly marked unavailable.
+**Partially complete:** raw run and case observations are recorded, and durations are measured. **Still open:** human-adjudicated quote validity, gap coverage, editable-output rate, and exact run build/environment metadata. Do not mark this step fully complete until those are supplied or explicitly declared unavailable.
 
 ## Step 3 — Finish the broader conflict test matrix
 
@@ -73,7 +73,7 @@ For every case, record the exact input, expected conflict class, whether a confl
 
 ## Step 4 — Reliability evidence
 
-The team previously reported a backend suite of 149 passed and 1 warning, plus frontend lint/build success. Treat these as developer-reported local results, not independent production assurance.
+Latest developer-reported local checks in the project record: backend suite **220 passed, 1 skipped**, with 1 warning; frontend lint passed with no warnings/errors; frontend production build passed. Treat these as local results, not independent production assurance or proof of a new production deployment. Preserve fresh terminal output and exact commit if available.
 
 From the repository root:
 ```powershell
@@ -88,7 +88,7 @@ Save the complete terminal output with date, branch and commit. If a command fai
 
 Check the existing test suite covers empty/whitespace input, repeated requests, malformed model output, timeout/quota/provider errors, retry exhaustion, and safe rejection. Add tests only for uncovered cases; do not duplicate existing tests.
 
-**Done when:** fresh test outputs, warning details, durations and commit are recorded.
+**Partially complete:** latest local test/lint/build results are recorded in the project work log. Preserve raw terminal output, warning detail, durations and exact tested commit in the submission evidence.
 
 ## Step 5 — Usability and responsible-design review
 
