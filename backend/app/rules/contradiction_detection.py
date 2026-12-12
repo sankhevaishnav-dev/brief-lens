@@ -22,13 +22,27 @@ _PAYMENT_NEGATIVE = re.compile(
 
 def detect_payment_policy_conflict(original_text: str) -> dict | None:
     """Find explicit opposing online-payment instructions and preserve both quotes."""
-    positive = _PAYMENT_POSITIVE.search(original_text)
-    negative = _PAYMENT_NEGATIVE.search(original_text)
-    if not positive or not negative:
+    clauses = [
+        clause.strip()
+        for clause in re.split(r"(?<=[.!?])\\s+|[;\\n]+", original_text)
+        if clause.strip()
+    ]
+    # A negated clause must never satisfy the positive side merely because it
+    # contains the verb "include", "enable", or "offer".
+    positive_quote = next(
+        (
+            clause for clause in clauses
+            if _PAYMENT_POSITIVE.search(clause)
+            and not _PAYMENT_NEGATIVE.search(clause)
+        ),
+        None,
+    )
+    negative_quote = next(
+        (clause for clause in clauses if _PAYMENT_NEGATIVE.search(clause)),
+        None,
+    )
+    if not positive_quote or not negative_quote:
         return None
-
-    positive_quote = positive.group(0).strip()
-    negative_quote = negative.group(0).strip()
     return {
         "field": "Payment method",
         "positive_quote": positive_quote,
