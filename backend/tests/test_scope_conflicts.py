@@ -175,3 +175,40 @@ def test_labelled_scope_conflict_set_v2():
             assert conflict["positive_quote"] in case["text"]
             assert conflict["negative_quote"] in case["text"]
             assert conflict["positive_quote"] != conflict["negative_quote"]
+
+
+def test_conflicting_appointment_cancellation_instructions_are_detected():
+    text = (
+        "Build a mobile application for booking appointments. "
+        "The application must allow users to cancel appointments. "
+        "Appointment cancellation must not be available to users. "
+        "Include user registration and login."
+    )
+
+    conflicts = detect_scope_conflicts(text)
+
+    assert len(conflicts) == 1
+    conflict = conflicts[0]
+    assert conflict["field"] == "Booking and cancellation rules"
+    assert conflict["positive_quote"] == (
+        "The application must allow users to cancel appointments"
+    )
+    assert conflict["negative_quote"] == (
+        "Appointment cancellation must not be available to users"
+    )
+    assert conflict["positive_quote"] in text
+    assert conflict["negative_quote"] in text
+    assert "both includes and excludes" in conflict["reason"]
+    assert conflict["question"] == (
+        "Should users be allowed to cancel appointments, or should appointment "
+        "cancellation be disabled for users?"
+    )
+
+
+def test_appointment_cancellation_without_conflicting_instruction_is_not_flagged():
+    text = (
+        "Build an appointment booking app. "
+        "The application must allow users to cancel appointments. "
+        "Include user registration and login."
+    )
+    assert detect_scope_conflicts(text) == []
