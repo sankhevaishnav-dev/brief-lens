@@ -35,8 +35,13 @@ def confirm_explicit_broad_website_request(requirements: list, original_request:
 
 
 
-def filter_missing_fields_to_checklist(missing_fields: list, checklist: dict) -> list:
-    """Discard model-invented gaps that are not decisions in this project's checklist."""
+def filter_missing_fields_to_checklist(
+    missing_fields: list,
+    checklist: dict,
+    original_request: str = "",
+) -> list:
+    """Discard non-checklist gaps and feature gaps already answered by source evidence."""
+    import re
     from app.rules.question_generation import canonical_gap
 
     checklist_keys = set()
@@ -44,7 +49,22 @@ def filter_missing_fields_to_checklist(missing_fields: list, checklist: dict) ->
         checklist_keys.add(canonical_gap(field.get("field", "")))
         checklist_keys.add(canonical_gap(field.get("label", "")))
 
+    explicit_feature_evidence = bool(re.search(
+        r"\\b(homepage|product listing|product detail|shopping cart|wishlist|"
+        r"product search|filters?|reviews?|order tracking|admin dashboard|"
+        r"registration|secure login|payment gateway|notifications?|analytics|"
+        r"inventory management|sales reports|task assignment|progress tracking|"
+        r"table booking|table reservations?|restaurant reservations?|book a table|"
+        r"reserve a table|appointment booking|appointment scheduling)\\b",
+        str(original_request),
+        re.IGNORECASE,
+    ))
+
     return [
         item for item in (missing_fields or [])
         if canonical_gap(item.get("field", "")) in checklist_keys
+        and not (
+            canonical_gap(item.get("field", "")) == "features"
+            and explicit_feature_evidence
+        )
     ]
