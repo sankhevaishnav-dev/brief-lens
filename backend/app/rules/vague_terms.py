@@ -80,6 +80,7 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
             if pattern.search(str(item.get("text", "")))
         ]
         if direct_matches:
+            split_core_found = False
             for item in direct_matches:
                 text = str(item.get("text", "")).strip()
                 evidence = str(item.get("source_quote", "")).strip()
@@ -98,6 +99,7 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
                         item["status"] = "Confirmed"
                         item["reason"] = ""
                         item["verification_status"] = "quote_found"
+                        split_core_found = True
                         continue
 
                 item["status"] = "Unclear"
@@ -107,7 +109,7 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
                 elif not evidence:
                     item["source_quote"] = quote
                 item["verification_status"] = "quote_found"
-            if not any(
+            if split_core_found and not any(
                 item.get("status") == "Unclear"
                 and str(item.get("source_quote", "")).casefold() == quote.casefold()
                 for item in requirements
