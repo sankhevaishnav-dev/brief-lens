@@ -13,6 +13,7 @@ from google.genai import types, errors
 from pydantic import ValidationError
 
 from app.schemas.brief import BriefAnalysisResponse
+from app.services.brief_normalization import ensure_project_overview
 from app.validator.quote_verifier import verify_requirement_quotes
 from app.rules.gap_detection import detect_missing_fields, is_field_applicable
 from app.rules.vague_terms import (
@@ -657,6 +658,7 @@ IMPORTANT RULES:
 
     # Keep the expanded brief shape stable and make unknowns visible instead of blank.
     brief_data = result_data.setdefault("brief", {})
+    brief_data = ensure_project_overview(brief_data, original_text)
     for field in ("exclusions", "assumptions", "dependencies", "risks"):
         if not str(brief_data.get(field, "")).strip():
             brief_data[field] = "TBC"
