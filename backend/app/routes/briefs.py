@@ -108,6 +108,11 @@ def analyze_brief(request: BriefRequest):
 def _storage_call(operation, *args):
     try:
         return operation(*args)
+    except project_store.ProjectVersionConflict as error:
+        raise HTTPException(
+            status_code=409,
+            detail="This project changed while your answer was being saved. Refresh the project and retry.",
+        ) from error
     except Exception as error:
         print(f"Project storage operation failed ({type(error).__name__}); details redacted.")
         raise HTTPException(status_code=503, detail="Project storage is temporarily unavailable. Please try again shortly.", headers={"Retry-After": "15"}) from error
@@ -228,7 +233,13 @@ def reconcile_client_answer(
     result["client_responses"] = responses
     data["result"] = result
 
-    updated = _storage_call(project_store.update_project, project_id, project_token, data)
+    updated = _storage_call(
+        project_store.update_project,
+        project_id,
+        project_token,
+        data,
+        expected_version=current["version"],
+    )
     if updated is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     return {
