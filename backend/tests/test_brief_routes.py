@@ -159,6 +159,64 @@ def test_client_answer_reconciles_only_linked_gap_and_creates_version(tmp_path, 
     assert unauthorized.status_code == 404
 
 
+def test_concurrent_client_replies_do_not_overwrite_each_other(tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "concurrent-reconcile.sqlite3"))
+    client = TestClient(app)
+    original = {
+        "request": "Need a website for a bakery",
+        "result": {
+            "original_request": "Need a website for a bakery",
+            "missing_fields": [
+                {"field": "Page count", "value": "TBC", "priority": "high"},
+                {"field": "Budget", "value": "TBC", "priority": "medium"},
+            ],
+            "client_questions": [
+                {"question": "How many pages?", "priority": "high", "linked_gap": "Page count"},
+                {"question": "What is the budget?", "priority": "medium", "linked_gap": "Budget"},
+            ],
+        },
+        "brief": {"page_count": "TBC", "budget": "TBC"},
+    }
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    project_id = saved["id"]
+    headers = {"X-Project-Token": saved["access_token"]}
+
+    original_get = brief_routes.project_store.get_project
+    both_read_snapshot = Barrier(2)
+
+    def synchronized_get(project, token):
+        snapshot = original_get(project, token)
+        if project == project_id:
+            both_read_snapshot.wait(timeout=5)
+        return snapshot
+
+    monkeypatch.setattr(brief_routes.project_store, "get_project", synchronized_get)
+
+    def reply(linked_gap, question, answer):
+        return client.post(
+            f"/api/briefs/{project_id}/reconcile",
+            headers=headers,
+            json={"linked_gap": linked_gap, "question": question, "answer": answer},
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        page_reply = executor.submit(reply, "Page count", "How many pages?", "Five pages")
+        budget_reply = executor.submit(reply, "Budget", "What is the budget?", "$5,000")
+        responses = [page_reply.result(timeout=10), budget_reply.result(timeout=10)]
+
+    assert sorted(response.status_code for response in responses) == [200, 409]
+    latest = original_get(project_id, saved["access_token"])
+    brief = latest["data"]["brief"]
+    assert sum((brief["page_count"] != "TBC", brief["budget"] != "TBC")) == 1
+    assert latest["version"] == 2
+    assert len(latest["data"]["client_responses"]) == 1
+    assert len(latest["data"]["result"]["missing_fields"]) == 1
+
+
 def test_client_answer_rejects_gap_that_is_not_open(tmp_path, monkeypatch):
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "closed-gap.sqlite3"))
