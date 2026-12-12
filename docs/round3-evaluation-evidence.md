@@ -60,6 +60,8 @@ The 05:47:37 run contains 21 requirement records, all 21 marked `quote_found`, a
 
 ## Deterministic scope-conflict evaluation — SCV2
 
+The full case-by-case matrix, labels, reproduction command, and limitations are documented in [Round 3 deterministic conflict evaluation](round3-conflict-evaluation.md).
+
 Source: `round3-conflict-evaluation-f601fb1.json`. Run timestamp: 2026-12-11 20:41:41.166213 UTC. Environment: local. Case-set version: SCV2. Evaluated build SHA: `f601fb1ce61588980e298e4f8be85ddb9d9641afdd1229143796d778bd94213c`.
 
 | Measure | Result |
