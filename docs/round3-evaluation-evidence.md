@@ -52,7 +52,7 @@ Per-case durations (seconds): T01 9.221; T02 8.102; T03 8.459; T04 9.423; T05 7.
 
 The 25/25 result is a count of records whose output field says `verification_status=quote_found`. It is **not independently adjudicated quote accuracy**: this JSON does not contain a human gold label for whether each extracted requirement is semantically supported by its source quote. Therefore do not report this as 100% quote accuracy.
 
-The 51 missing-field records are output counts only. The raw run does not provide an independently annotated list of all applicable expected gaps, so gap coverage cannot be calculated from this count. The raw run also does not provide gold expected/actual conflict labels, so conflict precision/recall must be taken from the separate SCV2 deterministic conflict evaluation below, not inferred from this run.
+The 51 missing-field records are output counts only. A separate conservative manual mapping against the written expected observations and website checklist yields a provisional 47/50 gap-coverage result; see the annotation and limitations below. This is not a gold-labelled benchmark because the original specification does not enumerate every applicable gap per case. The raw run also does not provide gold expected/actual conflict labels, so conflict precision/recall must be taken from the separate SCV2 deterministic conflict evaluation below, not inferred from this run.
 
 ### Case-by-case review of the later run
 
@@ -72,6 +72,25 @@ Counts below are taken directly from each completed case's JSON output. “Confi
 | T10 | Unrelated greeting rejected by the project-term validation check; no model analysis output. | N/A | N/A | N/A | N/A | 0.000 |
 
 Across T01–T09, the JSON contains 19 Confirmed requirement records and all 19 have verification_status=quote_found. There are also 6 Unclear requirement records, each marked quote_found, giving 25/25 quote-presence statuses overall. These are **recorded quote-presence counts**, not a human-verified semantic quote accuracy result. The table’s missing-field and question counts are output counts only; they do not establish whether every applicable gap was detected. The JSON contains brief, deliverable, and question data structures, but does not establish that those outputs were editable in the browser UI.
+
+### Conservative manual gap-coverage annotation — later run
+
+A manual annotation was made using the T01–T09 expected observations in `docs/evaluation-set.md` and the website checklist fields in `backend/app/checklists/website.json`. T10 is excluded because it is an expected rejection. The denominator includes only checklist gaps judged applicable to each case; booking, payment, and delivery/pickup fields are excluded unless the request makes that workflow relevant. The annotation is conservative but remains a human interpretation of broad expected-observation wording, not a pre-registered gold-label set.
+
+| Case | Applicable expected gaps (manual labels) | Detected by output | Missed |
+|---|---:|---:|---:|
+| T01 | 3 | 2 | 1 — Design preferences |
+| T02 | 7 | 7 | 0 |
+| T03 | 6 | 6 | 0 |
+| T04 | 4 | 4 | 0 |
+| T05 | 6 | 6 | 0 |
+| T06 | 4 | 3 | 1 — Design preferences |
+| T07 | 7 | 7 | 0 |
+| T08 | 6 | 6 | 0 |
+| T09 | 7 | 6 | 1 — Design preferences |
+| **Total** | **50** | **47** | **3** |
+
+**Provisional manually annotated gap coverage: 47/50 = 94%.** The three missed fields are the website checklist's Design preferences field for T01, T06, and T09. This score is based on a retrospective manual mapping of the written expectations to checklist fields; because the original evaluation specification does not enumerate a complete per-case gold gap list, it should be presented as a provisional annotation result, not as an independently validated benchmark. A second reviewer should confirm the 50-field applicability labels before using this as a headline result.
 
 ### Earlier-run comparison
 
@@ -104,7 +123,7 @@ The labelled cases cover contradictory positive/negative requirements involving 
 | Metric | Formula | Result |
 |---|---|---|
 | Quote verification rate | Confirmed items with valid exact source quotes / all Confirmed items | **Not independently measured** — later run has 25/25 records marked `quote_found`, but no human semantic-entailment labels |
-| Gap coverage | Known applicable missing fields detected / all known applicable missing fields | **Not measured** — expected and detected field counts not compiled |
+| Gap coverage | Known applicable missing fields detected / all known applicable missing fields | **Provisional manual annotation: 47/50 = 94%** across T01–T09; 3 misses (Design preferences in T01, T06, T09). Retrospective labels need second-review confirmation. |
 | Deterministic scope-conflict precision | TP / (TP + FP) | **100% (12/12)** on local SCV2, 23 cases |
 | Deterministic scope-conflict recall | TP / (TP + FN) | **100% (12/12)** on local SCV2, 23 cases |
 | Processing time | Per-case submission-to-report durations; report median and range | **Measured for the later raw run** — median 8.747 s; range 7.719–11.159 s (n=9) |
@@ -131,7 +150,7 @@ Complete one row per case from the preserved raw evaluation output. Do not infer
 
 ## Interpretation and limitations
 
-- The 12 December run summary is an execution record, not an overall accuracy score.
+- The 12 December run summary is an execution record, not an overall accuracy score. The provisional gap-coverage figure is based on retrospective manual field applicability labels and should not be presented as an independently validated benchmark.
 - The SCV2 conflict result is a local deterministic-rule benchmark on 23 labelled cases, not an AI semantic benchmark or production-wide guarantee.
 - The earlier 7 December T01–T10 review in `docs/testing.md` is a separate historical run and must not be merged with the 12 December run.
 - Quote presence does not prove semantic entailment.
