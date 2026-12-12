@@ -71,8 +71,8 @@ _SCOPE_CONFLICTS = {
     },
     "Booking and cancellation rules": {
         "feature": r"appointment cancellation|cancel(?:ling)? appointments?|appointment cancellations?",
-        "positive": r"\\b(?:allow(?:s|ed|ing)?|enable(?:s|d)?|support(?:s|ed)?|users? can)\\b[^.!?]{0,60}\\bcancel(?:ling)? appointments?\\b",
-        "negative": r"\\b(?:must|should|need to)\\s+not\\s+be\\s+available\\s+to\\s+users?\\b|\\b(?:do not|don't|must not|should not)\\s+allow\\s+users?\\s+to\\s+cancel\\b|\\bno\\s+appointment cancellations?\\b",
+        "positive": r"\b(?:allow(?:s|ed|ing)?|enable(?:s|d)?|support(?:s|ed)?|users? can)\b[^.!?]{0,60}\bcancel(?:ling)? appointments?\b",
+        "negative": r"\b(?:must|should|need to)\s+not\s+be\s+available\s+to\s+users?\b|\b(?:do not|don't|must not|should not)\s+allow\s+users?\s+to\s+cancel\b|\bno\s+appointment cancellations?\b",
         "question": "Should users be allowed to cancel appointments, or should appointment cancellation be disabled for users?",
     },
     "Authentication": {
