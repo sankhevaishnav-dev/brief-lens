@@ -13,7 +13,10 @@ from google.genai import types, errors
 from pydantic import ValidationError
 
 from app.schemas.brief import BriefAnalysisResponse
-from app.services.brief_normalization import ensure_project_overview
+from app.services.brief_normalization import (
+    ensure_project_overview,
+    confirm_explicit_broad_website_request,
+)
 from app.validator.quote_verifier import verify_requirement_quotes
 from app.rules.gap_detection import detect_missing_fields, is_field_applicable
 from app.rules.vague_terms import (
@@ -689,6 +692,9 @@ IMPORTANT RULES:
     result_data["requirements"] = verify_requirement_quotes(
         original_text,
         result_data["requirements"]
+    )
+    result_data["requirements"] = confirm_explicit_broad_website_request(
+        result_data["requirements"], original_text
     )
 
     # A source quote can verify that a decision is undecided; it cannot turn
