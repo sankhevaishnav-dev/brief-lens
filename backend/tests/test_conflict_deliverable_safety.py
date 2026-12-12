@@ -42,3 +42,34 @@ def test_explicit_website_capabilities_do_not_trigger_generic_functionality_clea
         {}, deliverables, "Build a website with a gallery and contact form."
     )
     assert "functional website" in result[0]["desc"]
+
+
+
+def test_generic_functionality_promise_is_neutralized_even_with_explicit_features():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    deliverables = [{
+        "item": "5-page website with blog and contact form",
+        "desc": "A fully functional website consisting of 5 pages, including a blog section and a contact form.",
+    }]
+    _, result = sanitize_unsupported_generic_website_inferences(
+        {}, deliverables, "Build a 5-page website with a blog and contact form by 15 December."
+    )
+    assert result[0]["desc"] == "Website deliverable; functionality and detailed scope to be confirmed."
+    assert "blog" in result[0]["item"]
+    assert "contact form" in result[0]["item"]
+
+
+def test_table_booking_description_does_not_assume_integrated_reservation_workflow():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    deliverables = [{
+        "item": "Table booking system",
+        "desc": "An integrated table booking functionality allowing customers to reserve tables online.",
+    }]
+    _, result = sanitize_unsupported_generic_website_inferences(
+        {}, deliverables, "Build a website for our restaurant with table booking."
+    )
+    assert result[0]["desc"] == (
+        "Table-booking functionality requested; booking workflow and implementation details to be confirmed."
+    )
