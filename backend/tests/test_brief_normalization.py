@@ -111,3 +111,34 @@ def test_model_feature_gap_is_removed_when_original_request_names_table_booking(
     )
 
     assert [item["field"] for item in result] == ["Table booking details"]
+
+
+
+def test_generic_business_website_inferences_are_cleared():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    brief = {
+        "target_audience": "Customers of the small business",
+        "objectives": "Provide an online presence for the small business",
+        "scope": "Website development",
+    }
+    deliverables = [{"item": "Website", "desc": "A functional website for the small business"}]
+
+    brief, deliverables = sanitize_unsupported_generic_website_inferences(
+        brief, deliverables, "I need a website for my small business."
+    )
+
+    assert brief["target_audience"] == ""
+    assert brief["objectives"] == ""
+    assert brief["scope"] == "Website development"
+    assert deliverables[0]["desc"] == "Website deliverable; functionality and detailed scope to be confirmed."
+
+
+def test_explicit_audience_is_preserved():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    brief = {"target_audience": "Parents of school-age children", "objectives": ""}
+    brief, _ = sanitize_unsupported_generic_website_inferences(
+        brief, [], "Build a website for parents of school-age children."
+    )
+    assert brief["target_audience"] == "Parents of school-age children"
