@@ -35,7 +35,7 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         # Design preferences are unresolved for every website request, not
         # only when the client already uses a subjective style adjective.
         return bool(re.search(
-            r"\\b(website|web site|webpage|web page|portfolio site|business site|e-commerce site|online store)\\b",
+            r"\b(website|web site|webpage|web page|portfolio site|business site|e-commerce site|online store)\b",
             text,
         ))
 
