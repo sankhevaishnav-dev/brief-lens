@@ -123,13 +123,19 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [noticeType, setNoticeType] = useState('success')
   const [saveFeedback, setSaveFeedback] = useState('')
   const [saveFeedbackType, setSaveFeedbackType] = useState('info')
   const [savingProject, setSavingProject] = useState(false)
+  const [exportingPdf, setExportingPdf] = useState(false)
   const [clientAnswers, setClientAnswers] = useState({})
   const [reconciliationFeedback, setReconciliationFeedback] = useState({})
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [projects, setProjects] = useState(readStoredProjects)
+  const showNotice = (message, type = 'success') => {
+    setNotice(message)
+    setNoticeType(type)
+  }
   const [projectVersions, setProjectVersions] = useState([])
   const [versionsLoading, setVersionsLoading] = useState(false)
   const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
@@ -203,11 +209,11 @@ function App() {
       project.version = data.version
       setSaveFeedback('Saved to cloud and this browser.')
       setSaveFeedbackType('success')
-      setNotice('Project saved to cloud and this browser.')
+      showNotice('Project saved to cloud and this browser.')
     } catch (err) {
       setSaveFeedback(`Cloud save failed: ${err.message} A browser copy was kept on this device only.`)
       setSaveFeedbackType('error')
-      setNotice(`Cloud save failed: ${err.message} Your browser copy is preserved.`)
+      showNotice(`Cloud save failed: ${err.message} Your browser copy is preserved.`)
     } finally {
       setProjects(current => [project, ...current.filter(item => item.id !== id)])
       setActiveProjectId(id)
@@ -223,7 +229,7 @@ function App() {
         if (!response.ok) throw new Error(data.detail || 'Could not retrieve cloud project.')
         selected = { ...project, ...data.data }
       } catch (err) {
-        setNotice(`Opened browser copy: ${err.message}`)
+        showNotice(`Opened browser copy: ${err.message}`)
       }
     }
     setActiveProjectId(project.id); setRequest(selected.request || ''); setResult(selected.result || null)
@@ -232,7 +238,7 @@ function App() {
   }
   const startNewProject = () => {
     setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
-    setError(''); setNotice(''); setReviewConfirmed(false)
+    setError(''); showNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const deleteProject = async (id) => {
@@ -242,7 +248,7 @@ function App() {
         const response = await fetch(`${API_BASE_URL}/api/briefs/${project.remoteId}`, { method: 'DELETE', headers: { 'X-Project-Token': project.accessToken } })
         if (!response.ok) throw new Error('Cloud delete failed.')
       } catch (err) {
-        setNotice(`${err.message} The browser copy was kept.`)
+        showNotice(`${err.message} The browser copy was kept.`, 'error')
         return
       }
     }
@@ -260,9 +266,9 @@ function App() {
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.detail || 'Could not load version history.')
       setProjectVersions(Array.isArray(data.versions) ? data.versions : [])
-      setNotice('Version history loaded.')
+      showNotice('Version history loaded.')
     } catch (err) {
-      setNotice(err.message || 'Could not load version history.')
+      showNotice(err.message || 'Could not load version history.', 'error')
     } finally {
       setVersionsLoading(false)
     }
@@ -285,10 +291,10 @@ function App() {
       setBriefEdits(restored.briefEdits || {})
       setDeliverables(restored.deliverables || [])
       setProjectVersions([])
-      setNotice(`Restored version ${version}. Save again to create a new version.`)
+      showNotice(`Restored version ${version}. Save again to create a new version.`)
       setReviewConfirmed(false)
     } catch (err) {
-      setNotice(err.message || 'Could not restore this version.')
+      showNotice(err.message || 'Could not restore this version.', 'error')
     }
   }
 
@@ -320,7 +326,7 @@ function App() {
         ...current,
         [index]: { type: 'success', before: data.reconciliation.before, after: data.reconciliation.after, field: data.reconciliation.field, version: data.version },
       }))
-      setNotice(`Client reply reconciled. Version ${data.version} was saved.`)
+      showNotice(`Client reply reconciled. Version ${data.version} was saved.`)
       setReviewConfirmed(false)
     } catch (err) {
       setReconciliationFeedback(current => ({ ...current, [index]: { type: 'error', message: err.message || 'Could not reconcile this client reply.' } }))
@@ -328,7 +334,8 @@ function App() {
   }
 
   const exportProjectPdf = async () => {
-    if (!activeSavedProject) return
+    if (!activeSavedProject || exportingPdf) return
+    setExportingPdf(true)
     try {
       // Persist the exact visible workspace state before exporting, so the PDF
       // cannot silently lag behind edits or deliverable checkbox changes.
@@ -361,9 +368,11 @@ function App() {
       link.click()
       link.remove()
       URL.revokeObjectURL(url)
-      setNotice('Latest edits saved and PDF export downloaded.')
+      showNotice('Latest edits saved and PDF export downloaded.')
     } catch (err) {
-      setNotice(err.message || 'PDF export failed.')
+      showNotice(err.message || 'PDF export failed.', 'error')
+    } finally {
+      setExportingPdf(false)
     }
   }
 
@@ -381,7 +390,7 @@ function App() {
     }
     setLoading(true)
     setError('')
-    setNotice('')
+    showNotice('')
     setReviewConfirmed(false)
     // Keep the previous report visible if a retry fails during a provider outage.
     try {
@@ -482,14 +491,30 @@ function App() {
 
   const copyText = async (text, label) => {
     if (!reviewConfirmed) {
-      setNotice('Review the source evidence, open decisions, deliverables and questions, then confirm below before copying.')
+      showNotice('Review the source evidence, open decisions, deliverables and questions, then confirm below before copying.')
       return
     }
     try {
       await navigator.clipboard.writeText(text)
-      setNotice(`${label} copied to clipboard.`)
+      showNotice(`${label} copied to clipboard.`)
     } catch {
-      setNotice('Clipboard access was blocked. Please select and copy the text manually.')
+      const fallback = document.createElement('textarea')
+      fallback.value = text
+      fallback.setAttribute('readonly', '')
+      fallback.setAttribute('aria-hidden', 'true')
+      fallback.style.position = 'fixed'
+      fallback.style.opacity = '0'
+      fallback.style.pointerEvents = 'none'
+      document.body.appendChild(fallback)
+      fallback.select()
+      let copied = false
+      try {
+        copied = document.execCommand('copy')
+      } finally {
+        fallback.remove()
+      }
+      if (copied) showNotice(`${label} copied to clipboard.`)
+      else showNotice('Clipboard access was blocked. Select the output text and copy it manually.', 'error')
     }
   }
   const copyBrief = () => copyText(Object.entries(brief).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value || 'TBC'}${briefEdits[key] ? '\n[User-edited; not verified against the original request]' : ''}`).join('\n\n'), 'Project brief')
@@ -557,14 +582,14 @@ function App() {
             <div className="form-footer"><p className="privacy-note"><span>ⓘ</span> Processed using Gemini AI, with Groq as an optional fallback when configured. Avoid including sensitive personal or confidential information.</p><button className="primary-button" type="submit" disabled={loading || request.trim().length < 10}>{loading ? <><span className="spinner" /> Analysing…</> : <>Analyse my brief <span aria-hidden="true">→</span></>}</button></div>
           </form>
           {error && <div className="feedback error" role="alert">{error}</div>}
-          {notice && <div className="feedback success" role="status">{notice}</div>}
+          {notice && <div className={`feedback ${noticeType}`} role={noticeType === 'error' ? 'alert' : 'status'} aria-live={noticeType === 'error' ? 'assertive' : 'polite'}>{notice}</div>}
           {loading && <div className="loading-panel" role="status"><span className="loading-orb" /><div><strong>Putting the pieces together</strong><p>Reviewing the request, checking evidence and identifying decisions that still need an answer. This may take a little while.</p><div className="loading-track"><i /></div></div></div>}
         </div>
       </section>
 
       {result && (
         <section className="report" aria-labelledby="report-heading" ref={reportRef}>
-          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2 id="report-heading">A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject} disabled={savingProject}>{savingProject ? 'Saving…' : 'Save project'}</button>{activeSavedProject && <><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={loadProjectVersions} disabled={versionsLoading}>{versionsLoading ? 'Loading history…' : 'Version history'}</button></>}<button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2 id="report-heading">A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject} disabled={savingProject}>{savingProject ? 'Saving…' : 'Save project'}</button>{activeSavedProject && <><button className="secondary-button" type="button" onClick={exportProjectPdf} disabled={exportingPdf}>{exportingPdf ? 'Preparing PDF…' : 'Export PDF'}</button><button className="secondary-button" type="button" onClick={loadProjectVersions} disabled={versionsLoading}>{versionsLoading ? 'Loading history…' : 'Version history'}</button></>}<button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           {projectVersions.length > 0 && <section className="panel saved-projects" aria-label="Project version history"><div className="saved-projects-head"><div><span className="field-label">CLOUD HISTORY</span><h3>Saved versions <span>{projectVersions.length}</span></h3><p className="version-history-help">Each entry is a saved snapshot. The summary compares it with the next newer version.</p></div><button className="secondary-button" type="button" onClick={() => setProjectVersions([])}>Close</button></div><div className="saved-project-list">{projectVersions.map((item, index) => <article className="saved-project-row version-history-row" key={item.version}><div className="version-history-detail"><div className="version-history-title"><strong>{getVersionTitle(item, projectVersions[index + 1], index, projectVersions.length)}</strong>{index === 0 && <span className="version-latest">Most recent</span>}</div><small>{new Date(item.created_at).toLocaleString()}</small><ul>{describeVersionChange(item, projectVersions[index - 1]).map((change, changeIndex) => <li key={changeIndex}>{change}</li>)}</ul><small className="version-restore-note">Restoring replaces the current workspace with this snapshot.</small></div><button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)}>Restore this snapshot</button></article>)}</div></section>}
           {saveFeedback && <p className={`feedback ${saveFeedbackType}`} role={saveFeedbackType === 'error' ? 'alert' : 'status'} aria-live={saveFeedbackType === 'error' ? 'assertive' : 'polite'}>{saveFeedback}</p>}
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
