@@ -73,24 +73,13 @@ Counts below are taken directly from each completed case's JSON output. “Confi
 
 Across T01–T09, the JSON contains 19 Confirmed requirement records and all 19 have verification_status=quote_found. There are also 6 Unclear requirement records, each marked quote_found, giving 25/25 quote-presence statuses overall. These are **recorded quote-presence counts**, not a human-verified semantic quote accuracy result. The table’s missing-field and question counts are output counts only; they do not establish whether every applicable gap was detected. The JSON contains brief, deliverable, and question data structures, but does not establish that those outputs were editable in the browser UI.
 
-### Conservative manual gap-coverage annotation — later run
+### Gap-coverage annotation status — recalculation required
 
-A manual annotation was made using the T01–T09 expected observations in `docs/evaluation-set.md` and the website checklist fields in `backend/app/checklists/website.json`. T10 is excluded because it is an expected rejection. The denominator includes only checklist gaps judged applicable to each case; booking, payment, and delivery/pickup fields are excluded unless the request makes that workflow relevant. The annotation is conservative but remains a human interpretation of broad expected-observation wording, not a pre-registered gold-label set.
+A first-pass manual annotation was attempted, but code review exposed an applicability mismatch: the website checklist's `design_preferences` field was conditional on subjective style words, while the labelled expectations for broad website requests also treat design direction as unresolved. The provisional 47/50 (94%) figure is therefore withdrawn and must not be used as a measured result.
 
-| Case | Applicable expected gaps (manual labels) | Detected by output | Missed |
-|---|---:|---:|---:|
-| T01 | 3 | 2 | 1 — Design preferences |
-| T02 | 7 | 7 | 0 |
-| T03 | 6 | 6 | 0 |
-| T04 | 4 | 4 | 0 |
-| T05 | 6 | 6 | 0 |
-| T06 | 4 | 3 | 1 — Design preferences |
-| T07 | 7 | 7 | 0 |
-| T08 | 6 | 6 | 0 |
-| T09 | 7 | 6 | 1 — Design preferences |
-| **Total** | **50** | **47** | **3** |
+The gap detector has now been changed so design preferences are considered unresolved for website requests generally, rather than only when words such as “modern”, “simple”, or “premium” appear. Regression tests were updated for both specific and broad website requests, plus a non-website negative control. These source changes require a fresh evaluation run before gap coverage can be recalculated.
 
-**Provisional manually annotated gap coverage: 47/50 = 94%.** The three missed fields are the website checklist's Design preferences field for T01, T06, and T09. This score is based on a retrospective manual mapping of the written expectations to checklist fields; because the original evaluation specification does not enumerate a complete per-case gold gap list, it should be presented as a provisional annotation result, not as an independently validated benchmark. A second reviewer should confirm the 50-field applicability labels before using this as a headline result.
+**Current gap coverage: not measured.** Re-run T01–T10 on the updated commit, inspect the actual field-level missing-field outputs, then independently confirm the applicable expected-gap denominator before reporting a percentage.
 
 ### Earlier-run comparison
 
@@ -123,7 +112,7 @@ The labelled cases cover contradictory positive/negative requirements involving 
 | Metric | Formula | Result |
 |---|---|---|
 | Quote verification rate | Confirmed items with valid exact source quotes / all Confirmed items | **Not independently measured** — later run has 25/25 records marked `quote_found`, but no human semantic-entailment labels |
-| Gap coverage | Known applicable missing fields detected / all known applicable missing fields | **Provisional manual annotation: 47/50 = 94%** across T01–T09; 3 misses (Design preferences in T01, T06, T09). Retrospective labels need second-review confirmation. |
+| Gap coverage | Known applicable missing fields detected / all known applicable missing fields | **Not measured** — prior 47/50 provisional figure withdrawn after applicability mismatch found; rerun required after detector fix. |
 | Deterministic scope-conflict precision | TP / (TP + FP) | **100% (12/12)** on local SCV2, 23 cases |
 | Deterministic scope-conflict recall | TP / (TP + FN) | **100% (12/12)** on local SCV2, 23 cases |
 | Processing time | Per-case submission-to-report durations; report median and range | **Measured for the later raw run** — median 8.747 s; range 7.719–11.159 s (n=9) |
@@ -150,7 +139,7 @@ Complete one row per case from the preserved raw evaluation output. Do not infer
 
 ## Interpretation and limitations
 
-- The 12 December run summary is an execution record, not an overall accuracy score. The provisional gap-coverage figure is based on retrospective manual field applicability labels and should not be presented as an independently validated benchmark.
+- The 12 December run summary is an execution record, not an overall accuracy score. The previous provisional gap-coverage figure was withdrawn after review found an applicability mismatch. Re-run and second-review the field-level labels before reporting a score.
 - The SCV2 conflict result is a local deterministic-rule benchmark on 23 labelled cases, not an AI semantic benchmark or production-wide guarantee.
 - The earlier 7 December T01–T10 review in `docs/testing.md` is a separate historical run and must not be merged with the 12 December run.
 - Quote presence does not prove semantic entailment.
