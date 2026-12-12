@@ -116,6 +116,25 @@ The official problem statement requires truthful contribution records and disclo
 
 **Done when:** all links open, the live product and repository are correct, dates/build IDs agree, and every claim has evidence or is labelled as unverified/not measured.
 
+## Current checklist status after 12 December evidence review
+
+<text></text>
+
+**Completed in repository documentation**
+- [x] Raw 12 December evaluation JSON reviewed; T01–T10 case observations and durations recorded.
+- [x] SCV2 deterministic conflict benchmark documented with its labelled case matrix and bounded precision/recall.
+- [x] Later-run timing statistics recorded.
+
+**Still open — do not mark complete yet**
+- [ ] Human adjudication of whether each Confirmed source quote semantically supports its requirement.
+- [ ] Gap-coverage annotation against a manually agreed expected-gap list.
+- [ ] Browser-level verification that brief, checklist and questions are editable.
+- [ ] Exact tested commit/build and environment metadata for the 12 December model run.
+- [ ] Preserve terminal output for the latest backend tests, frontend lint and production build.
+- [ ] Capture/attach evidence for the save/reopen/PDF and reconciliation/version/restore journeys.
+- [ ] Complete keyboard/mobile usability review and record whether any intended-user study was conducted.
+- [ ] Confirm individual contributions and submission/deadline compliance with the team/organiser.
+
 ## Step 7 — Final submission gate
 
 - [ ] Live product opens.
