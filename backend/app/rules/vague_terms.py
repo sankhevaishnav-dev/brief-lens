@@ -68,54 +68,110 @@ def _extract_clear_core_requirement_quote(source_quote: str) -> str | tuple[str,
 
 
 def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -> list:
-    """Separate vague modifiers from a clear core requirement when safe to do so."""
+    """Separate vague modifiers from clear requirements, including compound requests."""
+    # When the model uses the whole sentence as evidence for a shorter requirement,
+    # narrow it to the exact requirement phrase where that phrase is present.
+    for requirement in requirements:
+        text = str(requirement.get("text", "")).strip()
+        quote = str(requirement.get("source_quote", "")).strip()
+        if text and quote and text.casefold() != quote.casefold():
+            match = re.search(re.escape(text), quote, re.IGNORECASE)
+            if match:
+                requirement["source_quote"] = match.group(0)
+                requirement["verification_status"] = "quote_found"
+
     for vague_item in vague_results:
-        quote = vague_item["source_quote"]
-        pattern = re.compile(rf"\b{re.escape(quote)}\b", re.IGNORECASE)
+        quote = str(vague_item["source_quote"])
+        term = str(vague_item.get("term", quote))
+        reason = str(vague_item.get("reason", ""))
+        pattern = re.compile(rf"\b{re.escape(term)}\b", re.IGNORECASE)
 
-        matching_requirement = next(
-            (
-                requirement
-                for requirement in requirements
-                if pattern.search(requirement.get("source_quote", ""))
-            ),
-            None,
-        )
+        # Prefer requirements whose actual text names the vague term. A broad
+        # sentence used as evidence for another requirement must not be downgraded.
+        matching_requirements = [
+            requirement
+            for requirement in requirements
+            if pattern.search(str(requirement.get("text", "")))
+        ]
 
-        if matching_requirement:
-            original_requirement_quote = matching_requirement.get("source_quote", "")
-            core_requirement = _extract_clear_core_requirement_quote(original_requirement_quote)
-            if core_requirement:
-                # Keep the explicit deliverable Confirmed with exact source evidence.
-                core_text, core_quote = (
-                    core_requirement if isinstance(core_requirement, tuple)
-                    else (core_requirement, core_requirement)
+        if matching_requirements:
+            for matching_requirement in matching_requirements:
+                original_requirement_quote = matching_requirement.get("source_quote", "")
+                core_requirement = _extract_clear_core_requirement_quote(
+                    original_requirement_quote
                 )
-                matching_requirement["text"] = core_text
-                matching_requirement["source_quote"] = core_quote
-                matching_requirement["status"] = "Confirmed"
-                matching_requirement["reason"] = ""
-                requirements.append({
-                    "text": f"Unclear wording: {quote}",
-                    "status": "Unclear",
-                    "source_quote": quote,
-                    "verification_status": "quote_found",
-                    "reason": vague_item["reason"],
-                })
-            else:
-                matching_requirement["status"] = "Unclear"
-                matching_requirement["reason"] = vague_item["reason"]
-        else:
+                if core_requirement:
+                    core_text, core_quote = (
+                        core_requirement if isinstance(core_requirement, tuple)
+                        else (core_requirement, core_requirement)
+                    )
+                    matching_requirement["text"] = core_text
+                    matching_requirement["source_quote"] = core_quote
+                    matching_requirement["status"] = "Confirmed"
+                    matching_requirement["reason"] = ""
+                    if not any(
+                        item.get("status") == "Unclear"
+                        and item.get("source_quote", "").casefold() == quote.casefold()
+                        for item in requirements
+                    ):
+                        requirements.append({
+                            "text": f"Unclear wording: {quote}",
+                            "status": "Unclear",
+                            "source_quote": quote,
+                            "verification_status": "quote_found",
+                            "reason": reason,
+                        })
+                else:
+                    matching_requirement["status"] = "Unclear"
+                    matching_requirement["reason"] = reason
+                    if not matching_requirement.get("source_quote"):
+                        matching_requirement["source_quote"] = quote
+                        matching_requirement["verification_status"] = "quote_found"
+            continue
+
+        # If the model only returned a broad requirement, use the source quote
+        # to decide whether it is itself the vague statement. Do not downgrade a
+        # separate explicit requirement just because its evidence sentence also
+        # contains a vague modifier.
+        broad_matches = [
+            requirement
+            for requirement in requirements
+            if pattern.search(str(requirement.get("source_quote", "")))
+            and pattern.search(str(requirement.get("text", "")))
+        ]
+        if broad_matches:
+            for matching_requirement in broad_matches:
+                original_requirement_quote = matching_requirement.get("source_quote", "")
+                core_requirement = _extract_clear_core_requirement_quote(
+                    original_requirement_quote
+                )
+                if core_requirement:
+                    core_text, core_quote = (
+                        core_requirement if isinstance(core_requirement, tuple)
+                        else (core_requirement, core_requirement)
+                    )
+                    matching_requirement["text"] = core_text
+                    matching_requirement["source_quote"] = core_quote
+                    matching_requirement["status"] = "Confirmed"
+                    matching_requirement["reason"] = ""
+                else:
+                    matching_requirement["status"] = "Unclear"
+                    matching_requirement["reason"] = reason
+
+        if not any(
+            item.get("status") == "Unclear"
+            and item.get("source_quote", "").casefold() == quote.casefold()
+            for item in requirements
+        ):
             requirements.append({
                 "text": f"Unclear wording: {quote}",
                 "status": "Unclear",
                 "source_quote": quote,
                 "verification_status": "quote_found",
-                "reason": vague_item["reason"],
+                "reason": reason,
             })
 
     return requirements
-
 
 def has_ambiguous_deadline(original_text: str) -> bool:
     """Return True when the request uses relative rather than exact deadline wording."""
