@@ -17,6 +17,7 @@ from app.services.brief_normalization import (
     ensure_project_overview,
     confirm_explicit_broad_website_request,
     filter_missing_fields_to_checklist,
+    sanitize_unsupported_generic_website_inferences,
 )
 from app.validator.quote_verifier import verify_requirement_quotes
 from app.rules.gap_detection import detect_missing_fields, is_field_applicable
@@ -679,6 +680,12 @@ IMPORTANT RULES:
         brief_data["acceptance_criteria"] = "TBC"
     elif not str(brief_data.get("acceptance_criteria", "")).strip():
         brief_data["acceptance_criteria"] = "TBC"
+
+    brief_data, result_data["deliverables"] = sanitize_unsupported_generic_website_inferences(
+        brief_data,
+        result_data.get("deliverables", []),
+        original_text,
+    )
 
     # Recover explicit mobile-app capabilities if the model omits them.
     # Each recovered item uses an exact substring from the user's request.
