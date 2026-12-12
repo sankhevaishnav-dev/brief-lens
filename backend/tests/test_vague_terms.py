@@ -249,6 +249,31 @@ def test_subjective_design_modifiers_do_not_downgrade_explicit_website_requireme
     assert all(item["verification_status"] == "quote_found" for item in unclear)
 
 
+def test_compound_design_phrase_is_split_into_individually_explained_vague_terms():
+    requirements = [{
+        "text": "simple, premium design",
+        "status": "Unclear",
+        "source_quote": "simple, premium design",
+        "verification_status": "quote_found",
+        "reason": "The intended premium design direction is subjective and needs concrete examples or criteria.",
+    }]
+
+    result = apply_vague_terms_to_requirements(
+        requirements,
+        detect_vague_terms("Create a website with a simple, premium design."),
+    )
+
+    unclear = {
+        item["source_quote"]: item
+        for item in result
+        if item["status"] == "Unclear"
+    }
+    assert set(unclear) == {"simple", "premium"}
+    assert "simplicity" in unclear["simple"]["reason"]
+    assert "subjective" in unclear["premium"]["reason"]
+    assert all(item["verification_status"] == "quote_found" for item in unclear.values())
+
+
 def test_bakery_compound_request_keeps_explicit_scope_and_flags_vague_modifiers():
     request = "Need a website for my bakery, modern look, online orders, by next month."
     requirements = [
