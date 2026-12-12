@@ -120,7 +120,7 @@ The official problem statement requires truthful contribution records and disclo
 
 
 **Completed in repository documentation**
-- [x] Raw 12 December evaluation JSON reviewed; T01–T10 case observations and durations recorded.\n- [x] GitHub Actions CI passed for backend and frontend on commit `d85996d` (run #305).
+- [ ] Attach the original 12 December evaluation JSON; the team-reported review and case summaries exist, but the raw file is absent from the current integration branch/artifacts.\n- [x] GitHub Actions CI passed for backend and frontend on commit `d85996d` (run #305).
 - [x] SCV2 deterministic conflict benchmark documented with its labelled case matrix and bounded precision/recall.
 - [x] Later-run timing statistics recorded.
 
