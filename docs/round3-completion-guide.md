@@ -10,7 +10,7 @@ This guide follows the official Round 3 rubric and the three commitments named i
 |---|---|---|
 | Server-side save, reopen and PDF export | Team reports the production journeys work | Preserve screenshots or a short recording if available; do not re-test unless a defect is found |
 | Client-reply reconciliation, readable change labels, version history and restore | Team reports these work, including multiple distinct changes | Preserve evidence; no repeat test required |
-| 12 Dec labelled run | Raw JSON recovered and T01–T10 reviewed case by case; 9 analyses completed, 1 expected rejection, 0 runner errors | Case-level observations are recorded in `round3-evaluation-evidence.md`; retain raw JSON with submission artifacts |
+| 12 Dec labelled run | Team reports that raw JSON was recovered and T01–T10 reviewed case by case; 9 analyses completed, 1 expected rejection, 0 runner errors. **The raw JSON is not present in the current integration-branch file tree or the currently listed Actions artifacts.** | Locate and attach the original raw JSON from a team machine/submission folder, or disclose it as unavailable; do not substitute a new run |
 | Quote verification | 19/19 Confirmed records have `quote_found`; 6/6 Unclear records also have quote-presence status | Human semantic-entailment adjudication is still required before reporting quote accuracy |
 | Gap coverage | Not measured; design-preference detector fix committed and CI-verified | Re-run T01–T10 on updated commit and independently review applicable-gap denominator |
 | Conflict quality | SCV2 local deterministic benchmark: 12 TP, 0 FP, 0 FN, 11 TN (100% precision/recall on 23 labelled cases) | Extend with distinct cases, especially payment policy; do not generalise beyond SCV2 |
@@ -34,9 +34,9 @@ This guide follows the official Round 3 rubric and the three commitments named i
 
 ## Step 2 — Complete the 12 December evaluation record
 
-The preserved `round3-final-evaluation-2.json` run contains 10 cases: 9 completed analyses, 1 expected rejection and 0 runner errors. Its T01–T10 outputs have now been compared with `docs/evaluation-set.md` and summarized case by case in `round3-evaluation-evidence.md`. This review is not a fully independent gold-label accuracy study.
+The team-reported `round3-final-evaluation-2.json` run contains 10 cases: 9 completed analyses, 1 expected rejection and 0 runner errors. Its T01–T10 outputs were reported as compared with `docs/evaluation-set.md` and summarized case by case in `round3-evaluation-evidence.md`. A repository audit on 12 December found that the raw file is not present in the current integration-branch file tree or the currently listed Actions artifacts. This review is not a fully independent gold-label accuracy study.
 
-1. The supplied raw output `round3-final-evaluation-2.json` has been recovered and reviewed. Keep the original unchanged alongside the submission evidence. The runner defaults to `evaluation-results.json` and uses a numbered filename if that file already exists.
+1. The team reports that `round3-final-evaluation-2.json` was recovered and reviewed, but the original is not currently committed to the integration branch or available in the listed Actions artifacts. Locate it in the team's local/submission files and keep it unchanged. If it cannot be located, mark it unavailable; the reported figures cannot be independently reproduced from the current repository snapshot. The runner defaults to `evaluation-results.json` and uses a numbered filename if that file already exists.
 2. From PowerShell:
    ```powershell
    cd backend
@@ -133,6 +133,11 @@ The official problem statement requires truthful contribution records and disclo
 - [ ] Capture/attach evidence for the save/reopen/PDF and reconciliation/version/restore journeys.
 - [ ] Complete keyboard/mobile usability review and record whether any intended-user study was conducted.
 - [ ] Confirm individual contributions and submission/deadline compliance with the team/organiser.
+
+
+### Repository artifact audit note
+
+At integration commit `17a1395a7b2d9e1f7763dac35ed22ab36d088d2861d4708d5280608003ecba84`, the original 12 December Gemini full-run JSON remains absent from the integration branch and the currently listed Actions artifacts. Three listed Actions artifacts are deterministic conflict benchmark outputs, not the T01–T10 model run. This does not prove the file is absent from local team folders. The case summaries and timing figures are therefore treated as team-reported evidence until the original JSON is attached for independent inspection. See the repository-artifact audit in `round3-evaluation-evidence.md`.
 
 ## Step 7 — Final submission gate
 
