@@ -16,6 +16,7 @@ from app.schemas.brief import BriefAnalysisResponse
 from app.services.brief_normalization import (
     ensure_project_overview,
     confirm_explicit_broad_website_request,
+    filter_missing_fields_to_checklist,
 )
 from app.validator.quote_verifier import verify_requirement_quotes
 from app.rules.gap_detection import detect_missing_fields, is_field_applicable
@@ -950,7 +951,15 @@ IMPORTANT RULES:
         )
     ]
 
-    # Remove AI-generated missing fields explicitly excluded by the client.
+    # Keep model-suggested gaps only when they map to a real field in the
+    # selected project checklist. Brief template keys (overview, objectives,
+    # scope, risks, etc.) are not separate client decisions.
+    result_data["missing_fields"] = filter_missing_fields_to_checklist(
+        result_data["missing_fields"],
+        checklist,
+    )
+
+    # Remove applicable AI-generated missing fields explicitly excluded by the client.
     result_data["missing_fields"] = [
         item for item in result_data["missing_fields"]
         if is_field_applicable(item.get("field", ""), original_text)
