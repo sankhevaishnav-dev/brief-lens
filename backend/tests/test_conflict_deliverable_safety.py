@@ -80,3 +80,33 @@ def test_table_booking_description_does_not_assume_integrated_reservation_workfl
     assert result[0]["desc"] == (
         "Table-booking functionality requested; booking workflow and implementation details to be confirmed."
     )
+
+
+def test_restaurant_website_with_fully_functional_table_booking_gets_booking_specific_description():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    deliverables = [{
+        "item": "Restaurant Website",
+        "desc": "A fully functional website for the restaurant including table booking functionality.",
+    }]
+    _, result = sanitize_unsupported_generic_website_inferences(
+        {}, deliverables, "Build a website for our restaurant with table booking."
+    )
+    assert result[0]["desc"] == (
+        "Table-booking functionality requested; booking workflow and implementation details to be confirmed."
+    )
+
+
+def test_inferred_table_booking_is_not_treated_as_explicit_client_scope():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    deliverables = [{
+        "item": "Restaurant Website",
+        "desc": "A fully functional website for the restaurant including table booking functionality.",
+    }]
+    _, result = sanitize_unsupported_generic_website_inferences(
+        {}, deliverables, "Build a website for our restaurant."
+    )
+    assert result[0]["desc"] == (
+        "Website deliverable; functionality and detailed scope to be confirmed."
+    )
