@@ -80,6 +80,31 @@ function describeVersionChange(item, newerItem) {
   return changes.length ? changes.slice(0, 3) : ['Saved snapshot — no major field changes detected']
 }
 
+function getVersionTitle(item, olderItem, index, total) {
+  if (!olderItem) return 'Initial project brief'
+  const current = item?.data || {}
+  const older = olderItem?.data || {}
+  const currentResponses = Array.isArray(current.client_responses) ? current.client_responses.length : 0
+  const olderResponses = Array.isArray(older.client_responses) ? older.client_responses.length : 0
+  if (currentResponses > olderResponses) return 'Client reply added'
+
+  const currentBrief = current.brief || {}
+  const olderBrief = older.brief || {}
+  const changedFields = [...new Set([...Object.keys(currentBrief), ...Object.keys(olderBrief)])]
+    .filter(key => String(currentBrief[key] ?? '') !== String(olderBrief[key] ?? ''))
+  if (changedFields.length) return 'Project details updated'
+
+  const currentDeliverables = Array.isArray(current.deliverables) ? current.deliverables : []
+  const olderDeliverables = Array.isArray(older.deliverables) ? older.deliverables : []
+  if (JSON.stringify(currentDeliverables) !== JSON.stringify(olderDeliverables)) return 'Deliverables updated'
+
+  const currentMissing = new Set(((current.result || {}).missing_fields || []).map(field => String(field.field || field)))
+  const olderMissing = new Set(((older.result || {}).missing_fields || []).map(field => String(field.field || field)))
+  if ([...olderMissing].some(field => !currentMissing.has(field))) return 'Project requirements clarified'
+  if (index === 0) return 'Latest saved changes'
+  return 'Project saved'
+}
+
 function App() {
   const [theme, setTheme] = useState(() => {
     const storedTheme = readStoredValue('brief-lens-theme', 'light')
@@ -540,7 +565,7 @@ function App() {
       {result && (
         <section className="report" aria-labelledby="report-heading" ref={reportRef}>
           <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2 id="report-heading">A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject} disabled={savingProject}>{savingProject ? 'Saving…' : 'Save project'}</button>{activeSavedProject && <><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={loadProjectVersions} disabled={versionsLoading}>{versionsLoading ? 'Loading history…' : 'Version history'}</button></>}<button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
-          {projectVersions.length > 0 && <section className="panel saved-projects" aria-label="Project version history"><div className="saved-projects-head"><div><span className="field-label">CLOUD HISTORY</span><h3>Saved versions <span>{projectVersions.length}</span></h3><p className="version-history-help">Each entry is a saved snapshot. The summary compares it with the next newer version.</p></div><button className="secondary-button" type="button" onClick={() => setProjectVersions([])}>Close</button></div><div className="saved-project-list">{projectVersions.map((item, index) => <article className="saved-project-row version-history-row" key={item.version}><div className="version-history-detail"><div className="version-history-title"><strong>Version {item.version}</strong>{index === 0 && <span className="version-latest">Latest saved</span>}</div><small>{new Date(item.created_at).toLocaleString()}</small><ul>{describeVersionChange(item, projectVersions[index - 1]).map((change, changeIndex) => <li key={changeIndex}>{change}</li>)}</ul><small className="version-restore-note">Restoring replaces the current workspace with this snapshot.</small></div><button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)}>Restore v{item.version}</button></article>)}</div></section>}
+          {projectVersions.length > 0 && <section className="panel saved-projects" aria-label="Project version history"><div className="saved-projects-head"><div><span className="field-label">CLOUD HISTORY</span><h3>Saved versions <span>{projectVersions.length}</span></h3><p className="version-history-help">Each entry is a saved snapshot. The summary compares it with the next newer version.</p></div><button className="secondary-button" type="button" onClick={() => setProjectVersions([])}>Close</button></div><div className="saved-project-list">{projectVersions.map((item, index) => <article className="saved-project-row version-history-row" key={item.version}><div className="version-history-detail"><div className="version-history-title"><strong>{getVersionTitle(item, projectVersions[index + 1], index, projectVersions.length)}</strong>{index === 0 && <span className="version-latest">Most recent</span>}</div><small>{new Date(item.created_at).toLocaleString()}</small><ul>{describeVersionChange(item, projectVersions[index - 1]).map((change, changeIndex) => <li key={changeIndex}>{change}</li>)}</ul><small className="version-restore-note">Restoring replaces the current workspace with this snapshot.</small></div><button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)}>Restore this snapshot</button></article>)}</div></section>}
           {saveFeedback && <p className={`feedback ${saveFeedbackType}`} role={saveFeedbackType === 'error' ? 'alert' : 'status'} aria-live={saveFeedbackType === 'error' ? 'assertive' : 'polite'}>{saveFeedback}</p>}
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
