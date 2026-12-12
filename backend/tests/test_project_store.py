@@ -47,6 +47,41 @@ def test_update_creates_immutable_version_and_restore_creates_new_version(isolat
     assert [item["version"] for item in history] == [3, 2, 1]
 
 
+def test_restore_rejects_snapshot_if_project_changes_during_restore(isolated_database, monkeypatch):
+    created = project_store.create_project({"brief": {"scope": "Original"}})
+    project_id, token = created["id"], created["access_token"]
+    project_store.update_project(project_id, token, {"brief": {"scope": "Version two"}})
+
+    original_update = project_store.update_project
+    concurrent_write = {"done": False}
+
+    def update_with_intervening_write(project_id_arg, token_arg, payload, expected_version=None):
+        if expected_version is not None and not concurrent_write["done"]:
+            concurrent_write["done"] = True
+            original_update(
+                project_id_arg,
+                token_arg,
+                {"brief": {"scope": "Newer concurrent update"}},
+            )
+        return original_update(
+            project_id_arg,
+            token_arg,
+            payload,
+            expected_version=expected_version,
+        )
+
+    monkeypatch.setattr(project_store, "update_project", update_with_intervening_write)
+
+    with pytest.raises(project_store.ProjectVersionConflict):
+        project_store.restore_version(project_id, token, 1)
+
+    latest = project_store.get_project(project_id, token)
+    assert latest["version"] == 3
+    assert latest["data"]["brief"]["scope"] == "Newer concurrent update"
+    history = project_store.list_versions(project_id, token)
+    assert [item["version"] for item in history] == [3, 2, 1]
+
+
 def test_delete_removes_project_and_cascades_version_history(isolated_database):
     created = project_store.create_project({"name": "Bakery"})
     project_id, token = created["id"], created["access_token"]

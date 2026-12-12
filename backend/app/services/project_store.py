@@ -245,7 +245,11 @@ def list_versions(project_id: str, access_token: str) -> list[dict[str, Any]] | 
 
 
 def restore_version(project_id: str, access_token: str, version: int) -> dict[str, Any] | None:
-    if _authorized_row(project_id, access_token) is None:
+    # Capture the version that was current when this restore began. The
+    # snapshot read and write use separate transactions, so the optimistic
+    # version check prevents an intervening update from being overwritten.
+    current = _authorized_row(project_id, access_token)
+    if current is None:
         return None
     with _connection() as connection:
         snapshot = _execute(
@@ -256,7 +260,12 @@ def restore_version(project_id: str, access_token: str, version: int) -> dict[st
         ).fetchone()
     if snapshot is None:
         return None
-    return update_project(project_id, access_token, _decode(snapshot["payload"]))
+    return update_project(
+        project_id,
+        access_token,
+        _decode(snapshot["payload"]),
+        expected_version=current["version"],
+    )
 
 
 def delete_project(project_id: str, access_token: str) -> bool:
