@@ -24,7 +24,7 @@ BriefLens turns informal client project requests into structured, reviewable pro
 
 Production frontend: https://brief-lens-nine.vercel.app
 
-Production backend: https://brief-lens-api.onrender.com
+Production backend: https://brief-lens-api-625x.onrender.com
 
 The live frontend and backend have been exercised together. On 8 December 2026, the mobile-app regression request explicitly stating that budget and authentication were “not yet decided” returned both fields as **Unclear**, kept them in the open decisions as **TBC**, and preserved the source quote. This verifies that specific production regression scenario; it is not a complete independent audit of every project type or failure mode. See [Testing](docs/testing.md) for the evidence and limitations.
 
