@@ -104,7 +104,19 @@ def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -
 
                 item["status"] = "Unclear"
                 item["reason"] = reason
-                if text and evidence and text.casefold() in evidence.casefold():
+                if (
+                    text
+                    and evidence
+                    and text.casefold() == evidence.casefold()
+                    and quote.casefold() in evidence.casefold()
+                ):
+                    # If the model returns only a compound modifier phrase
+                    # (for example, "simple, premium design"), isolate each
+                    # subjective term so every one receives its own reason
+                    # and exact source quote.
+                    item["text"] = quote
+                    item["source_quote"] = quote
+                elif text and evidence and text.casefold() in evidence.casefold():
                     item["source_quote"] = text
                 elif not evidence:
                     item["source_quote"] = quote
