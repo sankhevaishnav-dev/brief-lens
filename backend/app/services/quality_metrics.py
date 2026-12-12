@@ -17,7 +17,7 @@ def evaluate_labelled_cases(
 ) -> dict:
     """Calculate quote validity and known-gap coverage with auditable denominators."""
     valid_quotes = 0
-    confirmed_items = 0
+    quote_checks = 0
     covered_gaps = 0
     known_gaps_total = 0
     false_positives = []
@@ -43,9 +43,20 @@ def evaluate_labelled_cases(
         request_text = str(case.get("original_request", ""))
         requirements = analysis.get("requirements", [])
         for item in requirements if isinstance(requirements, list) else []:
-            if not isinstance(item, dict) or item.get("status") != "Confirmed":
+            if not isinstance(item, dict):
                 continue
-            confirmed_items += 1
+            # Include Confirmed claims and claims downgraded by the literal
+            # quote verifier; otherwise invalid quotes vanish from the metric.
+            verifier_downgrade = (
+                item.get("verification_status") == "quote_not_found"
+                and item.get("reason") == (
+                    "The source quote could not be verified "
+                    "against the original request."
+                )
+            )
+            if item.get("status") != "Confirmed" and not verifier_downgrade:
+                continue
+            quote_checks += 1
             quote = item.get("source_quote")
             if isinstance(quote, str) and quote and quote in request_text:
                 valid_quotes += 1
@@ -72,8 +83,8 @@ def evaluate_labelled_cases(
         "build_sha": build_sha,
         "quote_validity": {
             "numerator": valid_quotes,
-            "denominator": confirmed_items,
-            "rate_percent": round(valid_quotes / confirmed_items * 100, 2) if confirmed_items else None,
+            "denominator": quote_checks,
+            "rate_percent": round(valid_quotes / quote_checks * 100, 2) if quote_checks else None,
         },
         "gap_coverage": {
             "numerator": covered_gaps,
