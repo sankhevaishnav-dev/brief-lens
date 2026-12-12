@@ -59,6 +59,38 @@ jobs:
           PYTHONPATH: .
         run: python -m pytest -q
 
+      - name: Generate scope-conflict evaluation evidence
+        if: ${{ hashFiles('backend/scripts/evaluate_conflicts.py', 'backend/tests/test_scope_conflicts.py') != '' }}
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+        run: python scripts/evaluate_conflicts.py --environment github-actions --output scope-conflict-evaluation-results.json
+
+      - name: Upload scope-conflict evaluation evidence
+        if: ${{ hashFiles('backend/scripts/evaluate_conflicts.py', 'backend/tests/test_scope_conflicts.py') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: scope-conflict-evaluation-${{ github.sha }}
+          path: backend/scope-conflict-evaluation-results*.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Generate payment-conflict evaluation evidence
+        if: ${{ hashFiles('backend/scripts/evaluate_payment_conflicts.py', 'backend/tests/test_payment_conflict_metrics.py') != '' }}
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+        run: python scripts/evaluate_payment_conflicts.py --environment github-actions --output payment-conflict-evaluation-results.json
+
+      - name: Upload payment-conflict evaluation evidence
+        if: ${{ hashFiles('backend/scripts/evaluate_payment_conflicts.py', 'backend/tests/test_payment_conflict_metrics.py') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: payment-conflict-evaluation-${{ github.sha }}
+          path: backend/payment-conflict-evaluation-results*.json
+          if-no-files-found: error
+          retention-days: 30
+
   frontend:
     runs-on: ubuntu-latest
     steps:
