@@ -436,3 +436,29 @@ def test_explicit_table_booking_capacity_availability_and_rules_resolve_gap():
         request,
     )
     assert result == []
+
+
+def test_appointment_booking_cancellation_gap_applies_to_appointment_apps():
+    checklist = {"fields": [
+        {"field": "booking_cancellation", "label": "Booking and cancellation rules", "critical": False},
+        {"field": "class_capacity", "label": "Fitness class capacity", "critical": False},
+        {"field": "class_schedule_details", "label": "Class schedule", "critical": False},
+        {"field": "notification_channels", "label": "Booking notification channels", "critical": False},
+    ]}
+    request = (
+        "Build a mobile application for booking appointments. "
+        "The application must allow users to cancel appointments. "
+        "Appointment cancellation must not be available to users."
+    )
+    result = detect_missing_fields({}, checklist, request)
+    assert [item["field"] for item in result] == ["booking_cancellation"]
+
+
+def test_appointment_cancellation_gap_does_not_enable_fitness_only_fields():
+    checklist = {"fields": [
+        {"field": "class_capacity", "label": "Fitness class capacity", "critical": False},
+        {"field": "class_schedule_details", "label": "Class schedule", "critical": False},
+        {"field": "notification_channels", "label": "Booking notification channels", "critical": False},
+    ]}
+    request = "Build a mobile application for booking appointments."
+    assert detect_missing_fields({}, checklist, request) == []
