@@ -139,6 +139,10 @@ function App() {
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
   const openProjectRequestRef = useRef(0)
+  const cancelPendingProjectOpen = () => {
+    openProjectRequestRef.current += 1
+    setOpeningProjectId(null)
+  }
   const syncedProjects = useMemo(() => {
     if (!activeProjectId) return projects
 
@@ -176,6 +180,7 @@ function App() {
   }, [request, result, brief, briefEdits, deliverables, activeProjectId])
   const saveProject = async () => {
     if (!result || savingProject) return
+    cancelPendingProjectOpen()
     setSavingProject(true)
     setSaveFeedback('Saving project…')
     setSaveFeedbackType('info')
@@ -254,13 +259,13 @@ function App() {
 
   const startNewProject = () => {
     // Invalidate any pending cloud-project fetch before clearing the workspace.
-    openProjectRequestRef.current += 1
-    setOpeningProjectId(null)
+    cancelPendingProjectOpen()
     setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
   const deleteProject = async (id) => {
+    if (openingProjectId === id) cancelPendingProjectOpen()
     const project = projects.find(item => item.id === id)
     if (project?.remoteId && project?.accessToken) {
       try {
@@ -295,6 +300,7 @@ function App() {
 
   const restoreProjectVersion = async (version) => {
     if (!activeSavedProject || restoringVersion !== null) return
+    cancelPendingProjectOpen()
     setRestoringVersion(version)
     try {
       const response = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}/restore`, {
@@ -330,6 +336,7 @@ function App() {
       setReconciliationFeedback(current => ({ ...current, [index]: { type: 'error', message: 'Save this project to the cloud first. Then you can reconcile the reply and create a version snapshot.' } }))
       return
     }
+    cancelPendingProjectOpen()
     setReconcilingAnswers(current => ({ ...current, [index]: true }))
     setReconciliationFeedback(current => ({ ...current, [index]: { type: 'info', message: 'Reconciling the linked field…' } }))
     try {
@@ -407,6 +414,7 @@ function App() {
 
   const analyzeBrief = async (event) => {
     event.preventDefault()
+    cancelPendingProjectOpen()
     if (request.trim().length < 10) {
       setError('Please enter at least 10 characters describing your project.')
       return
