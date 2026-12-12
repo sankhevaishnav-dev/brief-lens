@@ -137,3 +137,19 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 
 
 .client-answer-form{display:grid;gap:9px;margin-top:14px;max-width:620px}.client-answer-form textarea{width:100%;min-height:68px;padding:12px 14px;border:1px solid #dce7e3;border-radius:10px;background:#f9fcfb;color:var(--navy);font:inherit;font-size:12px;line-height:1.6;resize:vertical}.client-answer-form textarea:focus{border-color:#8879ff;box-shadow:0 0 0 4px #efedff;outline:0}.client-answer-form .feedback{margin-top:2px}
+
+/* Clearer saved-version history and restore context */
+.version-history-help{margin:6px 0 0;color:var(--muted,#89959b);font-size:11px;line-height:1.5;max-width:560px}
+.version-history-row{align-items:flex-start;padding:14px 0}
+.version-history-detail{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.version-history-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.version-history-title strong{color:var(--navy);font-size:13px}
+.version-history-detail>small{color:#89959b;font-size:10px}
+.version-history-detail ul{margin:3px 0;padding-left:18px;color:var(--text,#475569);font-size:11px;line-height:1.55}
+.version-history-detail li{margin:2px 0}
+.version-history-detail .version-restore-note{color:#89959b;font-size:10px}
+.version-latest{padding:3px 7px;border-radius:20px;background:#e4f4ee;color:#24765c;font-size:9px;font-weight:700}
+:root[data-theme="dark"] .version-history-title strong{color:#f0efff}
+:root[data-theme="dark"] .version-history-detail ul{color:#d4d1e5}
+:root[data-theme="dark"] .version-latest{background:#24473f;color:#9de0c6}
+@media(max-width:560px){.version-history-row{flex-direction:column;align-items:stretch}.version-history-row>.secondary-button{align-self:flex-start}}
