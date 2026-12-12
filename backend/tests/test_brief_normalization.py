@@ -1,6 +1,7 @@
 from app.services.brief_normalization import (
     confirm_explicit_broad_website_request,
     ensure_project_overview,
+    filter_missing_fields_to_checklist,
 )
 
 
@@ -42,3 +43,53 @@ def test_website_not_explicitly_requested_is_not_promoted():
     }]
     result = confirm_explicit_broad_website_request(requirements, "A modern online presence.")
     assert result[0]["status"] == "Unclear"
+
+
+
+def test_filters_brief_template_fields_out_of_client_missing_gaps():
+    checklist = {
+        "fields": [
+            {"field": "page_count", "label": "Number of pages"},
+            {"field": "features", "label": "Required website features"},
+            {"field": "budget", "label": "Project budget"},
+            {"field": "acceptance_criteria", "label": "Definition of project completion"},
+        ]
+    }
+    missing = [
+        {"field": "Number of pages", "value": "TBC", "priority": "high"},
+        {"field": "project_overview", "value": "TBC", "priority": "high"},
+        {"field": "objectives", "value": "TBC", "priority": "high"},
+        {"field": "target_audience", "value": "TBC", "priority": "high"},
+        {"field": "scope", "value": "TBC", "priority": "high"},
+        {"field": "exclusions", "value": "TBC", "priority": "high"},
+        {"field": "assumptions", "value": "TBC", "priority": "high"},
+        {"field": "dependencies", "value": "TBC", "priority": "high"},
+        {"field": "risks", "value": "TBC", "priority": "high"},
+        {"field": "Project budget", "value": "TBC", "priority": "medium"},
+    ]
+
+    result = filter_missing_fields_to_checklist(missing, checklist)
+
+    assert [item["field"] for item in result] == [
+        "Number of pages", "Project budget"
+    ]
+
+
+def test_checklist_gap_filter_accepts_field_names_and_human_labels():
+    checklist = {
+        "fields": [
+            {"field": "page_count", "label": "Number of pages"},
+            {"field": "features", "label": "Required website features"},
+        ]
+    }
+    missing = [
+        {"field": "page_count", "value": "TBC", "priority": "high"},
+        {"field": "Required website features", "value": "TBC", "priority": "high"},
+        {"field": "unrelated_schema_property", "value": "TBC", "priority": "high"},
+    ]
+
+    result = filter_missing_fields_to_checklist(missing, checklist)
+
+    assert [item["field"] for item in result] == [
+        "page_count", "Required website features"
+    ]
