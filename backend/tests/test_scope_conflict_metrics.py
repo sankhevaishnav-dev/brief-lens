@@ -27,6 +27,8 @@ CASES = [
     ("SC21", "The project needs a catalogue and contact form, with no account login.", []),
     ("SC22", "The website should explain integrations, but no external integrations are required.", []),
     ("SC23", "Customers can browse menu items and view opening hours.", []),
+    ("SC24", "The system must allow users to cancel appointments. Do not allow users to cancel appointments.", ["Booking and cancellation rules"]),
+    ("SC25", "No appointment cancellations are required.", []),
 ]
 
 
@@ -48,7 +50,7 @@ def test_scope_conflict_v2_benchmark_metrics_are_auditable():
     )
 
     assert report["conflict_precision"] == {
-        "numerator": 12, "denominator": 12, "rate_percent": 100.0
+        "numerator": 13, "denominator": 13, "rate_percent": 100.0
     }
     assert report["conflict_recall"] == {
         "numerator": 12, "denominator": 12, "rate_percent": 100.0
