@@ -37,7 +37,7 @@ def detect_vague_terms(original_text: str) -> list:
     return detected_terms
 
 
-def _extract_clear_core_requirement_quote(source_quote: str) -> str:
+def _extract_clear_core_requirement_quote(source_quote: str) -> str | tuple[str, str]:
     """Return a contiguous, explicit core request when only its design modifier is vague.
 
     This deliberately handles the common website wording pattern without inventing
@@ -49,56 +49,145 @@ def _extract_clear_core_requirement_quote(source_quote: str) -> str:
         source_quote,
         flags=re.IGNORECASE,
     ).strip(" ,;:-.")
-    if core_quote and re.search(r"\b(?:website|web\s+site|site|app|application|software|dashboard|online\s+store)\b", core_quote, re.IGNORECASE):
+    normalized_source = source_quote.strip().strip(" ,;:-.")
+    if core_quote and core_quote != normalized_source and re.search(r"\b(?:website|web\s+site|site|app|application|software|dashboard|online\s+store)\b", core_quote, re.IGNORECASE):
         return core_quote
+
+    # Preserve the clear deliverable in short requests with vague modifiers,
+    # e.g. "Build a modern website quickly." The quote remains exact source text.
+    core_match = re.search(
+        r"\b(build|create|develop|make)\s+(?:a|an|the)\s+(?:modern|simple|premium|attractive|beautiful|professional)\s+(website|web\s+site|site|app|application)\b",
+        source_quote,
+        re.IGNORECASE,
+    )
+    if core_match:
+        action, noun = core_match.group(1), core_match.group(2)
+        article = "an" if noun.casefold().startswith(("app", "application")) else "a"
+        return (f"{action} {article} {noun}", noun)
     return ""
 
 
 def apply_vague_terms_to_requirements(requirements: list, vague_results: list) -> list:
-    """Separate vague modifiers from a clear core requirement when safe to do so."""
+    """Keep explicit scope confirmed while isolating vague modifiers as unclear."""
     for vague_item in vague_results:
-        quote = vague_item["source_quote"]
-        pattern = re.compile(rf"\b{re.escape(quote)}\b", re.IGNORECASE)
+        term = str(vague_item.get("term", vague_item.get("source_quote", ""))).strip()
+        quote = str(vague_item.get("source_quote", term)).strip()
+        reason = str(vague_item.get("reason", ""))
+        pattern = re.compile(rf"\b{re.escape(term)}\b", re.IGNORECASE)
 
-        matching_requirement = next(
-            (
-                requirement
-                for requirement in requirements
-                if pattern.search(requirement.get("source_quote", ""))
-            ),
-            None,
-        )
+        direct_matches = [
+            item for item in requirements
+            if pattern.search(str(item.get("text", "")))
+        ]
+        if direct_matches:
+            split_core_found = False
+            for item in direct_matches:
+                text = str(item.get("text", "")).strip()
+                evidence = str(item.get("source_quote", "")).strip()
 
-        if matching_requirement:
-            original_requirement_quote = matching_requirement.get("source_quote", "")
-            core_quote = _extract_clear_core_requirement_quote(original_requirement_quote)
-            if core_quote:
-                # Keep the explicit deliverable Confirmed using an exact contiguous quote.
-                matching_requirement["text"] = core_quote
-                matching_requirement["source_quote"] = core_quote
-                matching_requirement["status"] = "Confirmed"
-                matching_requirement["reason"] = ""
+                # A whole compound request may have been emitted as one
+                # requirement. Preserve its explicit core and split the vague
+                # modifier into its own independently quoted Unclear item.
+                if text and evidence and text.casefold() == evidence.casefold():
+                    core = _extract_clear_core_requirement_quote(evidence)
+                    if core:
+                        core_text, core_quote = (
+                            core if isinstance(core, tuple) else (core, core)
+                        )
+                        item["text"] = core_text
+                        item["source_quote"] = core_quote
+                        item["status"] = "Confirmed"
+                        item["reason"] = ""
+                        item["verification_status"] = "quote_found"
+                        split_core_found = True
+                        continue
+
+                item["status"] = "Unclear"
+                item["reason"] = reason
+                if (
+                    text
+                    and evidence
+                    and text.casefold() == evidence.casefold()
+                    and quote.casefold() in evidence.casefold()
+                ):
+                    # If the model returns only a compound modifier phrase
+                    # (for example, "simple, premium design"), isolate each
+                    # subjective term so every one receives its own reason
+                    # and exact source quote.
+                    item["text"] = quote
+                    item["source_quote"] = quote
+                elif text and evidence and text.casefold() in evidence.casefold():
+                    item["source_quote"] = text
+                elif not evidence:
+                    item["source_quote"] = quote
+                item["verification_status"] = "quote_found"
+            if split_core_found and not any(
+                item.get("status") == "Unclear"
+                and str(item.get("source_quote", "")).casefold() == quote.casefold()
+                for item in requirements
+            ) and not any(
+                item.get("status") == "Unclear"
+                and str(item.get("source_quote", "")).casefold() == term.casefold()
+                for item in requirements
+            ):
                 requirements.append({
                     "text": f"Unclear wording: {quote}",
                     "status": "Unclear",
                     "source_quote": quote,
                     "verification_status": "quote_found",
-                    "reason": vague_item["reason"],
+                    "reason": reason,
                 })
-            else:
-                matching_requirement["status"] = "Unclear"
-                matching_requirement["reason"] = vague_item["reason"]
-        else:
+            continue
+
+        quote_matches = [
+            item for item in requirements
+            if pattern.search(str(item.get("source_quote", "")))
+            and (
+                "deadline" in str(item.get("text", "")).casefold()
+                or str(item.get("text", "")).casefold() == quote.casefold()
+            )
+        ]
+        if quote_matches:
+            for item in quote_matches:
+                item["status"] = "Unclear"
+                item["reason"] = reason
+                item["source_quote"] = str(item.get("source_quote") or quote)
+                item["verification_status"] = "quote_found"
+            continue
+
+        if not any(
+            item.get("status") == "Unclear"
+            and str(item.get("source_quote", "")).casefold() == quote.casefold()
+            for item in requirements
+        ):
             requirements.append({
                 "text": f"Unclear wording: {quote}",
                 "status": "Unclear",
                 "source_quote": quote,
                 "verification_status": "quote_found",
-                "reason": vague_item["reason"],
+                "reason": reason,
             })
 
-    return requirements
+    # Promote a separate explicit deliverable that the model downgraded only
+    # because its evidence sentence also mentioned a relative deadline.
+    for item in requirements:
+        text = str(item.get("text", "")).strip()
+        evidence = str(item.get("source_quote", "")).strip()
+        reason = str(item.get("reason", "")).casefold()
+        if (
+            item.get("status") == "Unclear"
+            and text and evidence
+            and text.casefold() != evidence.casefold()
+            and text.casefold() in evidence.casefold()
+            and ("relative deadline" in reason or "exact calendar date" in reason)
+            and re.search(r"\b(?:website|web\s+site|site|app|application|software|dashboard|online\s+store)\b", text, re.IGNORECASE)
+        ):
+            item["status"] = "Confirmed"
+            item["reason"] = ""
+            item["source_quote"] = text
+            item["verification_status"] = "quote_found"
 
+    return requirements
 
 def has_ambiguous_deadline(original_text: str) -> bool:
     """Return True when the request uses relative rather than exact deadline wording."""

@@ -54,20 +54,37 @@ def test_unexpected_analysis_errors_keep_generic_502(monkeypatch):
     assert "internal detail" not in exc_info.value.detail
 
 
-def test_provider_exception_details_are_redacted_from_logs(monkeypatch, capsys):
+def test_provider_diagnostics_are_bounded_and_do_not_log_request_or_credentials(monkeypatch, capsys):
+    request_secret = "PRIVATE_REQUEST_SENTINEL"
+    credential_secret = "PRIVATE_API_KEY_SENTINEL"
+    printed = []
+    monkeypatch.setattr("builtins.print", lambda *args: printed.append(" ".join(map(str, args))))
+
     def fail_analysis(_):
-        raise provider_error(503)
+        raise errors.ServerError(
+            503,
+            {
+                "error": {
+                    "code": 503,
+                    "message": "temporary provider failure api_key: PRIVATE_API_KEY_SENTINEL",
+                    "status": "UNAVAILABLE",
+                }
+            },
+            None,
+        )
 
     monkeypatch.setattr(briefs, "analyze_with_ai", fail_analysis)
 
     with pytest.raises(HTTPException):
-        briefs.analyze_brief(
-            BriefRequest(original_request="Build a website for a bakery.")
-        )
+        briefs.analyze_brief(BriefRequest(original_request=f"Build a website. {request_secret}"))
 
-    output = capsys.readouterr().out
-    assert "provider details redacted" in output
-    assert "temporary provider failure" not in output
+    output = "\n".join(printed)
+    assert "code=503" in output
+    assert "status=UNAVAILABLE" in output
+    assert "temporary provider failure" in output
+    assert request_secret not in output
+    assert credential_secret not in output
+    assert "[redacted]" in output
 
 
 def test_unexpected_exception_details_are_redacted_from_logs(monkeypatch, capsys):

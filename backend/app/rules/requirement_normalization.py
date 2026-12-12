@@ -27,7 +27,7 @@ def deduplicate_requirements(requirements: list) -> list:
 def extract_explicit_page_count(original_text: str) -> str:
     """Extract a clearly stated page count so later AI edits cannot erase it."""
     patterns = (
-        r"\b(\d{1,3})\s*[- ]?page\b",
+        r"\b(\d{1,3})\s*[- ]?pages?\b",
         r"\b(?:website|site)\s+(?:with|of)\s+(\d{1,3})\s+pages?\b",
         r"\b(\d{1,3})\s+pages?\s+(?:website|site)\b",
     )

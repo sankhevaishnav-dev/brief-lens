@@ -39,6 +39,71 @@ const writeStoredValue = (key, value) => {
   }
 }
 
+function describeVersionChange(item, newerItem) {
+  const data = item?.data || {}
+  const newer = newerItem?.data || null
+  const result = data.result || {}
+  const request = data.request || result.original_request || ''
+  const changes = []
+
+  if (!newer) {
+    changes.push('Initial saved project snapshot')
+    if (request) changes.push('Original project request recorded')
+    const count = Array.isArray(result.requirements) ? result.requirements.length : 0
+    if (count) changes.push(`${count} extracted requirements`)
+    return changes.slice(0, 3)
+  }
+
+  const oldBrief = data.brief || {}
+  const newBrief = newer.brief || {}
+  const changedFields = [...new Set([...Object.keys(oldBrief), ...Object.keys(newBrief)])]
+    .filter(key => String(oldBrief[key] ?? '') !== String(newBrief[key] ?? ''))
+  if (changedFields.length) changes.push(`Brief fields changed: ${changedFields.slice(0, 2).map(key => key.replaceAll('_', ' ')).join(', ')}${changedFields.length > 2 ? ` +${changedFields.length - 2} more` : ''}`)
+
+  const oldMissing = new Set((result.missing_fields || []).map(field => String(field.field || field)))
+  const newMissing = new Set(((newer.result || {}).missing_fields || []).map(field => String(field.field || field)))
+  const resolved = [...oldMissing].filter(field => !newMissing.has(field))
+  const newlyMissing = [...newMissing].filter(field => !oldMissing.has(field))
+  if (resolved.length) changes.push(`Open decisions resolved: ${resolved.slice(0, 2).join(', ')}`)
+  if (newlyMissing.length) changes.push(`New open decisions: ${newlyMissing.slice(0, 2).join(', ')}`)
+
+  const oldResponses = Array.isArray(data.client_responses) ? data.client_responses.length : 0
+  const newResponses = Array.isArray(newer.client_responses) ? newer.client_responses.length : 0
+  if (newResponses > oldResponses) changes.push(`${newResponses - oldResponses} client reply recorded${newResponses - oldResponses > 1 ? 's' : ''}`)
+
+  const oldDeliverables = Array.isArray(data.deliverables) ? data.deliverables : []
+  const newDeliverables = Array.isArray(newer.deliverables) ? newer.deliverables : []
+  const completed = newDeliverables.filter(entry => entry.done).length - oldDeliverables.filter(entry => entry.done).length
+  if (completed) changes.push(`${Math.abs(completed)} deliverable checkbox${Math.abs(completed) > 1 ? 'es' : ''} ${completed > 0 ? 'completed' : 'reopened'}`)
+
+  return changes.length ? changes.slice(0, 3) : ['Saved snapshot — no major field changes detected']
+}
+
+function getVersionTitle(item, olderItem, index) {
+  if (!olderItem) return 'Initial project brief'
+  const current = item?.data || {}
+  const older = olderItem?.data || {}
+  const currentResponses = Array.isArray(current.client_responses) ? current.client_responses.length : 0
+  const olderResponses = Array.isArray(older.client_responses) ? older.client_responses.length : 0
+  if (currentResponses > olderResponses) return 'Client reply added'
+
+  const currentBrief = current.brief || {}
+  const olderBrief = older.brief || {}
+  const changedFields = [...new Set([...Object.keys(currentBrief), ...Object.keys(olderBrief)])]
+    .filter(key => String(currentBrief[key] ?? '') !== String(olderBrief[key] ?? ''))
+  if (changedFields.length) return 'Project details updated'
+
+  const currentDeliverables = Array.isArray(current.deliverables) ? current.deliverables : []
+  const olderDeliverables = Array.isArray(older.deliverables) ? older.deliverables : []
+  if (JSON.stringify(currentDeliverables) !== JSON.stringify(olderDeliverables)) return 'Deliverables updated'
+
+  const currentMissing = new Set(((current.result || {}).missing_fields || []).map(field => String(field.field || field)))
+  const olderMissing = new Set(((older.result || {}).missing_fields || []).map(field => String(field.field || field)))
+  if ([...olderMissing].some(field => !currentMissing.has(field))) return 'Project requirements clarified'
+  if (index === 0) return 'Latest saved changes'
+  return 'Project saved'
+}
+
 function App() {
   const [theme, setTheme] = useState(() => {
     const storedTheme = readStoredValue('brief-lens-theme', 'light')
@@ -57,11 +122,27 @@ function App() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [saveFeedback, setSaveFeedback] = useState('')
+  const [saveFeedbackType, setSaveFeedbackType] = useState('info')
+  const [savingProject, setSavingProject] = useState(false)
+  const [openingProjectId, setOpeningProjectId] = useState(null)
+  const [restoringVersion, setRestoringVersion] = useState(null)
+  const [reconcilingAnswers, setReconcilingAnswers] = useState({})
+  const [exportingPdf, setExportingPdf] = useState(false)
+  const [clientAnswers, setClientAnswers] = useState({})
+  const [reconciliationFeedback, setReconciliationFeedback] = useState({})
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [projects, setProjects] = useState(readStoredProjects)
+  const [projectVersions, setProjectVersions] = useState([])
+  const [versionsLoading, setVersionsLoading] = useState(false)
   const [activeProjectId, setActiveProjectId] = useState(draft.activeProjectId || null)
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
+  const openProjectRequestRef = useRef(0)
+  const cancelPendingProjectOpen = () => {
+    openProjectRequestRef.current += 1
+    setOpeningProjectId(null)
+  }
   const syncedProjects = useMemo(() => {
     if (!activeProjectId) return projects
 
@@ -97,30 +178,234 @@ function App() {
       activeProjectId,
     }))
   }, [request, result, brief, briefEdits, deliverables, activeProjectId])
-  const saveProject = () => {
-    if (!result) return
+  const saveProject = async () => {
+    if (!result || savingProject) return
+    cancelPendingProjectOpen()
+    setSavingProject(true)
+    setSaveFeedback('Saving project…')
+    setSaveFeedbackType('info')
     const id = activeProjectId || crypto.randomUUID()
+    const existing = projects.find(item => item.id === id)
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
-    const project = { id, title, savedAt: new Date().toISOString(), request: result.original_request, result, brief, briefEdits, deliverables }
-    setProjects(current => [project, ...current.filter(item => item.id !== id)])
-    setActiveProjectId(id)
-    setNotice('Project saved in this browser.')
+    const payload = { request: result.original_request, result, brief, briefEdits, deliverables }
+    const project = { id, title, savedAt: existing?.savedAt || new Date().toISOString(), updatedAt: new Date().toISOString(), ...payload, remoteId: existing?.remoteId, accessToken: existing?.accessToken }
+    try {
+      let response = await fetch(existing?.remoteId ? `${API_BASE_URL}/api/briefs/${existing.remoteId}` : `${API_BASE_URL}/api/briefs`, {
+        method: existing?.remoteId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json', ...(existing?.accessToken ? { 'X-Project-Token': existing.accessToken } : {}) },
+        body: JSON.stringify({ data: payload }),
+      })
+      // A browser workspace may contain a cloud ID from another backend.
+      // If that record is absent here, create a fresh cloud record instead.
+      if (response.status === 404 && existing?.remoteId) {
+        response = await fetch(`${API_BASE_URL}/api/briefs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: payload }),
+        })
+      }
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || `Save request failed (HTTP ${response.status}).`)
+      if (!data.id && !existing?.remoteId) throw new Error('The server response did not include a project ID.')
+      project.remoteId = data.id || existing.remoteId
+      project.accessToken = data.access_token || existing.accessToken
+      project.version = data.version
+      setSaveFeedback('Saved to cloud and this browser.')
+      setSaveFeedbackType('success')
+      setNotice('Project saved to cloud and this browser.')
+    } catch (err) {
+      setSaveFeedback(`Cloud save failed: ${err.message} A browser copy was kept on this device only.`)
+      setSaveFeedbackType('error')
+      setNotice(`Cloud save failed: ${err.message} Your browser copy is preserved.`)
+    } finally {
+      setProjects(current => [project, ...current.filter(item => item.id !== id)])
+      setActiveProjectId(id)
+      setSavingProject(false)
+    }
   }
-  const openProject = (project) => {
-    setActiveProjectId(project.id); setRequest(project.request || ''); setResult(project.result)
-    setBrief(project.brief || {}); setBriefEdits(project.briefEdits || {}); setDeliverables(project.deliverables || []); setNotice(''); setReviewConfirmed(false)
-    setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+  const openProject = async (project) => {
+    if (openingProjectId) return
+    const requestId = ++openProjectRequestRef.current
+    setOpeningProjectId(project.id)
+    let selected = project
+    try {
+      if (project.remoteId && project.accessToken) {
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/briefs/${project.remoteId}`, { headers: { 'X-Project-Token': project.accessToken } })
+          const data = await response.json().catch(() => ({}))
+          if (!response.ok) throw new Error(data.detail || 'Could not retrieve cloud project.')
+          selected = { ...project, ...data.data }
+        } catch (err) {
+          if (requestId === openProjectRequestRef.current) {
+            setNotice(`Opened browser copy: ${err.message}`)
+          }
+        }
+      }
+      // A newer workspace action (for example, Start a new project) cancels
+      // this pending open so its late response cannot overwrite newer state.
+      if (requestId !== openProjectRequestRef.current) return
+      setActiveProjectId(project.id)
+      setRequest(selected.request || '')
+      setResult(selected.result || null)
+      setBrief(selected.brief || {})
+      setBriefEdits(selected.briefEdits || {})
+      setDeliverables(selected.deliverables || [])
+      setReviewConfirmed(false)
+      setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
+    } finally {
+      if (requestId === openProjectRequestRef.current) setOpeningProjectId(null)
+    }
   }
+
   const startNewProject = () => {
+    // Invalidate any pending cloud-project fetch before clearing the workspace.
+    cancelPendingProjectOpen()
     setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const deleteProject = (id) => {
+  const deleteProject = async (id) => {
+    if (openingProjectId === id) cancelPendingProjectOpen()
+    const project = projects.find(item => item.id === id)
+    if (project?.remoteId && project?.accessToken) {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/briefs/${project.remoteId}`, { method: 'DELETE', headers: { 'X-Project-Token': project.accessToken } })
+        if (!response.ok) throw new Error('Cloud delete failed.')
+      } catch (err) {
+        setNotice(`${err.message} The browser copy was kept.`)
+        return
+      }
+    }
     setProjects(current => current.filter(project => project.id !== id))
     if (activeProjectId === id) setActiveProjectId(null)
   }
 
+  const activeSavedProject = projects.find(project => project.id === activeProjectId && project.remoteId && project.accessToken)
+
+  const loadProjectVersions = async () => {
+    if (!activeSavedProject) return
+    setVersionsLoading(true)
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}/versions`, { headers: { 'X-Project-Token': activeSavedProject.accessToken } })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Could not load version history.')
+      setProjectVersions(Array.isArray(data.versions) ? data.versions : [])
+      setNotice('Version history loaded.')
+    } catch (err) {
+      setNotice(err.message || 'Could not load version history.')
+    } finally {
+      setVersionsLoading(false)
+    }
+  }
+
+  const restoreProjectVersion = async (version) => {
+    if (!activeSavedProject || restoringVersion !== null) return
+    cancelPendingProjectOpen()
+    setRestoringVersion(version)
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}/restore`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Project-Token': activeSavedProject.accessToken },
+        body: JSON.stringify({ version }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Could not restore this version.')
+      const restored = data.data || {}
+      setRequest(restored.request || '')
+      setResult(restored.result || null)
+      setBrief(restored.brief || {})
+      setBriefEdits(restored.briefEdits || {})
+      setDeliverables(restored.deliverables || [])
+      setProjectVersions([])
+      setNotice(`Restored version ${version}. Save again to create a new version.`)
+      setReviewConfirmed(false)
+    } catch (err) {
+      setNotice(err.message || 'Could not restore this version.')
+    } finally {
+      setRestoringVersion(null)
+    }
+  }
+  const submitClientAnswer = async (item, index) => {
+    const answer = String(clientAnswers[index] || '').trim()
+    if (reconcilingAnswers[index]) return
+    if (!answer) {
+      setReconciliationFeedback(current => ({ ...current, [index]: { type: 'error', message: 'Enter the client’s answer first.' } }))
+      return
+    }
+    if (!activeSavedProject) {
+      setReconciliationFeedback(current => ({ ...current, [index]: { type: 'error', message: 'Save this project to the cloud first. Then you can reconcile the reply and create a version snapshot.' } }))
+      return
+    }
+    cancelPendingProjectOpen()
+    setReconcilingAnswers(current => ({ ...current, [index]: true }))
+    setReconciliationFeedback(current => ({ ...current, [index]: { type: 'info', message: 'Reconciling the linked field…' } }))
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}/reconcile`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Project-Token': activeSavedProject.accessToken },
+        body: JSON.stringify({ linked_gap: item.linked_gap, question: item.question, answer }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(data.detail || 'Could not reconcile this client reply.')
+      setBrief(data.data.brief || {})
+      setResult(data.data.result || result)
+      setProjects(current => current.map(project => project.id === activeProjectId ? { ...project, ...data.data, version: data.version } : project))
+      setProjectVersions([])
+      setClientAnswers(current => ({ ...current, [index]: '' }))
+      setReconciliationFeedback(current => ({
+        ...current,
+        [index]: { type: 'success', before: data.reconciliation.before, after: data.reconciliation.after, field: data.reconciliation.field, version: data.version },
+      }))
+      setNotice(`Client reply reconciled. Version ${data.version} was saved.`)
+      setReviewConfirmed(false)
+    } catch (err) {
+      setReconciliationFeedback(current => ({ ...current, [index]: { type: 'error', message: err.message || 'Could not reconcile this client reply.' } }))
+    } finally {
+      setReconcilingAnswers(current => ({ ...current, [index]: false }))
+    }
+  }
+  const exportProjectPdf = async () => {
+    if (!activeSavedProject || exportingPdf) return
+    setExportingPdf(true)
+    try {
+      // Persist the exact visible workspace state before exporting, so the PDF
+      // cannot silently lag behind edits or deliverable checkbox changes.
+      const payload = { request: result?.original_request || request, result, brief, briefEdits, deliverables }
+      const headers = { 'Content-Type': 'application/json', 'X-Project-Token': activeSavedProject.accessToken }
+      const saveResponse = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}`, {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({ data: payload }),
+      })
+      const savedData = await saveResponse.json().catch(() => ({}))
+      if (!saveResponse.ok) throw new Error(savedData.detail || 'Could not save the latest edits before PDF export.')
+      setProjects(current => current.map(project => project.id === activeProjectId
+        ? { ...project, ...payload, version: savedData.version, updatedAt: new Date().toISOString() }
+        : project))
+
+      const response = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}/export`, {
+        headers: { 'X-Project-Token': activeSavedProject.accessToken },
+      })
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data.detail || 'PDF export failed.')
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'brief-lens-project.pdf'
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      setNotice('Latest edits saved and PDF export downloaded.')
+    } catch (err) {
+      setNotice(err.message || 'PDF export failed.')
+    } finally {
+      setExportingPdf(false)
+    }
+  }
   const originalRequest = result?.original_request
 
   useEffect(() => {
@@ -129,6 +414,7 @@ function App() {
 
   const analyzeBrief = async (event) => {
     event.preventDefault()
+    cancelPendingProjectOpen()
     if (request.trim().length < 10) {
       setError('Please enter at least 10 characters describing your project.')
       return
@@ -246,16 +532,56 @@ function App() {
       setNotice('Clipboard access was blocked. Please select and copy the text manually.')
     }
   }
-  const copyBrief = () => copyText(Object.entries(brief).map(([key, value]) => `${key.replaceAll('_', ' ')}: ${value || 'TBC'}${briefEdits[key] ? '\n[User-edited; not verified against the original request]' : ''}`).join('\n\n'), 'Project brief')
-  const copyChecklist = () => {
-    const requirements = (result.requirements || []).map(item => `${item.status}: ${item.text}\nSource: ${item.source_quote || 'Not provided'}${item.reason ? `\nReason: ${item.reason}` : ''}`)
-    const missing = (result.missing_fields || []).map(item => `Missing: ${item.field} — ${item.value || 'TBC'} (${item.priority})`)
-    const blockers = (result.critical_blockers || []).map(item => `Critical blocker: ${item}`)
-    const outputs = deliverables.map(item => `Deliverable: [${item.done ? 'x' : ' '}] ${item.item} — ${item.desc}`)
-    copyText([...requirements, ...missing, ...blockers, ...outputs].join('\n\n'), 'Checklist')
-  }
-  const copyQuestions = () => copyText((result.client_questions || []).map((item, index) => `${index + 1}. [${item.priority}] ${item.question}\nLinked gap: ${item.linked_gap}`).join('\n\n'), 'Client questions')
+  const formatEditableBrief = () =>
+    Object.entries(brief).map(([key, value]) =>
+      `${key.replaceAll('_', ' ')}: ${value || 'TBC'}${briefEdits[key] ? '\n[User-edited; not verified against the original request]' : ''}`
+    ).join('\n\n')
 
+  const copyBrief = () =>
+    copyText(formatEditableBrief(), 'Project brief')
+
+  const copyChecklist = () => {
+    const requirements = (result.requirements || []).map(item =>
+      `${item.status}: ${item.text}\nSource: ${item.source_quote || 'Not provided'}${item.reason ? `\nReason: ${item.reason}` : ''}`
+    )
+    const missing = (result.missing_fields || []).map(item =>
+      `Missing: ${item.field} - ${item.value || 'TBC'} (${item.priority})`
+    )
+    const blockers = (result.critical_blockers || []).map(item =>
+      `Critical blocker: ${item}`
+    )
+    const outputs = deliverables.map(item =>
+      `Deliverable: [${item.done ? 'x' : ' '}] ${item.item} - ${item.desc}`
+    )
+
+    const editedBrief = [
+      'CURRENT EDITABLE BRIEF',
+      'These are the latest workspace values. User-edited fields are not verified against the original request.',
+      formatEditableBrief(),
+    ].join('\n\n')
+
+    copyText(
+      [...requirements, ...missing, ...blockers, ...outputs, editedBrief].join('\n\n'),
+      'Checklist'
+    )
+  }
+
+  const copyQuestions = () => {
+    const clientQuestions = (result.client_questions || []).map((item, index) =>
+      `${index + 1}. [${item.priority}] ${item.question}\nLinked gap: ${item.linked_gap}\nStatus: ${item.answered ? 'Answered' : 'Awaiting client reply'}${item.answered ? `\nClient answer: ${item.answer || 'No answer recorded'}` : ''}`
+    )
+
+    const editedBrief = [
+      'CURRENT EDITABLE BRIEF',
+      'These are the latest workspace values. User-edited fields are not verified against the original request.',
+      formatEditableBrief(),
+    ].join('\n\n')
+
+    copyText(
+      [...clientQuestions, editedBrief].join('\n\n'),
+      'Client questions'
+    )
+  }
   const requirements = result?.requirements || []
   const confirmed = requirements.filter(item => item.status === 'Confirmed')
   const unclear = requirements.filter(item => item.status !== 'Confirmed')
@@ -300,7 +626,7 @@ function App() {
         <div className="workspace-intro"><div><span className="section-kicker">YOUR WORKSPACE</span><h2 id="input-heading">Let’s make sense of it.</h2><p>Start by sharing the client’s original words. We’ll organise the details without guessing what they meant.</p></div><div className="workspace-badge"><span>✳</span> Your brief, made clearer</div></div>
         {syncedProjects.length > 0 && <section className="saved-projects panel" aria-label="Saved projects">
           <div className="saved-projects-head"><div><span className="field-label">YOUR LIBRARY</span><h3>Saved projects <span>{projects.length}</span></h3></div><button className="secondary-button" type="button" onClick={startNewProject}>＋ New project</button></div>
-          <div className="saved-project-list">{syncedProjects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)}><strong>{project.title}</strong><small>Updated {new Date(project.updatedAt || project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
+          <div className="saved-project-list">{syncedProjects.map(project => <article className="saved-project-row" key={project.id}><button className="saved-project-open" type="button" onClick={() => openProject(project)} disabled={Boolean(openingProjectId)} aria-busy={openingProjectId === project.id}><strong>{openingProjectId === project.id ? "Opening…" : project.title}</strong><small>Updated {new Date(project.updatedAt || project.savedAt).toLocaleDateString()}</small></button><button className="saved-project-delete" type="button" aria-label={`Delete ${project.title}`} onClick={() => deleteProject(project.id)}>Delete</button></article>)}</div>
         </section>}
         <div className="input-panel panel">
           <div className="panel-heading"><div><span className="field-label">PROJECT REQUEST</span><h3>What does the client need?</h3></div><button className="sample-button" type="button" onClick={() => { setRequest(SAMPLE_REQUEST); setError('') }}>Try a sample <span>↗</span></button></div>
@@ -317,8 +643,10 @@ function App() {
       </section>
 
       {result && (
-        <div className="report" aria-live="polite" ref={reportRef}>
-          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2>A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject}>Save project</button><button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+        <section className="report" aria-labelledby="report-heading" ref={reportRef}>
+          <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2 id="report-heading">A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject} disabled={savingProject}>{savingProject ? 'Saving…' : 'Save project'}</button>{activeSavedProject && <><button className="secondary-button" type="button" onClick={exportProjectPdf} disabled={exportingPdf} aria-busy={exportingPdf}>{exportingPdf ? "Exporting…" : "Export PDF"}</button><button className="secondary-button" type="button" onClick={loadProjectVersions} disabled={versionsLoading}>{versionsLoading ? 'Loading history…' : 'Version history'}</button></>}<button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
+          {projectVersions.length > 0 && <section className="panel saved-projects" aria-label="Project version history"><div className="saved-projects-head"><div><span className="field-label">CLOUD HISTORY</span><h3>Saved versions <span>{projectVersions.length}</span></h3><p className="version-history-help">Each entry is a saved snapshot. The summary compares it with the next newer version.</p></div><button className="secondary-button" type="button" onClick={() => setProjectVersions([])}>Close</button></div><div className="saved-project-list">{projectVersions.map((item, index) => <article className="saved-project-row version-history-row" key={item.version}><div className="version-history-detail"><div className="version-history-title"><strong>{getVersionTitle(item, projectVersions[index + 1], index)}</strong>{index === 0 && <span className="version-latest">Most recent</span>}</div><small>{new Date(item.created_at).toLocaleString()}</small><ul>{describeVersionChange(item, projectVersions[index - 1]).map((change, changeIndex) => <li key={changeIndex}>{change}</li>)}</ul><small className="version-restore-note">Restoring replaces the current workspace with this snapshot.</small></div><button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)} disabled={restoringVersion !== null} aria-busy={restoringVersion === item.version}>{restoringVersion === item.version ? "Restoring…" : "Restore this snapshot"}</button></article>)}</div></section>}
+          {saveFeedback && <p className={`feedback ${saveFeedbackType}`} role={saveFeedbackType === 'error' ? 'alert' : 'status'} aria-live={saveFeedbackType === 'error' ? 'assertive' : 'polite'}>{saveFeedback}</p>}
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
@@ -347,7 +675,7 @@ function App() {
             {deliverables.length === 0 ? <p className="empty-state">No deliverables were identified.</p> : deliverables.map(item => <label className="deliverable-row" key={item.id}><input type="checkbox" checked={item.done} onChange={event => { setReviewConfirmed(false); setDeliverables(current => current.map(deliverable => deliverable.id === item.id ? { ...deliverable, done: event.target.checked } : deliverable)) }} /><span><strong>{item.item}</strong><small>{item.desc}</small></span></label>)}
           </section>
           <section className="panel report-section" id="questions"><div className="card-title"><span className="number-tag">05</span><div><h3>Questions for the client</h3><p>Prioritised follow-ups connected to unresolved details.</p></div></div>
-            {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div></div></article>)}
+            {questions.length === 0 ? <p className="empty-state">No follow-up questions were generated.</p> : questions.map((item, index) => <article className="question-row" key={index}><span className="question-index">{String(index + 1).padStart(2, '0')}</span><div><p>{item.question}</p><div className="question-meta"><span className={item.priority === 'high' ? 'priority high' : 'priority'}>{item.priority} priority</span><span>Linked gap: {item.linked_gap}</span></div>{item.answered ? <><p className="review-note">Client answered: {item.answer}</p>{reconciliationFeedback[index]?.type === 'success' && <p className="feedback success" role="status">Before: {reconciliationFeedback[index].before || 'TBC'} → After: {reconciliationFeedback[index].after}. Updated only “{reconciliationFeedback[index].field}” and saved version {reconciliationFeedback[index].version}.</p>}</> : <div className="client-answer-form"><label className="field-label" htmlFor={`client-answer-${index}`}>CLIENT REPLY</label><textarea id={`client-answer-${index}`} rows={2} value={clientAnswers[index] || ''} placeholder="Enter the client’s answer…" onChange={event => setClientAnswers(current => ({ ...current, [index]: event.target.value }))} /><button className="secondary-button" type="button" onClick={() => submitClientAnswer(item, index)} disabled={!clientAnswers[index]?.trim() || reconcilingAnswers[index]} aria-busy={Boolean(reconcilingAnswers[index])}>{reconcilingAnswers[index] ? "Reconciling…" : "Reconcile answer"}</button>{reconciliationFeedback[index] && <p className={`feedback ${reconciliationFeedback[index].type === 'error' ? 'error' : 'success'}`} role={reconciliationFeedback[index].type === 'error' ? 'alert' : 'status'}>{reconciliationFeedback[index].message}</p>}</div>}</div></article>)}
           </section>
           <section className="panel brief-panel" id="editable-brief"><div className="card-title"><span className="number-tag">06</span><div><h3>Your editable project brief</h3><p>Make changes here before copying or sharing.</p></div></div>
             <div className="brief-fields">{Object.entries(brief).map(([key, value]) => <label className="brief-field" key={key}><span>{key.replaceAll('_', ' ')}{briefEdits[key] && <small className="edit-provenance">User-edited · not source-verified</small>}</span><textarea rows={2} value={value || ''} placeholder="TBC — confirm with the client" onChange={event => updateBriefField(key, event.target.value)} onBlur={event => syncEditedOverview(key, event.currentTarget.value)} /></label>)}</div>
@@ -356,7 +684,7 @@ function App() {
             <p className="review-note">Confirming review enables copying; it does not make AI output an agreed project specification. Obtain client agreement separately.</p>
           </section>
           <div className="report-end"><span>BRIEFLENS · PROJECT CLARITY WORKSPACE</span><button className="text-button" type="button" onClick={startNewProject}>＋ Start a new project</button></div>
-        </div>
+        </section>
       )}
       <footer className="footer"><a className="footer-brand" href="#"><img src="/brief-lens-mark.svg" alt="" /> Brief<span>Lens</span></a><span>Clearer briefs. Better beginnings.</span><a href="#workspace">Back to workspace ↑</a></footer>
     </main>

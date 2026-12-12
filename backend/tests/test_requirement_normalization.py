@@ -71,3 +71,19 @@ def test_detects_conflicting_deadlines_with_mixed_date_formats():
     assert has_conflicting_deadlines(
         "Launch by 15 December 2026. Final delivery deadline is December 20, 2026."
     )
+
+
+def test_explicit_page_count_does_not_remain_an_open_page_count_gap():
+    from app.rules.question_generation import canonical_gap
+
+    source = "Build a website for a bakery with 4 pages, online ordering, and a contact form."
+    page_count = extract_explicit_page_count(source)
+    missing = [
+        {"field": "Number of pages", "value": "TBC", "priority": "high"},
+        {"field": "Payment method", "value": "TBC", "priority": "high"},
+    ]
+    if page_count:
+        missing = [item for item in missing if canonical_gap(item["field"]) != "pages"]
+
+    assert page_count == "4 pages"
+    assert [item["field"] for item in missing] == ["Payment method"]

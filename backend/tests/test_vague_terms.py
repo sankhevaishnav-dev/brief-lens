@@ -199,6 +199,30 @@ def test_design_preferences_are_preserved_when_request_has_no_subjective_style_w
     assert result["design_preferences"] == "Blue and white colour palette"
 
 
+def test_modern_and_quickly_leave_only_clear_website_core_confirmed():
+    request = "Build a modern website quickly."
+    requirements = [{
+        "text": request,
+        "status": "Confirmed",
+        "source_quote": request,
+        "verification_status": "quote_found",
+        "reason": "",
+    }]
+
+    result = apply_vague_terms_to_requirements(
+        requirements,
+        detect_vague_terms(request),
+    )
+
+    confirmed = [item for item in result if item["status"] == "Confirmed"]
+    unclear = [item for item in result if item["status"] == "Unclear"]
+    assert len(confirmed) == 1
+    assert confirmed[0]["text"] == "Build a website"
+    assert confirmed[0]["source_quote"] == "website"
+    assert confirmed[0]["source_quote"] in request
+    assert {item["source_quote"] for item in unclear} == {"modern", "quickly"}
+
+
 def test_subjective_design_modifiers_do_not_downgrade_explicit_website_requirement():
     request = "Create a website with a simple, premium design."
     requirements = [{
@@ -223,3 +247,84 @@ def test_subjective_design_modifiers_do_not_downgrade_explicit_website_requireme
     assert confirmed[0]["source_quote"] in request
     assert {item["source_quote"] for item in unclear} == {"simple", "premium"}
     assert all(item["verification_status"] == "quote_found" for item in unclear)
+
+
+def test_compound_design_phrase_is_split_into_individually_explained_vague_terms():
+    requirements = [{
+        "text": "simple, premium design",
+        "status": "Unclear",
+        "source_quote": "simple, premium design",
+        "verification_status": "quote_found",
+        "reason": "The intended premium design direction is subjective and needs concrete examples or criteria.",
+    }]
+
+    result = apply_vague_terms_to_requirements(
+        requirements,
+        detect_vague_terms("Create a website with a simple, premium design."),
+    )
+
+    unclear = {
+        item["source_quote"]: item
+        for item in result
+        if item["status"] == "Unclear"
+    }
+    assert set(unclear) == {"simple", "premium"}
+    assert "simplicity" in unclear["simple"]["reason"]
+    assert "subjective" in unclear["premium"]["reason"]
+    assert all(item["verification_status"] == "quote_found" for item in unclear.values())
+
+
+def test_bakery_compound_request_keeps_explicit_scope_and_flags_vague_modifiers():
+    request = "Need a website for my bakery, modern look, online orders, by next month."
+    requirements = [
+        {
+            "text": "Need a website for my bakery",
+            "status": "Unclear",
+            "source_quote": request,
+            "verification_status": "quote_found",
+            "reason": "This is a relative deadline; an exact calendar date is required.",
+        },
+        {
+            "text": "modern look",
+            "status": "Confirmed",
+            "source_quote": request,
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+        {
+            "text": "online orders",
+            "status": "Confirmed",
+            "source_quote": request,
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+        {
+            "text": "by next month",
+            "status": "Confirmed",
+            "source_quote": request,
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+    ]
+
+    result = apply_vague_terms_to_requirements(
+        requirements,
+        detect_vague_terms(request),
+    )
+
+    confirmed_texts = {
+        item["text"] for item in result if item["status"] == "Confirmed"
+    }
+    unclear_texts = {
+        item["text"] for item in result if item["status"] == "Unclear"
+    }
+
+    assert "Need a website for my bakery" in confirmed_texts
+    assert "online orders" in confirmed_texts
+    assert "modern look" in unclear_texts
+    assert "by next month" in unclear_texts
+
+    for item in result:
+        assert item["source_quote"] in request
+        assert item["verification_status"] == "quote_found"
+

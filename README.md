@@ -14,13 +14,17 @@ BriefLens turns informal client project requests into structured, reviewable pro
 - Generate follow-up questions linked to unresolved fields.
 - Review deliverables and edit the generated project brief.
 - Copy the brief, checklist and questions separately.
-- Save and reopen projects in the current browser workspace.
+- Save projects to server-side persistent storage and reopen them from the current browser workspace.
+- Keep a browser-local workspace index/cache for saved project references.
+- Reconcile client replies against open gaps and record version snapshots.
+- Browse and restore earlier project versions.
+- Export the saved project, including the latest edits and client replies, as a PDF.
 
 ## Live application
 
 Production frontend: https://brief-lens-nine.vercel.app
 
-Production backend: https://brief-lens-api.onrender.com
+Production backend: https://brief-lens-api-625x.onrender.com
 
 The live frontend and backend have been exercised together. On 8 December 2026, the mobile-app regression request explicitly stating that budget and authentication were “not yet decided” returned both fields as **Unclear**, kept them in the open decisions as **TBC**, and preserved the source quote. This verifies that specific production regression scenario; it is not a complete independent audit of every project type or failure mode. See [Testing](docs/testing.md) for the evidence and limitations.
 
@@ -105,7 +109,24 @@ npm.cmd run dev
 
 Open the local URL printed by Vite (normally `http://localhost:5173`).
 
-## API
+## Saved projects and API
+
+Saved projects are stored by the backend. When `DATABASE_URL` is configured, the storage layer uses PostgreSQL (Neon in the hosted deployment); without it, local development uses SQLite. The browser keeps workspace state and saved-project references in `localStorage`, including the project ID and access token needed to reopen that project from the same browser profile. This browser-local data is not itself the authoritative project database. Keep access to the browser profile private because the project access token is stored there.
+
+The project API currently provides:
+
+| Method | Route | Purpose |
+|---|---|---|
+| `POST` | `/api/briefs` | Create a saved project and return its access token |
+| `GET` | `/api/briefs/{project_id}` | Retrieve a saved project |
+| `PATCH` | `/api/briefs/{project_id}` | Update a saved project and create a version |
+| `DELETE` | `/api/briefs/{project_id}` | Delete a saved project |
+| `POST` | `/api/briefs/{project_id}/reconcile` | Apply a client answer to a still-open linked gap |
+| `GET` | `/api/briefs/{project_id}/versions` | List saved versions |
+| `POST` | `/api/briefs/{project_id}/restore` | Restore a prior version |
+| `GET` | `/api/briefs/{project_id}/export` | Export the saved project as PDF |
+
+Project retrieval, update, deletion, reconciliation, version listing/restoration and PDF export require the `X-Project-Token` header. The backend stores a hash of this token rather than the raw token. A project token is a bearer credential: anyone who obtains it may be able to access that project. The application does not currently describe multi-user accounts or role-based access control.
 
 ### `POST /api/briefs/analyze`
 
@@ -150,7 +171,7 @@ Never commit actual API keys or environment files. Variables prefixed with `VITE
 
 ## Privacy and responsible use
 
-Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if the independent fallback is configured and invoked. The frontend saves workspace data, including saved projects, in this browser's `localStorage`; this is browser-local persistence, not a server-side account or cloud-sync feature. Anyone with access to the same browser profile may be able to view that stored workspace. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review generated output with the client before sharing or treating it as an agreed specification.
+Pasted request text is sent to Gemini for primary analysis and may be sent to Groq if the independent fallback is configured and invoked. The backend stores saved project payloads in PostgreSQL when `DATABASE_URL` is configured (Neon in the hosted deployment), or SQLite for local development without that setting. The browser also stores workspace state and saved-project references, including the project access token, in `localStorage`. Server-side project data is therefore not limited to the browser, but reopening a project from the UI currently depends on the saved reference/token in that browser profile. Anyone with access to that browser profile may be able to use the stored token to access the project. Keep the browser profile private and do not share project tokens. Do not use shared/public browser profiles for confidential work, and do not paste unnecessary confidential, personal or sensitive information. Do not assume provider retention or deletion behaviour from this application. Review generated output with the client before sharing or treating it as an agreed specification.
 
 ## Known limitations
 
@@ -169,6 +190,8 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 - [Evaluation case definitions and metric formulas](docs/evaluation-set.md)
 - [Demo script](docs/demo-script.md)
 - [Issue and submission-evidence log](docs/bug-log.md)
+- [Round 3 completion guide and step-by-step checklist](docs/round3-completion-guide.md)
+- [Round 3 measured evaluation evidence](docs/round3-evaluation-evidence.md)
 
 ## Contribution and disclosure
 

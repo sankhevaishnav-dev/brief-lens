@@ -432,3 +432,18 @@ The focused run of `backend/tests/test_ai_service_retries.py` after pulling comm
 **Fix committed:** `5957510` and follow-up `3d19e45` correct both ends of the pattern to use Python's actual word-boundary token (`\b`). The existing regression test checks that both budget and authentication remain **Unclear**, retain their verified source quotes, explain that the decisions are not yet settled, and remain in the Missing/TBC list.
 
 **Verification status — superseded by the 8 December 2026 current-status update at the top of this document:** the project developer subsequently reported that the full backend suite passed **120 tests with 1 warning**, that the focused regression tests passed, and that the production mobile-app scenario was retested with both budget and authentication remaining **Unclear/TBC**. This is developer-reported evidence; the exact focused-test command/output and captured production artifacts were not supplied. The earlier pending status above is historical and must not be treated as current.
+
+
+## Round 3 status update — 12 December 2026
+
+The Round 3 evidence record is maintained separately in [round3-evaluation-evidence.md](round3-evaluation-evidence.md). The team-reported 12 December run submitted 10 labelled cases: 9 completed model analyses, 1 expected rejection and 0 runner errors. This is an execution summary only; it is not a quote-verification, gap-coverage, or conflict-accuracy score. Do not combine it with the historical 7–9 December test snapshots above.
+
+The team reports that the following production workflows have been exercised successfully: save and reopen a project, PDF export, client-reply reconciliation, readable version history, restore, and multiple distinct version changes. These are reported manual feature checks, not independent browser automation or a user study.
+
+Still outstanding for a defensible Round 3 evaluation:
+- Preserve and attach the raw per-case JSON for the 12 December run.
+- Annotate expected versus actual results for T01–T10.
+- Calculate quote verification, gap coverage, conflict precision/recall, processing-time median/range, and editable-output rate from recorded item-level data.
+- Capture the tested commit/build identifiers and any screenshots or traces actually collected.
+
+See [Round 3 task guide](round3-task-guide.md) for the step-by-step completion procedure. Earlier dated entries in this document are historical snapshots and should not be presented as the latest Round 3 results.
