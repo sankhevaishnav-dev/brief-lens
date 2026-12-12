@@ -68,3 +68,63 @@ def filter_missing_fields_to_checklist(
             and explicit_feature_evidence
         )
     ]
+
+
+
+def sanitize_unsupported_generic_website_inferences(
+    brief: dict,
+    deliverables: list,
+    original_request: str,
+) -> tuple[dict, list]:
+    """Remove generic audience/objective and functionality claims not stated by the client."""
+    import re
+
+    text = str(original_request)
+    broad_website_request = bool(re.search(
+        r"\\b(?:build|create|make|develop|need|want)\\b[^.!?\\n]{0,120}\\bwebsite\\b",
+        text,
+        re.IGNORECASE,
+    ))
+    if not broad_website_request:
+        return brief, deliverables
+
+    # These stock phrases infer an audience or objective from the fact that a
+    # business website was requested. Preserve any client-specified alternatives.
+    audience = str(brief.get("target_audience", "")).strip()
+    if audience and re.search(
+        r"^(?:customers|potential customers|visitors)\\s+of\\s+(?:the|this|our|their)\\s+",
+        audience,
+        re.IGNORECASE,
+    ):
+        brief["target_audience"] = ""
+
+    objective = str(brief.get("objectives", "")).strip()
+    if objective and re.search(
+        r"^(?:provide|establish|create)\\s+(?:an?\\s+)?(?:online presence|digital presence)\\b",
+        objective,
+        re.IGNORECASE,
+    ):
+        brief["objectives"] = ""
+
+    # A generic request for a website does not establish that it will be
+       fully functional. Only neutralize this stock promise when no concrete
+    # website capability is named in the source request.
+    explicit_capability = re.search(
+        r"\\b(gallery|contact form|booking|reservation|online orders?|e-?commerce|"
+        r"shopping cart|checkout|login|authentication|payment|search|"
+        r"product listing|appointment|dashboard|blog)\\b",
+        text,
+        re.IGNORECASE,
+    )
+    if not explicit_capability:
+        for item in deliverables or []:
+            description = str(item.get("desc", ""))
+            if re.search(
+                r"\\b(?:fully\\s+)?functional\\s+website\\b|"
+                r"\\bcomplete\\s+(?:end[- ]to[- ]end\\s+)?website\\b",
+                description,
+                re.IGNORECASE,
+            ):
+                item["desc"] = "Website deliverable; functionality and detailed scope to be confirmed."
+
+    return brief, deliverables
