@@ -37,3 +37,12 @@ def test_payment_conflict_detector_does_not_flag_negative_only_functionality():
         "Online payment functionality must not be included in the website."
     )
     assert detect_payment_policy_conflict(text) is None
+
+def test_payment_conflict_detector_does_not_flag_negated_include_wording():
+    requests = [
+        "Build a website. Do not include online payments.",
+        "Build a website. The website must not include online payments.",
+    ]
+    for text in requests:
+        assert detect_payment_policy_conflict(text) is None
+
