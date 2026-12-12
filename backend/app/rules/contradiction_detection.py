@@ -24,7 +24,7 @@ def detect_payment_policy_conflict(original_text: str) -> dict | None:
     """Find explicit opposing online-payment instructions and preserve both quotes."""
     clauses = [
         clause.strip()
-        for clause in re.split(r"(?<=[.!?])\\s+|[;\\n]+", original_text)
+        for clause in re.split(r"(?<=[.!?])\s+|[;\n]+", original_text)
         if clause.strip()
     ]
     # A negated clause must never satisfy the positive side merely because it
