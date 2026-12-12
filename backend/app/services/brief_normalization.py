@@ -99,6 +99,14 @@ def sanitize_unsupported_generic_website_inferences(
         brief["target_audience"] = ""
 
     objective = str(brief.get("objectives", "")).strip()
+    if objective and re.search(
+        r"^(?:provide|establish|create)\\s+(?:an?\\s+)?(?:online presence|digital presence)\\b",
+        objective,
+        re.IGNORECASE,
+    ):
+        brief["objectives"] = ""
+        objective = ""
+
     # Subjective visual adjectives do not establish a business objective.
     if objective and re.fullmatch(
         r"(?:deliver|create|build|provide)\s+(?:a\s+)?"
