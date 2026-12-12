@@ -173,8 +173,21 @@ def get_project(project_id: str, access_token: str) -> dict[str, Any] | None:
     }
 
 
-def update_project(project_id: str, access_token: str, payload: dict[str, Any]) -> dict[str, Any] | None:
-    """Authorize and allocate a unique version while holding a row lock."""
+class ProjectVersionConflict(Exception):
+    """Raised when a write is based on a stale project snapshot."""
+
+
+def update_project(
+    project_id: str,
+    access_token: str,
+    payload: dict[str, Any],
+    expected_version: int | None = None,
+) -> dict[str, Any] | None:
+    """Authorize and allocate a unique version while holding a row lock.
+
+    When expected_version is supplied, reject stale snapshots instead of
+    allowing a later whole-payload write to overwrite an intervening update.
+    """
     now = _now()
     serialized = json.dumps(payload, ensure_ascii=False)
     with _connection() as connection:
@@ -188,6 +201,10 @@ def update_project(project_id: str, access_token: str, payload: dict[str, Any]) 
             row["token_hash"], _token_hash(access_token)
         ):
             return None
+        if expected_version is not None and row["version"] != expected_version:
+            raise ProjectVersionConflict(
+                f"Expected project version {expected_version}, found {row['version']}."
+            )
         next_version = row["version"] + 1
         _execute(
             connection,
