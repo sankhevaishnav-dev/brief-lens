@@ -14,10 +14,10 @@ def test_payment_functionality_include_exclude_wording_is_detected():
     assert conflict is not None
     assert conflict["field"] == "Payment method"
     assert conflict["positive_quote"] == (
-        "The website must include online payment functionality so customers can pay for their orders"
+        "The website must include online payment functionality so customers can pay for their orders."
     )
     assert conflict["negative_quote"] == (
-        "Online payment functionality must not be included in the website"
+        "Online payment functionality must not be included in the website."
     )
     assert conflict["positive_quote"] in text
     assert conflict["negative_quote"] in text
