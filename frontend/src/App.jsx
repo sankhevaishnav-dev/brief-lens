@@ -39,6 +39,47 @@ const writeStoredValue = (key, value) => {
   }
 }
 
+function describeVersionChange(item, newerItem) {
+  const data = item?.data || {}
+  const newer = newerItem?.data || null
+  const brief = data.brief || {}
+  const result = data.result || {}
+  const request = data.request || result.original_request || ''
+  const changes = []
+
+  if (!newer) {
+    changes.push('Initial saved project snapshot')
+    if (request) changes.push('Original project request recorded')
+    const count = Array.isArray(result.requirements) ? result.requirements.length : 0
+    if (count) changes.push(`${count} extracted requirements`)
+    return changes.slice(0, 3)
+  }
+
+  const oldBrief = data.brief || {}
+  const newBrief = newer.brief || {}
+  const changedFields = [...new Set([...Object.keys(oldBrief), ...Object.keys(newBrief)])]
+    .filter(key => String(oldBrief[key] ?? '') !== String(newBrief[key] ?? ''))
+  if (changedFields.length) changes.push(`Brief fields changed: ${changedFields.slice(0, 2).map(key => key.replaceAll('_', ' ')).join(', ')}${changedFields.length > 2 ? ` +${changedFields.length - 2} more` : ''}`)
+
+  const oldMissing = new Set((result.missing_fields || []).map(field => String(field.field || field)))
+  const newMissing = new Set(((newer.result || {}).missing_fields || []).map(field => String(field.field || field)))
+  const resolved = [...oldMissing].filter(field => !newMissing.has(field))
+  const newlyMissing = [...newMissing].filter(field => !oldMissing.has(field))
+  if (resolved.length) changes.push(`Open decisions resolved: ${resolved.slice(0, 2).join(', ')}`)
+  if (newlyMissing.length) changes.push(`New open decisions: ${newlyMissing.slice(0, 2).join(', ')}`)
+
+  const oldResponses = Array.isArray(data.client_responses) ? data.client_responses.length : 0
+  const newResponses = Array.isArray(newer.client_responses) ? newer.client_responses.length : 0
+  if (newResponses > oldResponses) changes.push(`${newResponses - oldResponses} client reply recorded${newResponses - oldResponses > 1 ? 's' : ''}`)
+
+  const oldDeliverables = Array.isArray(data.deliverables) ? data.deliverables : []
+  const newDeliverables = Array.isArray(newer.deliverables) ? newer.deliverables : []
+  const completed = newDeliverables.filter(entry => entry.done).length - oldDeliverables.filter(entry => entry.done).length
+  if (completed) changes.push(`${Math.abs(completed)} deliverable checkbox${Math.abs(completed) > 1 ? 'es' : ''} ${completed > 0 ? 'completed' : 'reopened'}`)
+
+  return changes.length ? changes.slice(0, 3) : ['Saved snapshot — no major field changes detected']
+}
+
 function App() {
   const [theme, setTheme] = useState(() => {
     const storedTheme = readStoredValue('brief-lens-theme', 'light')
@@ -499,7 +540,7 @@ function App() {
       {result && (
         <section className="report" aria-labelledby="report-heading" ref={reportRef}>
           <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2 id="report-heading">A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject} disabled={savingProject}>{savingProject ? 'Saving…' : 'Save project'}</button>{activeSavedProject && <><button className="secondary-button" type="button" onClick={exportProjectPdf}>Export PDF</button><button className="secondary-button" type="button" onClick={loadProjectVersions} disabled={versionsLoading}>{versionsLoading ? 'Loading history…' : 'Version history'}</button></>}<button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
-          {projectVersions.length > 0 && <section className="panel saved-projects" aria-label="Project version history"><div className="saved-projects-head"><div><span className="field-label">CLOUD HISTORY</span><h3>Saved versions <span>{projectVersions.length}</span></h3></div><button className="secondary-button" type="button" onClick={() => setProjectVersions([])}>Close</button></div><div className="saved-project-list">{projectVersions.map(item => <article className="saved-project-row" key={item.version}><div><strong>Version {item.version}</strong><small>{new Date(item.created_at).toLocaleString()}</small></div><button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)}>Restore</button></article>)}</div></section>}
+          {projectVersions.length > 0 && <section className="panel saved-projects" aria-label="Project version history"><div className="saved-projects-head"><div><span className="field-label">CLOUD HISTORY</span><h3>Saved versions <span>{projectVersions.length}</span></h3><p className="version-history-help">Each entry is a saved snapshot. The summary compares it with the next newer version.</p></div><button className="secondary-button" type="button" onClick={() => setProjectVersions([])}>Close</button></div><div className="saved-project-list">{projectVersions.map((item, index) => <article className="saved-project-row version-history-row" key={item.version}><div className="version-history-detail"><div className="version-history-title"><strong>Version {item.version}</strong>{index === 0 && <span className="version-latest">Latest saved</span>}</div><small>{new Date(item.created_at).toLocaleString()}</small><ul>{describeVersionChange(item, projectVersions[index - 1]).map((change, changeIndex) => <li key={changeIndex}>{change}</li>)}</ul><small className="version-restore-note">Restoring replaces the current workspace with this snapshot.</small></div><button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)}>Restore v{item.version}</button></article>)}</div></section>}
           {saveFeedback && <p className={`feedback ${saveFeedbackType}`} role={saveFeedbackType === 'error' ? 'alert' : 'status'} aria-live={saveFeedbackType === 'error' ? 'assertive' : 'polite'}>{saveFeedback}</p>}
           <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
