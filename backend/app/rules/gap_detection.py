@@ -8,9 +8,16 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
     field = str(field_name).casefold()
     text = str(original_text).casefold()
 
+    if field == "booking_cancellation":
+        return bool(re.search(
+            r"\b(fitness class(?:es)?|class booking|book(?:ing)? (?:a )?class(?:es)?|"
+            r"reserve (?:a )?class(?:es)?|appointment booking|book(?:ing)? appointments?|"
+            r"appointment scheduling|schedule appointments?)\b",
+            text,
+        ))
+
     if field in {
-        "class_capacity", "booking_cancellation", "class_schedule_details",
-        "notification_channels",
+        "class_capacity", "class_schedule_details", "notification_channels",
     }:
         return bool(re.search(
             r"\b(fitness class(?:es)?|class booking|book(?:ing)? (?:a )?class(?:es)?|"
