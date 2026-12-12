@@ -53,7 +53,7 @@ def test_scope_conflict_v2_benchmark_metrics_are_auditable():
         "numerator": 13, "denominator": 13, "rate_percent": 100.0
     }
     assert report["conflict_recall"] == {
-        "numerator": 12, "denominator": 12, "rate_percent": 100.0
+        "numerator": 13, "denominator": 13, "rate_percent": 100.0
     }
     assert report["false_positives"] == []
     assert report["false_negatives"] == []
