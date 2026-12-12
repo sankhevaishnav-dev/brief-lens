@@ -153,3 +153,74 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 :root[data-theme="dark"] .version-history-detail ul{color:#d4d1e5}
 :root[data-theme="dark"] .version-latest{background:#24473f;color:#9de0c6}
 @media(max-width:560px){.version-history-row{flex-direction:column;align-items:stretch}.version-history-row>.secondary-button{align-self:flex-start}}
+
+
+/* Round 3 usability: resilient narrow layouts, touch targets and keyboard focus */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #8f80ff;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+@media (max-width: 700px) {
+  .report-actions {
+    width: 100%;
+  }
+  .report-actions .secondary-button {
+    min-height: 44px;
+  }
+  .saved-projects-head,
+  .saved-project-row {
+    align-items: flex-start;
+  }
+  .saved-projects-head {
+    flex-wrap: wrap;
+  }
+  .saved-project-row {
+    gap: 8px;
+  }
+  .saved-project-delete {
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+  .copy-actions button,
+  .form-footer .primary-button {
+    min-height: 46px;
+  }
+}
+@media (max-width: 380px) {
+  .topbar-right {
+    gap: 7px;
+  }
+  .topbar-link {
+    font-size: 10px;
+  }
+  .theme-toggle {
+    padding: 7px 8px;
+  }
+  .workflow-strip {
+    justify-content: space-between;
+  }
+  .workflow-arrow {
+    display: none;
+  }
+  .summary-card {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .report-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-nav a {
+    text-align: center;
+  }
+  .missing-row {
+    align-items: flex-start;
+  }
+}
