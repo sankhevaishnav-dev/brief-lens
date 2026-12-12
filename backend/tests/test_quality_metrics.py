@@ -20,14 +20,24 @@ def test_quality_metrics_report_numerators_denominators_and_failures():
     analyses = {
         "QV01": {
             "requirements": [
-                {"text": "5-page bakery website", "status": "Confirmed", "source_quote": "5-page bakery website"},
-                {"text": "Online orders", "status": "Confirmed", "source_quote": "online orders"},
+                {
+                    "text": "5-page bakery website", "status": "Confirmed",
+                    "source_quote": "5-page bakery website", "verification_status": "quote_found",
+                },
+                {
+                    "text": "Online orders", "status": "Unclear",
+                    "source_quote": "online orders", "verification_status": "quote_not_found",
+                    "reason": "The source quote could not be verified against the original request.",
+                },
             ],
             "missing_fields": [{"field": "Budget"}],
         },
         "QV02": {
             "requirements": [
-                {"text": "Portfolio website", "status": "Confirmed", "source_quote": "portfolio website"},
+                {
+                    "text": "Portfolio website", "status": "Confirmed",
+                    "source_quote": "portfolio website", "verification_status": "quote_found",
+                },
             ],
             "missing_fields": [
                 {"field": "Page count"},
@@ -104,3 +114,58 @@ def test_conflict_metrics_count_missing_analysis_as_missed_conflict():
     assert report["conflict_precision"]["rate_percent"] is None
     assert report["conflict_recall"] == {"numerator": 0, "denominator": 1, "rate_percent": 0.0}
     assert report["false_negatives"] == [{"case_id": "C01", "field": "delivery"}]
+
+
+
+def test_quote_metric_counts_verifier_downgraded_invalid_claims():
+    case = {
+        "id": "QV03",
+        "original_request": "Build a portfolio website.",
+        "known_missing_fields": [],
+    }
+    analyses = {
+        "QV03": {
+            "requirements": [
+                {
+                    "text": "Portfolio website",
+                    "status": "Confirmed",
+                    "source_quote": "portfolio website",
+                    "verification_status": "quote_found",
+                },
+                {
+                    "text": "Online payments",
+                    "status": "Unclear",
+                    "source_quote": "online payments",
+                    "verification_status": "quote_not_found",
+                    "reason": (
+                        "The source quote could not be verified "
+                        "against the original request."
+                    ),
+                },
+                {
+                    "text": "Modern design",
+                    "status": "Unclear",
+                    "source_quote": "",
+                    "verification_status": "quote_not_found",
+                    "reason": "The requirement is subjective and needs clarification.",
+                },
+            ],
+            "missing_fields": [],
+        },
+    }
+
+    report = evaluate_labelled_cases(
+        [case], analyses,
+        case_set_version="QV1", environment="CI fixture", build_sha="test-build-sha",
+    )
+
+    assert report["quote_validity"] == {
+        "numerator": 1, "denominator": 2, "rate_percent": 50.0
+    }
+    assert report["invalid_quotes"] == [
+        {
+            "case_id": "QV03",
+            "requirement": "Online payments",
+            "source_quote": "online payments",
+        }
+    ]
