@@ -115,6 +115,32 @@ def detect_missing_fields(
         ):
             value = "Content provider explicitly stated in the original request"
 
+        # A model repeating "table booking" is not enough to resolve the
+        # booking workflow. Require source evidence for capacity, availability,
+        # and booking lifecycle rules before closing this decision.
+        if field_name in {"booking_details", "table_booking_details", "reservation_details"} and re.search(
+            r"\\b(table booking|table reservation|restaurant reservation|book a table|reserve a table)\\b",
+            source,
+        ):
+            party_rules_defined = bool(re.search(
+                r"\\b(party sizes?|number of (?:guests|people)|guest capacity|"
+                r"maximum (?:guests|people)|seating capacity|groups? of \\d+)\\b",
+                source,
+            ))
+            availability_defined = bool(re.search(
+                r"\\b(available dates?|dates? and time slots?|time slots?|booking hours?|"
+                r"reservation times?|availability calendar|available times?)\\b",
+                source,
+            ))
+            lifecycle_rules_defined = bool(re.search(
+                r"\\b(booking confirmation|confirmation (?:email|message|rule)|"
+                r"cancellation rules?|cancellation policy|cancel(?:lation)? deadline|"
+                r"no[- ]show policy|deposit requirements?)\\b",
+                source,
+            ))
+            if not (party_rules_defined and availability_defined and lifecycle_rules_defined):
+                value = ""
+
         # Online ordering does not determine either the payment policy or the
         # fulfilment method. Do not let an AI guess in project_details hide
         # these unresolved decisions; only explicit source wording closes them.
