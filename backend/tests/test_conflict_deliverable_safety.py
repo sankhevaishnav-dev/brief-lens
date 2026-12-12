@@ -34,14 +34,21 @@ def test_generic_functionality_promise_is_neutralized_without_requested_features
     assert result[0]["desc"] == "Website deliverable; functionality and detailed scope to be confirmed."
 
 
-def test_explicit_website_capabilities_do_not_trigger_generic_functionality_cleanup():
-    deliverables = [{"item": "Website", "desc": "A functional website with a gallery and contact form."}]
+def test_explicit_website_capabilities_are_preserved_but_generic_functionality_is_neutralized():
+    deliverables = [{
+        "item": "Website with gallery and contact form",
+        "desc": "A functional website with a gallery and contact form.",
+    }]
     from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
 
     _, result = sanitize_unsupported_generic_website_inferences(
         {}, deliverables, "Build a website with a gallery and contact form."
     )
-    assert "functional website" in result[0]["desc"]
+    assert result[0]["desc"] == (
+        "Website deliverable; functionality and detailed scope to be confirmed."
+    )
+    assert "gallery" in result[0]["item"]
+    assert "contact form" in result[0]["item"]
 
 
 
