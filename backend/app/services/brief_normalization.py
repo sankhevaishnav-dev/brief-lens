@@ -118,6 +118,15 @@ def sanitize_unsupported_generic_website_inferences(
     ):
         brief["objectives"] = ""
 
+    # A table-booking feature is confirmed only when the client explicitly
+    # requested it; keep workflow and implementation details neutral.
+    explicit_table_booking = bool(re.search(
+        r"\b(?:table\s+booking|table\s+reservations?|restaurant\s+reservations?|"
+        r"book\s+a\s+table|reserve\s+a\s+table)\b",
+        text,
+        re.IGNORECASE,
+    ))
+
     # A generic "functional website" phrase promises an undefined level of
     # completeness even when one or more features were explicitly requested.
     # Preserve explicit feature names in the deliverable item; keep its
@@ -125,7 +134,17 @@ def sanitize_unsupported_generic_website_inferences(
     for item in deliverables or []:
         description = str(item.get("desc", ""))
         item_name = str(item.get("item", ""))
-        if re.search(
+        mentions_table_booking = bool(re.search(
+            r"\b(?:table\s+booking|table\s+reservations?|restaurant\s+reservations?|"
+            r"book\s+a\s+table|reserve\s+a\s+table)\b",
+            f"{item_name} {description}",
+            re.IGNORECASE,
+        ))
+        if explicit_table_booking and mentions_table_booking:
+            item["desc"] = (
+                "Table-booking functionality requested; booking workflow and implementation details to be confirmed."
+            )
+        elif re.search(
             r"\b(?:fully\s+)?functional\s+website\b|"
             r"\bcomplete\s+(?:end[- ]to[- ]end\s+)?website\b",
             description,
