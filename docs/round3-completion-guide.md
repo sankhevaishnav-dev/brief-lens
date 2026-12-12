@@ -54,7 +54,7 @@ The preserved `round3-final-evaluation-2.json` run contains 10 cases: 9 complete
 - Processing time = per-case submission-to-report duration; report median and range for T01–T09.
 - Editable output = valid project-request runs with all three outputs editable/available / valid project-request runs.
 
-**Partially complete:** raw run and case observations are recorded, and durations are measured. **Still open:** human-adjudicated quote validity, second-review confirmation of provisional gap labels, editable-output rate, and exact run build/environment metadata. Do not mark this step fully complete until those are supplied or explicitly declared unavailable.
+**Partially complete:** raw run and case observations are recorded, and durations are measured. **Still open:** human-adjudicated quote validity, fresh evaluation and independently reviewed gap coverage, editable-output rate, and exact run build/environment metadata. Do not mark this step fully complete until those are supplied or explicitly declared unavailable.
 
 ## Step 3 — Finish the broader conflict test matrix
 
@@ -126,7 +126,7 @@ The official problem statement requires truthful contribution records and disclo
 
 **Still open — do not mark complete yet**
 - [ ] Human adjudication of whether each Confirmed source quote semantically supports its requirement.
-- [x] First-pass manual gap annotation completed: 47/50 (94%) across T01–T09; three misses are Design preferences in T01, T06 and T09.\n- [ ] Second reviewer to confirm the 50 applicable-gap labels; keep the 94% result explicitly provisional until confirmed.
+- [x] Code review identified a design-preference applicability mismatch; detector and regression tests updated for all website requests.\n- [ ] Re-run T01–T10 on the updated commit and preserve raw JSON.\n- [ ] Independently annotate and second-review applicable gaps; gap coverage remains unmeasured.
 - [ ] Browser-level verification that brief, checklist and questions are editable.
 - [ ] Exact tested commit/build and environment metadata for the 12 December model run.
 - [ ] Preserve terminal output for the latest backend tests, frontend lint and production build.
