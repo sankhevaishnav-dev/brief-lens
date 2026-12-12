@@ -105,9 +105,9 @@ def analyze_brief(request: BriefRequest):
         ) from error
 
 
-def _storage_call(operation, *args):
+def _storage_call(operation, *args, **kwargs):
     try:
-        return operation(*args)
+        return operation(*args, **kwargs)
     except project_store.ProjectVersionConflict as error:
         raise HTTPException(
             status_code=409,
