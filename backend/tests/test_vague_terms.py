@@ -247,3 +247,59 @@ def test_subjective_design_modifiers_do_not_downgrade_explicit_website_requireme
     assert confirmed[0]["source_quote"] in request
     assert {item["source_quote"] for item in unclear} == {"simple", "premium"}
     assert all(item["verification_status"] == "quote_found" for item in unclear)
+
+
+def test_bakery_compound_request_keeps_explicit_scope_and_flags_vague_modifiers():
+    request = "Need a website for my bakery, modern look, online orders, by next month."
+    requirements = [
+        {
+            "text": "Need a website for my bakery",
+            "status": "Unclear",
+            "source_quote": request,
+            "verification_status": "quote_found",
+            "reason": "This is a relative deadline; an exact calendar date is required.",
+        },
+        {
+            "text": "modern look",
+            "status": "Confirmed",
+            "source_quote": request,
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+        {
+            "text": "online orders",
+            "status": "Confirmed",
+            "source_quote": request,
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+        {
+            "text": "by next month",
+            "status": "Confirmed",
+            "source_quote": request,
+            "verification_status": "quote_found",
+            "reason": "",
+        },
+    ]
+
+    result = apply_vague_terms_to_requirements(
+        requirements,
+        detect_vague_terms(request),
+    )
+
+    confirmed_texts = {
+        item["text"] for item in result if item["status"] == "Confirmed"
+    }
+    unclear_texts = {
+        item["text"] for item in result if item["status"] == "Unclear"
+    }
+
+    assert "Need a website for my bakery" in confirmed_texts
+    assert "online orders" in confirmed_texts
+    assert "modern look" in unclear_texts
+    assert "by next month" in unclear_texts
+
+    for item in result:
+        assert item["source_quote"] in request
+        assert item["verification_status"] == "quote_found"
+
