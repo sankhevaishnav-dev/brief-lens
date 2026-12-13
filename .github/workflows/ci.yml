@@ -91,6 +91,22 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Generate SCV3 candidate evaluation evidence
+        if: ${{ hashFiles('backend/scripts/evaluate_scv3.py', 'docs/SCV3-labelled-benchmark.md') != '' }}
+        working-directory: backend
+        env:
+          PYTHONPATH: .
+        run: python scripts/evaluate_scv3.py --environment github-actions --output scv3-evaluation-results.json
+
+      - name: Upload SCV3 candidate evaluation evidence
+        if: ${{ hashFiles('backend/scripts/evaluate_scv3.py', 'docs/SCV3-labelled-benchmark.md') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: scv3-candidate-evaluation-${{ github.sha }}
+          path: backend/scv3-evaluation-results*.json
+          if-no-files-found: error
+          retention-days: 30
+
   frontend:
     runs-on: ubuntu-latest
     steps:
