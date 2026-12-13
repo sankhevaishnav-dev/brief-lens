@@ -39,7 +39,7 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
     case_ids = {case["id"] for case in parse_cases()}
 
     assert SUPPORTED_CASE_IDS == {
-        "S03", "S04", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
+        "S01", "S02", "S03", "S04", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
-    assert len(case_ids - SUPPORTED_CASE_IDS) == 28
+    assert len(case_ids - SUPPORTED_CASE_IDS) == 26
