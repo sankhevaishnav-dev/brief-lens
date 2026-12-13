@@ -71,3 +71,12 @@ def test_out_of_scope_without_positive_instruction_is_not_a_conflict():
     )
 
     assert not any(item["field"] == "Pickup" for item in result)
+
+
+
+def test_not_part_of_scope_alone_is_not_misread_as_a_positive_instruction():
+    result = detect_scope_conflicts(
+        "Online ordering is not part of the project scope."
+    )
+
+    assert not any(item["field"] == "Online ordering" for item in result)
