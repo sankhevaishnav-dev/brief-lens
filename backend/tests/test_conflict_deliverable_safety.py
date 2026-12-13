@@ -110,3 +110,57 @@ def test_inferred_table_booking_is_not_treated_as_explicit_client_scope():
     assert result[0]["desc"] == (
         "Website deliverable; functionality and detailed scope to be confirmed."
     )
+
+
+def test_online_ordering_description_does_not_assume_integrated_workflow():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    deliverables = [{
+        "item": "Online Ordering System",
+        "desc": "An integrated online ordering feature on the website.",
+    }]
+    _, result = sanitize_unsupported_generic_website_inferences(
+        {}, deliverables, "Need a website for my bakery, modern look, online orders, by next month."
+    )
+    assert result[0]["item"] == "Online Ordering System"
+    assert result[0]["desc"] == (
+        "Online ordering functionality requested; ordering workflow and implementation details to be confirmed."
+    )
+
+
+def test_restaurant_website_with_table_booking_has_neutral_booking_description():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    deliverables = [{
+        "item": "Restaurant website with table booking",
+        "desc": "A fully functional website for the restaurant including table booking functionality.",
+    }]
+
+    _, result = sanitize_unsupported_generic_website_inferences(
+        {},
+        deliverables,
+        "Build a website for our restaurant with table booking.",
+    )
+
+    assert result[0]["desc"] == (
+        "Table-booking functionality requested; booking workflow and implementation details to be confirmed."
+    )
+
+
+def test_online_ordering_remains_specific_when_generic_functional_website_phrase_is_present():
+    from app.services.brief_normalization import sanitize_unsupported_generic_website_inferences
+
+    deliverables = [{
+        "item": "Online Ordering System",
+        "desc": "A fully functional website with integrated online ordering.",
+    }]
+
+    _, result = sanitize_unsupported_generic_website_inferences(
+        {},
+        deliverables,
+        "Build a website for my bakery with online orders.",
+    )
+
+    assert result[0]["desc"] == (
+        "Online ordering functionality requested; ordering workflow and implementation details to be confirmed."
+    )
