@@ -481,3 +481,46 @@ def test_project_creation_storage_outage_is_retryable_and_redacted(monkeypatch):
     )
     assert "database password" not in response.text
     assert "connection details" not in response.text
+
+
+def test_analysis_network_timeout_returns_safe_retryable_error_and_preserves_request(monkeypatch):
+    import requests
+
+    original_request = "Build a bakery website with online ordering"
+
+    def provider_timeout(_text):
+        raise requests.Timeout("upstream connection timed out; private provider details")
+
+    monkeypatch.setattr(brief_routes, "analyze_with_ai", provider_timeout)
+    client = TestClient(app)
+    response = client.post(
+        "/api/briefs/analyze",
+        json={"original_request": original_request},
+    )
+
+    # The request remains with the caller; the API does not return a false analysis.
+    assert response.status_code == 502
+    assert response.json()["detail"] == (
+        "Brief analysis failed unexpectedly. Please try again."
+    )
+    assert "private provider details" not in response.text
+    assert original_request not in response.text
+
+
+def test_malformed_provider_json_fails_closed_without_partial_brief(monkeypatch):
+    def malformed_provider_response(_text):
+        raise ValueError("provider returned malformed JSON with internal diagnostics")
+
+    monkeypatch.setattr(brief_routes, "analyze_with_ai", malformed_provider_response)
+    client = TestClient(app)
+    response = client.post(
+        "/api/briefs/analyze",
+        json={"original_request": "Build a mobile app for booking appointments"},
+    )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == (
+        "Brief analysis failed unexpectedly. Please try again."
+    )
+    assert "requirements" not in response.json()
+    assert "internal diagnostics" not in response.text
