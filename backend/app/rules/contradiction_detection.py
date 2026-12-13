@@ -64,25 +64,25 @@ _SCOPE_CONFLICTS = {
     "Online ordering": {
         "feature": r"online ordering|online orders?|orders? online",
         "positive": r"\b(?:include|need|require|support|enable|offer|provide|accept|take|must have|should have)\b",
-        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
         "question": "Should online ordering be included in the project scope or excluded?",
     },
     "Delivery": {
         "feature": r"delivery|shipping",
         "positive": r"\b(?:include|need(?:ed)?|require(?:d)?|support|enable|offer|provide|must have|should have|available|offered)\b",
-        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
         "question": "Should delivery be included in the project scope or excluded?",
     },
     "Pickup": {
         "feature": r"pickup|pick up|collection",
         "positive": r"\b(?:include|need(?:ed)?|require(?:d)?|support|enable|offer|provide|must have|should have|available|offered)\b",
-        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
         "question": "Should pickup be included in the project scope or excluded?",
     },
     "Table booking": {
         "feature": r"table booking|table reservations?|book a table|reserve a table",
         "positive": r"\b(?:include|need|require|support|enable|offer|provide|must have|should have)\b",
-        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
         "question": "Should table booking be included in the project scope or excluded?",
     },
     "Booking and cancellation rules": {
@@ -94,13 +94,13 @@ _SCOPE_CONFLICTS = {
     "Authentication": {
         "feature": r"authentication|user login|login|log[ -]?in|sign[ -]?in",
         "positive": r"\b(?:include|need|require|support|enable|must have|should have|users? must|users? should)\b",
-        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
+        "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include|disabled)\b",
         "question": "Should user authentication be included or should the application work without sign-in?",
     },
     "External integrations": {
         "feature": r"integrations?|integrate with external systems?",
         "positive": r"\b(?:include|need|require|support|must have|should have|integrate|connect)\b",
-        "negative": r"\b(?:no|without|exclude|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include)\b",
+        "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|should not include)\b",
         "question": "Are external integrations required or should they be excluded from scope?",
     },
 }
