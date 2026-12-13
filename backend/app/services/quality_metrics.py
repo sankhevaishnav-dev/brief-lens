@@ -188,8 +188,8 @@ def evaluate_conflict_detection(
             "rate_percent": round(recall * 100, 2) if recall is not None else None,
         },
         "conflict_f1": {
-            "numerator": round(2 * tp, 6) if f1 is not None else 0,
-            "denominator": round((precision or 0) + (recall or 0), 6),
+            "numerator": 2 * tp,
+            "denominator": 2 * tp + fp + fn,
             "rate_percent": round(f1 * 100, 2) if f1 is not None else None,
         },
         "case_level_confusion_matrix": {
