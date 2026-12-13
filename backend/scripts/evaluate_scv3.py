@@ -128,6 +128,7 @@ def main():
 
     report = {
         "benchmark_version": "SCV3-candidate",
+        "evaluation_mode": "tuned diagnostic retest; not an unbiased holdout",
         "benchmark_case_count": len(candidates),
         "evaluated_case_count": len(measured_cases),
         "unsupported_case_count": len(unsupported),
@@ -140,6 +141,7 @@ def main():
         "metrics": metrics,
         "limitations": [
             "Candidate labels have not yet been independently adjudicated.",
+            "This run follows detector changes informed by the prior SCV3 diagnostic output; it is a tuned retest, not an unbiased holdout result.",
             "Metrics cover only cases with an available adapter; unsupported cases are not counted as passes.",
             "Only explicitly enumerated case IDs are scored; category-level support is not implied by a single evaluated case.",
             "The existing scope detector and payment detector are separate rule systems; this report does not measure semantic quote correctness or gap coverage.",
