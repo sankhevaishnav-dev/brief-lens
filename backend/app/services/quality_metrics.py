@@ -157,12 +157,16 @@ def evaluate_conflict_detection(
     # labelled cases whose expected_conflicts list is empty. This avoids
     # inventing a universe of all possible conflict fields for field-level TN.
     case_tp = case_fp = case_fn = case_tn = 0
+    case_unscored = []
     for case in cases:
         expected_positive = bool(case.get("expected_conflicts", []))
         analysis = analyses.get(str(case["id"]))
-        predicted_positive = bool(
-            isinstance(analysis, dict) and analysis.get("detected_conflicts", [])
-        )
+        if not isinstance(analysis, dict):
+            # An unavailable analysis is not evidence of a negative prediction.
+            case_unscored.append(str(case["id"]))
+            continue
+        detected_items = analysis.get("detected_conflicts", [])
+        predicted_positive = bool(detected_items) if isinstance(detected_items, list) else False
         if expected_positive and predicted_positive:
             case_tp += 1
         elif not expected_positive and predicted_positive:
@@ -197,6 +201,7 @@ def evaluate_conflict_detection(
             "false_positives": case_fp,
             "false_negatives": case_fn,
             "true_negatives": case_tn,
+            "unscored_cases": case_unscored,
             "false_positive_rate": {
                 "numerator": case_fp,
                 "denominator": case_fpr_denominator,
