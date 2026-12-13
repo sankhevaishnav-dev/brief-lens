@@ -374,3 +374,46 @@ def test_project_update_rejects_stale_expected_version(tmp_path, monkeypatch):
     latest = client.get(f"/api/briefs/{project_id}", headers=headers).json()
     assert latest["version"] == 2
     assert latest["data"]["brief"]["project_name"] == "Bakery with online ordering"
+
+
+def test_restore_rejects_intervening_edit_instead_of_overwriting_it(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "concurrent-restore.sqlite3"))
+    client = TestClient(app)
+    original = {"request": "Need a website for a bakery", "brief": {"project_name": "Bakery"}}
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    project_id = saved["id"]
+    headers = {"X-Project-Token": saved["access_token"]}
+    newer = {**original, "brief": {"project_name": "Bakery with online ordering"}}
+    updated = client.patch(
+        f"/api/briefs/{project_id}",
+        json={"data": newer, "expected_version": 1},
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["version"] == 2
+
+    original_update = brief_routes.project_store.update_project
+
+    def racing_update(project, token, payload, expected_version=None):
+        # Simulate a second editor committing after restore reads its snapshot.
+        intervening = {**newer, "brief": {"project_name": "Newest editor change"}}
+        committed = original_update(
+            project, token, intervening, expected_version=expected_version
+        )
+        assert committed["version"] == 3
+        # The restore's original expected version is now stale and must fail.
+        return original_update(
+            project, token, payload, expected_version=expected_version
+        )
+
+    monkeypatch.setattr(brief_routes.project_store, "update_project", racing_update)
+    restored = client.post(
+        f"/api/briefs/{project_id}/restore",
+        json={"version": 1},
+        headers=headers,
+    )
+    assert restored.status_code == 409
+    latest = client.get(f"/api/briefs/{project_id}", headers=headers).json()
+    assert latest["version"] == 3
+    assert latest["data"]["brief"]["project_name"] == "Newest editor change"
