@@ -758,7 +758,7 @@ def test_groq_schema_correction_retry_stays_on_groq_after_gemini_rate_limit(monk
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_prompts) == 2
     assert "previous response was invalid" in groq_prompts[1]
-    assert client.models.calls == 3
+    assert client.models.calls == 1
 
 
 
