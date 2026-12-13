@@ -1,0 +1,26 @@
+case_id,requirement_index,requirement_text,source_quote,verification_status,provisional_semantic_assessment,issue_or_caveat,reviewer_1,reviewer_2,adjudication_status
+T01,1,"5-page portfolio website","Build a 5-page portfolio website",quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T01,2,gallery,gallery,quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T01,3,contact form,contact form,quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T01,4,"Launch by 20 December 2026","Launch by 20 December 2026",quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T01,5,"Client will provide all text and images","The client will provide all text and images",quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T02,1,"Build a website","website",quote_found,Partial,"Quote supports website subject but omits the action 'Build'; the original prompt contains it.",,,PROVISIONAL_NOT_INDEPENDENT
+T02,2,"Unclear wording: modern",modern,quote_found,Supported,"Quote supports the subjective term being flagged as unclear.",,,PROVISIONAL_NOT_INDEPENDENT
+T02,3,"Unclear wording: quickly",quickly,quote_found,Supported,"Quote supports the vague timing term being flagged as unclear.",,,PROVISIONAL_NOT_INDEPENDENT
+T03,1,"website for small business","website for my small business",quote_found,Supported,"Direct semantic support.",,,PROVISIONAL_NOT_INDEPENDENT
+T04,1,"Need a website for my bakery","Need a website for my bakery",quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T04,2,modern,modern,quote_found,Supported,"Quote supports subjective design term being flagged as unclear.",,,PROVISIONAL_NOT_INDEPENDENT
+T04,3,online orders,online orders,quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T04,4,"next month","next month",quote_found,Supported,"Quote supports relative deadline being flagged as unclear.",,,PROVISIONAL_NOT_INDEPENDENT
+T05,1,"Build a website","Build a website",quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T05,2,"no online payment functionality","no online payment functionality",quote_found,Supported,"Direct support, including negation.",,,PROVISIONAL_NOT_INDEPENDENT
+T06,1,"5-page website","5-page",quote_found,Partial,"Quote supports page count but omits noun 'website'; context in original prompt supplies it.",,,PROVISIONAL_NOT_INDEPENDENT
+T06,2,"Include a blog",blog,quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T06,3,"Include a contact form","contact form",quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T06,4,"Deadline 15 December","15 December",quote_found,Supported,"Direct support for date text; year is not present.",,,PROVISIONAL_NOT_INDEPENDENT
+T07,1,"Create a website","Create a website",quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
+T07,2,simple,simple,quote_found,Supported,"Quote supports subjective term being flagged as unclear.",,,PROVISIONAL_NOT_INDEPENDENT
+T07,3,premium,premium,quote_found,Supported,"Quote supports subjective term being flagged as unclear.",,,PROVISIONAL_NOT_INDEPENDENT
+T08,1,"Website for restaurant","Build a website for our restaurant with table booking.",quote_found,Supported,"Full sentence supports restaurant website; broad quote.",,,PROVISIONAL_NOT_INDEPENDENT
+T08,2,"Table booking functionality","Build a website for our restaurant with table booking.",quote_found,Supported,"Full sentence contains table-booking request; a narrower quote would improve traceability.",,,PROVISIONAL_NOT_INDEPENDENT
+T09,1,"Build a website","Build a website",quote_found,Supported,"Direct support.",,,PROVISIONAL_NOT_INDEPENDENT
