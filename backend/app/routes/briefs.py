@@ -120,11 +120,7 @@ def _storage_call(operation, *args, **kwargs):
 
 @router.post("", status_code=201, tags=["Project Storage"])
 def save_project(request: ProjectSaveRequest):
-    try:
-        return project_store.create_project(request.data)
-    except Exception as error:
-        print(f"Project save failed ({type(error).__name__}); details redacted.")
-        raise HTTPException(status_code=503, detail="Project storage is temporarily unavailable.") from error
+    return _storage_call(project_store.create_project, request.data)
 
 
 @router.get("/{project_id}", tags=["Project Storage"])
