@@ -401,8 +401,11 @@ def _generate_with_groq(prompt: str):
         raise ValueError("Groq returned an empty response.")
     return SimpleNamespace(text=content)
 
-def analyze_with_ai(original_text: str) -> dict:
-    """Analyse a client request using Gemini and return structured data."""
+def analyze_with_ai(original_text: str, progress_callback=None) -> dict:
+    """Analyse a client request and optionally publish coarse, non-sensitive milestones."""
+    def report_progress(stage: str, message: str):
+        if progress_callback:
+            progress_callback({"stage": stage, "message": message})
 
     api_key = os.getenv("GEMINI_API_KEY")
 
@@ -418,6 +421,7 @@ def analyze_with_ai(original_text: str) -> dict:
         http_options=types.HttpOptions(timeout=gemini_timeout_ms),
     )
 
+    report_progress("understanding", "Classifying the request and selecting its checklist.")
     project_type = detect_project_type(original_text)
     checklist = load_project_checklist(project_type)
     project_detail_fields = {
@@ -534,6 +538,7 @@ IMPORTANT RULES:
 
 """
 
+    report_progress("provider", "Waiting for the configured AI provider to return structured analysis.")
     response = None
     primary_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
@@ -636,6 +641,7 @@ IMPORTANT RULES:
 
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
+    report_progress("response", "AI response received; validating its structure and required fields.")
 
     # A provider can return syntactically invalid or schema-incompatible JSON
     # despite JSON-mode configuration. Retry once with explicit correction
@@ -678,6 +684,7 @@ IMPORTANT RULES:
     else:
         raise validation_error or ValueError("Gemini returned invalid analysis JSON.")
 
+    report_progress("validation", "Structured response validated; applying evidence and deterministic checks.")
     result_data = result.model_dump()
 
     result_data["original_request"] = original_text
@@ -1136,6 +1143,7 @@ IMPORTANT RULES:
         original_text,
     )
 
+    report_progress("complete", "Evidence checks and report preparation are complete.")
     print(
         "analysis_timing stage=analysis_total "
         f"seconds={time.perf_counter() - analysis_started:.3f} "
