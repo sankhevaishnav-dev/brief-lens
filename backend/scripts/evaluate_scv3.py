@@ -44,7 +44,7 @@ def parse_cases():
         if not line.startswith("| ") or line.startswith("|---") or line.startswith("| ID"):
             continue
         cells = [part.strip() for part in line.strip().strip("|").split("|")]
-        if len(cells) != 5 or not re.fullmatch(r"[DSO AIRN]\d{2}".replace(" ", ""), cells[0]):
+        if len(cells) != 5 or not re.fullmatch(r"[DSOAIRN]\d{2}", cells[0]):
             continue
         case_id, category, text, label, rationale = cells
         cases.append({
@@ -91,7 +91,10 @@ def main():
             continue
 
         detected = []
-        if case_id in {"S03", "S04"} or case_id.startswith("N"):
+        # All four scope-positive candidates have explicit adapters in the
+        # deterministic scope detector. Keep negative controls in the run as
+        # false-positive checks; do not silently skip S01/S02.
+        if case_id in {"S01", "S02", "S03", "S04"} or case_id.startswith("N"):
             detected.extend(detect_scope_conflicts(text))
         if case_id == "N02":
             payment = detect_payment_policy_conflict(text)
@@ -159,8 +162,6 @@ def main():
     print(f"SCV3 cases: {len(candidates)} | evaluated: {len(measured_cases)} | unsupported: {len(unsupported)}")
     print(f"Precision: {metrics['conflict_precision']['rate_percent']}% | Recall: {metrics['conflict_recall']['rate_percent']}% | F1: {metrics['conflict_f1']['rate_percent']}%")
     print(f"Saved: {output.resolve()}")
-    # Candidate benchmark is diagnostic: misses and unsupported categories
-    # should produce evidence, not fail CI before adjudication/tuning.
     return 0
 
 
