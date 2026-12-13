@@ -1,0 +1,45 @@
+"""Integrity checks for the separately versioned SCV3 candidate runner."""
+from collections import Counter
+
+from scripts.evaluate_scv3 import SUPPORTED_CASE_IDS, parse_cases
+
+
+def test_scv3_parser_reads_exactly_38_unique_candidate_rows():
+    cases = parse_cases()
+    case_ids = [case["id"] for case in cases]
+
+    assert len(cases) == 38
+    assert len(set(case_ids)) == 38
+    assert set(case_ids) == {
+        *(f"D{i:02d}" for i in range(1, 6)),
+        *(f"S{i:02d}" for i in range(1, 7)),
+        *(f"O{i:02d}" for i in range(1, 7)),
+        *(f"A{i:02d}" for i in range(1, 5)),
+        *(f"I{i:02d}" for i in range(1, 5)),
+        *(f"R{i:02d}" for i in range(1, 6)),
+        *(f"N{i:02d}" for i in range(1, 9)),
+    }
+
+
+def test_scv3_category_counts_match_the_benchmark_specification():
+    counts = Counter(case["category"] for case in parse_cases())
+
+    assert counts == {
+        "dates": 5,
+        "scope": 6,
+        "ordering-payment-delivery": 6,
+        "authentication-access": 4,
+        "integration-platform": 4,
+        "client-reply-vs-prior": 5,
+        "negative-control": 8,
+    }
+
+
+def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported():
+    case_ids = {case["id"] for case in parse_cases()}
+
+    assert SUPPORTED_CASE_IDS == {
+        "S03", "S04", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
+    }
+    assert SUPPORTED_CASE_IDS <= case_ids
+    assert len(case_ids - SUPPORTED_CASE_IDS) == 28
