@@ -76,7 +76,7 @@ async def analyze_brief_stream(request: BriefRequest):
         try:
             while True:
                 event_type, payload = await queue.get()
-                yield f"event: {event_type}\\ndata: {json.dumps(payload, ensure_ascii=False)}\\n\\n"
+                yield f"event: {event_type}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
                 if event_type == "done":
                     break
         finally:
