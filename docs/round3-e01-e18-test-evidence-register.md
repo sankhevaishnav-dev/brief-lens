@@ -35,16 +35,19 @@ This register separates observed evidence from untested acceptance criteria. A f
 - Expected-gap annotations are provisional and prompt-derived. Do not calculate or publish gap coverage until independent reviewers freeze the expected applicable-gap denominator.
 - Quote review is provisional. Model `quote_found` status is not semantic validation.
 
-## CI evidence for current documentation/evaluation candidate
+## Latest SCV3 evaluator correction and CI evidence
 
-- Workflow run: 49077679621
-- Branch: `evaluation/scv3-labelled-benchmark`
-- Head commit: `870803d504f2cd25c00e093bf319052f28724e21f17f9725137a17abab237e56`
-- Frontend lint and build: passed.
-- Backend tests: passed.
-- Scope-conflict, payment-conflict and SCV3 evidence generation/upload: passed.
-- SCV3 artifact: `scv3-candidate-evaluation-382ded70785508bb4d9cc0b8415c1dfdc5f6b1e7b962834e794c99bf86c94dbd` (artifact ID `16661410052`).
-- Separate reliability CI on PR #40 head `80b195f0fd62718e17061576e60ffd3a5d845bfd6292129ce61a42166e7f67ab`: run `49078740414`; backend tests, frontend lint and build passed. This is not a run on the SCV3 documentation branch or a production deployment.
+- PR #41 head: `5e9798b7661e835e1a831b7bcac6af45b6129d7c5b9ac17da24f83f427060543`.
+- Workflow run: `49079608898` (run 420), completed successfully.
+- Backend tests: passed; frontend lint and build: passed; scope-conflict, payment-conflict and SCV3 evidence generation/upload: passed.
+- Artifact: `scv3-candidate-evaluation-68c22f2699fb1d1c9dbe60f8d1382cd1f010f37b719e2508750df666c8bd445d` (artifact ID `16660714890`).
+- Evaluation environment: GitHub Actions; runner build SHA: `68c22f2699fb1d1c9dbe60f8d1382cd1f010f37b719e2508750df666c8bd445d`.
+- The runner correction now invokes the scope detector for S01–S04. All four produced their expected field detections in this run.
+- SCV3 candidate: 38 total; 12 evaluated; 26 unsupported. Evaluated: 4 scope positives and 8 negative controls. Dates (5), ordering/payment/delivery (6), authentication/access (4), integration/platform (4), client-reply (5), and two additional scope cases remain unsupported.
+- Field-level conflict precision: 4/4 = 100%; recall: 4/4 = 100%; F1: 100%.
+- Case-level confusion: TP 4, FP 0, FN 0, TN 8; case-level FPR: 0/8 = 0%.
+- These metrics apply only to the four supported scope-positive cases and eight negative controls. They are a tuned diagnostic retest, not an unbiased holdout or broad real-world accuracy claim. Labels have not yet been independently adjudicated.
+- Separate reliability CI on PR #40 head `80b195f0fd62718e17061576e60ffd3a5d845bfd6292129ce61a42166e7f67ab`: run `49078740414`; backend tests, frontend lint and build passed. This is not a production deployment.
 - CI success does not imply E01–E18 end-to-end acceptance.
 
 ## Release gate status
