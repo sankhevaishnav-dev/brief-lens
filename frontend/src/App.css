@@ -153,3 +153,11 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 :root[data-theme="dark"] .version-history-detail ul{color:#d4d1e5}
 :root[data-theme="dark"] .version-latest{background:#24473f;color:#9de0c6}
 @media(max-width:560px){.version-history-row{flex-direction:column;align-items:stretch}.version-history-row>.secondary-button{align-self:flex-start}}
+
+
+/* Visible browser-draft persistence state: distinguish local recovery from cloud save. */
+.local-draft-status{display:inline-flex;align-items:center;gap:6px;margin-left:10px;color:#39796f;font-weight:700}
+.local-draft-status::before{content:"";width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#2c9b78}
+:root[data-theme="dark"] .local-draft-status{color:#a9e3d0}
+:root[data-theme="dark"] .local-draft-status::before{background:#75d6b1}
+@media(max-width:600px){.input-meta{align-items:flex-start;flex-direction:column}.local-draft-status{display:flex;margin:7px 0 0 0;line-height:1.5}.input-meta .count{align-self:flex-end}}
