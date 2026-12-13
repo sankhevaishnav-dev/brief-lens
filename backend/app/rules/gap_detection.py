@@ -8,9 +8,16 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
     field = str(field_name).casefold()
     text = str(original_text).casefold()
 
+    if field == "booking_cancellation":
+        return bool(re.search(
+            r"\b(fitness class(?:es)?|class booking|book(?:ing)? (?:a )?class(?:es)?|"
+            r"reserve (?:a )?class(?:es)?|appointment booking|book(?:ing)? appointments?|"
+            r"appointment scheduling|schedule appointments?)\b",
+            text,
+        ))
+
     if field in {
-        "class_capacity", "booking_cancellation", "class_schedule_details",
-        "notification_channels",
+        "class_capacity", "class_schedule_details", "notification_channels",
     }:
         return bool(re.search(
             r"\b(fitness class(?:es)?|class booking|book(?:ing)? (?:a )?class(?:es)?|"
@@ -32,9 +39,10 @@ def is_field_applicable(field_name: str, original_text: str) -> bool:
         return bool(re.search(r"\b(table booking|table reservation|restaurant reservation|book a table|reserve a table)\b", text))
 
     if "design" in field or "aesthetic" in field or "visual style" in field:
+        # Design preferences are unresolved for every website request, not
+        # only when the client already uses a subjective style adjective.
         return bool(re.search(
-            r"\b(modern|simple|premium(?:[- ]looking)?|attractive|beautiful|"
-            r"professional|elegant|minimal(?:ist)?|creative|user[- ]friendly)\b",
+            r"\b(website|web site|webpage|web page|portfolio site|business site|e-commerce site|online store)\b",
             text,
         ))
 
@@ -100,7 +108,9 @@ def detect_missing_fields(
             r"\b(homepage|product listing|product detail|shopping cart|wishlist|"
             r"product search|filters?|reviews?|order tracking|admin dashboard|"
             r"registration|secure login|payment gateway|notifications?|analytics|"
-            r"inventory management|sales reports|task assignment|progress tracking)\b",
+            r"inventory management|sales reports|task assignment|progress tracking|"
+            r"table booking|table reservations?|restaurant reservations?|book a table|"
+            r"reserve a table|appointment booking|appointment scheduling)\b",
             source_text := str(original_text).casefold(),
         ):
             value = "Explicit features stated in the original request"
@@ -112,6 +122,33 @@ def detect_missing_fields(
             re.IGNORECASE | re.DOTALL,
         ):
             value = "Content provider explicitly stated in the original request"
+
+        # A model repeating "table booking" is not enough to resolve the
+        # booking workflow. Require source evidence for capacity, availability,
+        # and booking lifecycle rules before closing this decision.
+        source = str(original_text).casefold()
+        if field_name in {"booking_details", "table_booking_details", "reservation_details"} and re.search(
+            r"\b(table booking|table reservation|restaurant reservation|book a table|reserve a table)\b",
+            source,
+        ):
+            party_rules_defined = bool(re.search(
+                r"\b(party sizes?|parties of \d+|number of (?:guests|people)|guest capacity|"
+                r"maximum (?:guests|people)|seating capacity|groups? of \d+)\b",
+                source,
+            ))
+            availability_defined = bool(re.search(
+                r"\b(available dates?|dates? and time slots?|time slots?|booking hours?|"
+                r"reservation times?|availability calendar|available times?)\b",
+                source,
+            ))
+            lifecycle_rules_defined = bool(re.search(
+                r"\b(booking confirmation|confirmation (?:email|message|rule)|"
+                r"cancellation rules?|cancellation policy|cancel(?:lation)? deadline|"
+                r"no[- ]show policy|deposit requirements?)\b",
+                source,
+            ))
+            if not (party_rules_defined and availability_defined and lifecycle_rules_defined):
+                value = ""
 
         # Online ordering does not determine either the payment policy or the
         # fulfilment method. Do not let an AI guess in project_details hide

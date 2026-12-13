@@ -111,20 +111,26 @@ def test_table_booking_details_are_conditional():
     assert detect_missing_fields({}, checklist, "Build a restaurant website") == []
 
 
-def test_design_preferences_are_conditional_on_vague_style_terms():
+def test_design_preferences_are_missing_for_any_website_request():
     checklist = {"fields": [
         {"field": "design_preferences", "label": "Design preferences", "critical": False},
     ]}
-    assert detect_missing_fields({}, checklist, "I need a simple and premium-looking portfolio website") == [
-        {
-            "field": "design_preferences",
-            "label": "Design preferences",
-            "critical": False,
-            "status": "TBC",
-        }
-    ]
-    assert detect_missing_fields({}, checklist, "Build a portfolio website") == []
+    expected = [{
+        "field": "design_preferences",
+        "label": "Design preferences",
+        "critical": False,
+        "status": "TBC",
+    }]
+    assert detect_missing_fields({}, checklist, "I need a simple and premium-looking portfolio website") == expected
+    assert detect_missing_fields({}, checklist, "Build a portfolio website") == expected
+    assert detect_missing_fields({}, checklist, "Build a website for our business") == expected
 
+
+def test_design_preferences_do_not_apply_to_non_website_requests():
+    checklist = {"fields": [
+        {"field": "design_preferences", "label": "Design preferences", "critical": False},
+    ]}
+    assert detect_missing_fields({}, checklist, "Build a mobile banking app") == []
 
 def test_excluding_online_ordering_suppresses_payment_and_delivery_gaps():
     checklist = {"fields": [
@@ -368,3 +374,91 @@ def test_explicit_completion_definition_closes_acceptance_gap():
         "implemented, tested and approved by the business owner."
     )
     assert detect_missing_fields({"acceptance_criteria": ""}, checklist, request) == []
+
+
+def test_explicit_table_booking_closes_general_features_gap():
+    checklist = {"fields": [
+        {"field": "features", "label": "Required website features", "critical": True},
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    request = "Build a website for our restaurant with table booking."
+    result = detect_missing_fields(
+        {"features": "", "booking_details": ""},
+        checklist,
+        request,
+    )
+    assert [item["field"] for item in result] == ["booking_details"]
+
+
+def test_explicit_table_booking_details_remain_missing_without_booking_rules():
+    checklist = {"fields": [
+        {"field": "features", "label": "Required website features", "critical": True},
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    request = "Build a website for our restaurant with table booking."
+    result = detect_missing_fields(
+        {"features": "", "booking_details": ""},
+        checklist,
+        request,
+    )
+    assert result == [{
+        "field": "booking_details",
+        "label": "Table booking details",
+        "critical": True,
+        "status": "TBC",
+    }]
+
+
+def test_ai_guess_of_table_booking_does_not_resolve_booking_rules():
+    checklist = {"fields": [
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    result = detect_missing_fields(
+        {"booking_details": "table booking"},
+        checklist,
+        "Build a website for our restaurant with table booking.",
+    )
+    assert [item["field"] for item in result] == ["booking_details"]
+
+
+def test_explicit_table_booking_capacity_availability_and_rules_resolve_gap():
+    checklist = {"fields": [
+        {"field": "booking_details", "label": "Table booking details", "critical": True},
+    ]}
+    request = (
+        "Build a restaurant website with table booking for parties of 2 to 6, "
+        "available dates and time slots, booking confirmation emails, and "
+        "cancellation rules."
+    )
+    result = detect_missing_fields(
+        {"booking_details": "parties of 2 to 6; dates and time slots; confirmation and cancellation rules"},
+        checklist,
+        request,
+    )
+    assert result == []
+
+
+def test_appointment_booking_cancellation_gap_applies_to_appointment_apps():
+    checklist = {"fields": [
+        {"field": "booking_cancellation", "label": "Booking and cancellation rules", "critical": False},
+        {"field": "class_capacity", "label": "Fitness class capacity", "critical": False},
+        {"field": "class_schedule_details", "label": "Class schedule", "critical": False},
+        {"field": "notification_channels", "label": "Booking notification channels", "critical": False},
+    ]}
+    request = (
+        "Build a mobile application for booking appointments. "
+        "The application must allow users to cancel appointments. "
+        "Appointment cancellation must not be available to users."
+    )
+    result = detect_missing_fields({}, checklist, request)
+    assert [item["field"] for item in result] == ["booking_cancellation"]
+
+
+def test_appointment_cancellation_gap_does_not_enable_fitness_only_fields():
+    checklist = {"fields": [
+        {"field": "class_capacity", "label": "Fitness class capacity", "critical": False},
+        {"field": "class_schedule_details", "label": "Class schedule", "critical": False},
+        {"field": "notification_channels", "label": "Booking notification channels", "critical": False},
+    ]}
+    request = "Build a mobile application for booking appointments."
+    assert detect_missing_fields({}, checklist, request) == []

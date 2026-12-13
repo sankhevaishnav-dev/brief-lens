@@ -13,6 +13,12 @@ from google.genai import types, errors
 from pydantic import ValidationError
 
 from app.schemas.brief import BriefAnalysisResponse
+from app.services.brief_normalization import (
+    ensure_project_overview,
+    confirm_explicit_broad_website_request,
+    filter_missing_fields_to_checklist,
+    sanitize_unsupported_generic_website_inferences,
+)
 from app.validator.quote_verifier import verify_requirement_quotes
 from app.rules.gap_detection import detect_missing_fields, is_field_applicable
 from app.rules.vague_terms import (
@@ -28,13 +34,17 @@ from app.rules.exclusion_detection import is_explicitly_excluded
 from app.rules.project_type import detect_project_type
 from app.rules.requirement_normalization import (deduplicate_requirements, extract_explicit_page_count, extract_explicit_mobile_app_features)
 from app.rules.readiness_score import calculate_readiness_score
-from app.rules.contradiction_detection import detect_payment_policy_conflict
+from app.rules.contradiction_detection import detect_payment_policy_conflict, detect_scope_conflicts
 
 load_dotenv()
 
 
-def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -> list:
-    """Avoid presenting subjective style words as settled deliverable specifications."""
+def sanitize_deliverable_descriptions(
+    deliverables: list,
+    vague_results: list,
+    conflicts: list | None = None,
+) -> list:
+    """Keep subjective design and contradictory scope decisions unresolved in deliverables."""
     subjective_terms = {
         "modern", "simple", "premium", "attractive", "beautiful", "professional", "user-friendly"
     }
@@ -43,14 +53,70 @@ def sanitize_deliverable_descriptions(deliverables: list, vague_results: list) -
         for item in vague_results
         if str(item.get("term", "")).casefold() in subjective_terms
     }
-    if not flagged_terms:
-        return deliverables
+    conflict_patterns = {
+        "Payment method": r"online payments?|payment methods?|payment mode|pay online|checkout",
+        "Online ordering": r"online ordering|online orders?|orders? online",
+        "Delivery": r"delivery|shipping",
+        "Pickup": r"pickup|pick up|collection",
+        "Table booking": r"table booking|table reservations?|book a table|reserve a table",
+        "Authentication": r"authentication|user login|login|log[ -]?in|sign[ -]?in",
+        "External integrations": r"integrations?|integrate with external systems?",
+    }
 
     for deliverable in deliverables:
+        item_text = str(deliverable.get("item", ""))
         description = str(deliverable.get("desc", ""))
         if any(re.search(rf"\b{re.escape(term)}\b", description, re.IGNORECASE) for term in flagged_terms):
-            deliverable["desc"] = "Design specifications need client clarification."
+            description = "Design specifications need client clarification."
+            deliverable["desc"] = description
+
+        combined_text = f"{item_text} {description}"
+        for conflict in conflicts or []:
+            field = str(conflict.get("field", ""))
+            pattern = conflict_patterns.get(field)
+            if pattern and re.search(pattern, combined_text, re.IGNORECASE):
+                deliverable["desc"] = (
+                    f"{item_text or 'Project'} deliverable; {field} policy/scope "
+                    "to be confirmed because the request contains conflicting instructions."
+                )
+                break
     return deliverables
+
+def sanitize_subjective_brief_scope(brief: dict, vague_results: list) -> dict:
+    """Prevent subjective design wording from being presented as settled brief scope."""
+    subjective_terms = {
+        "modern", "simple", "premium", "attractive", "beautiful", "professional", "user-friendly"
+    }
+    flagged_terms = {
+        str(item.get("term", "")).casefold()
+        for item in vague_results
+        if str(item.get("term", "")).casefold() in subjective_terms
+    }
+    scope = str(brief.get("scope", ""))
+    if flagged_terms and any(
+        re.search(rf"\b{re.escape(term)}\b", scope, re.IGNORECASE)
+        for term in flagged_terms
+    ):
+        adjective_pattern = (
+            r"\b(?:(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)"
+            r"[\s,/-]+)*(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)"
+            r"\s+(?:look|design|style)\b"
+        )
+        sanitized = re.sub(
+            adjective_pattern,
+            "design specifications requiring client clarification",
+            scope,
+            flags=re.IGNORECASE,
+        )
+        if sanitized == scope:
+            sanitized = re.sub(
+                r"\b(?:modern|simple|premium|attractive|beautiful|professional|user-friendly)\b",
+                "unspecified",
+                scope,
+                flags=re.IGNORECASE,
+            )
+        brief["scope"] = sanitized
+    return brief
 
 
 def sanitize_subjective_design_preferences(project_details: dict, vague_results: list) -> dict:
@@ -236,7 +302,7 @@ def _groq_retry_delay(response) -> float:
 
 
 def _generate_with_groq(prompt: str):
-    """Use Groq as an independent fallback, respecting short rate-limit cooldowns."""
+    """Use Groq as an independent fallback without long rate-limit sleeps."""
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         raise ValueError("GROQ_API_KEY is not configured.")
@@ -256,6 +322,7 @@ def _generate_with_groq(prompt: str):
     }
 
     response = None
+    request_started = time.perf_counter()
     for attempt in range(2):
         response = requests.post(
             "https://api.groq.com/openai/v1/chat/completions",
@@ -264,13 +331,19 @@ def _generate_with_groq(prompt: str):
                 "Content-Type": "application/json",
             },
             json=request_body,
-            timeout=45,
+            timeout=float(os.getenv("BRIEFLENS_GROQ_TIMEOUT_SECONDS", "30")),
         )
         if response.ok:
+            print(
+                "analysis_timing stage=groq_fallback "
+                f"seconds={time.perf_counter() - request_started:.3f}"
+            )
             break
         if response.status_code == 429 and attempt == 0:
-            delay = _groq_retry_delay(response)
-            print(f"Groq rate limit reached; retrying once after {delay:.1f} seconds.")
+            # A long provider cooldown defeats the purpose of a fallback.
+            # Retry once only when the provider asks for a very short wait.
+            delay = min(_groq_retry_delay(response), 2.0)
+            print(f"Groq rate limit reached; one bounded retry after {delay:.1f} seconds.")
             time.sleep(delay)
             continue
 
@@ -328,8 +401,11 @@ def _generate_with_groq(prompt: str):
         raise ValueError("Groq returned an empty response.")
     return SimpleNamespace(text=content)
 
-def analyze_with_ai(original_text: str) -> dict:
-    """Analyse a client request using Gemini and return structured data."""
+def analyze_with_ai(original_text: str, progress_callback=None) -> dict:
+    """Analyse a client request and optionally publish coarse, non-sensitive milestones."""
+    def report_progress(stage: str, message: str):
+        if progress_callback:
+            progress_callback({"stage": stage, "message": message})
 
     api_key = os.getenv("GEMINI_API_KEY")
 
@@ -338,11 +414,14 @@ def analyze_with_ai(original_text: str) -> dict:
 
     # Bound each provider request so a stalled upstream call cannot hold the API worker indefinitely.
     # The SDK's HttpOptions.timeout is expressed in milliseconds.
+    analysis_started = time.perf_counter()
+    gemini_timeout_ms = int(os.getenv("BRIEFLENS_GEMINI_TIMEOUT_MS", "30000"))
     client = genai.Client(
         api_key=api_key,
-        http_options=types.HttpOptions(timeout=45000),
+        http_options=types.HttpOptions(timeout=gemini_timeout_ms),
     )
 
+    report_progress("understanding", "Classifying the request and selecting its checklist.")
     project_type = detect_project_type(original_text)
     checklist = load_project_checklist(project_type)
     project_detail_fields = {
@@ -459,6 +538,7 @@ IMPORTANT RULES:
 
 """
 
+    report_progress("provider", "Waiting for the configured AI provider to return structured analysis.")
     response = None
     primary_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
@@ -470,24 +550,32 @@ IMPORTANT RULES:
 
     response_provider = "gemini"
     try:
-        for attempt in range(3):
+        # Two total attempts are sufficient for transient transport/server faults.
+        # Quota/rate-limit responses fail over immediately instead of sleeping
+        # through repeated requests against the same constrained account.
+        for attempt in range(2):
             try:
+                provider_started = time.perf_counter()
                 response = client.models.generate_content(
                     model=primary_model,
                     contents=prompt,
                     config=generation_config,
+                )
+                print(
+                    "analysis_timing stage=gemini_primary "
+                    f"attempt={attempt + 1} seconds={time.perf_counter() - provider_started:.3f}"
                 )
                 break
 
             except errors.APIError as e:
                 # Retry transient provider errors before considering a model fallback.
                 status_code = getattr(e, "code", None)
-                if status_code not in (408, 429, 500, 502, 503, 504):
+                if status_code not in (408, 500, 502, 503, 504):
                     raise
-                if attempt == 2:
+                if attempt == 1:
                     raise
 
-                wait_time = 2 ** (attempt + 1)
+                wait_time = 1
                 print(
                     f"Gemini model {primary_model} temporarily unavailable. "
                     f"Retrying in {wait_time} seconds..."
@@ -514,10 +602,15 @@ IMPORTANT RULES:
                 "Gemini primary model remained unavailable after retries; trying configured fallback model."
             )
             try:
+                fallback_started = time.perf_counter()
                 response = client.models.generate_content(
                     model=fallback_model,
                     contents=prompt,
                     config=generation_config,
+                )
+                print(
+                    "analysis_timing stage=gemini_secondary "
+                    f"seconds={time.perf_counter() - fallback_started:.3f}"
                 )
             except Exception as fallback_error:
                 # Any secondary-model failure (including transport/timeouts) should
@@ -542,10 +635,13 @@ IMPORTANT RULES:
                     )
                     raise
         else:
+            # Non-transient client errors indicate a rejected request or
+            # configuration problem. Do not mask them with a second provider.
             raise
 
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
+    report_progress("response", "AI response received; validating its structure and required fields.")
 
     # A provider can return syntactically invalid or schema-incompatible JSON
     # despite JSON-mode configuration. Retry once with explicit correction
@@ -588,6 +684,7 @@ IMPORTANT RULES:
     else:
         raise validation_error or ValueError("Gemini returned invalid analysis JSON.")
 
+    report_progress("validation", "Structured response validated; applying evidence and deterministic checks.")
     result_data = result.model_dump()
 
     result_data["original_request"] = original_text
@@ -595,6 +692,7 @@ IMPORTANT RULES:
 
     # Keep the expanded brief shape stable and make unknowns visible instead of blank.
     brief_data = result_data.setdefault("brief", {})
+    brief_data = ensure_project_overview(brief_data, original_text)
     for field in ("exclusions", "assumptions", "dependencies", "risks"):
         if not str(brief_data.get(field, "")).strip():
             brief_data[field] = "TBC"
@@ -612,6 +710,12 @@ IMPORTANT RULES:
     elif not str(brief_data.get("acceptance_criteria", "")).strip():
         brief_data["acceptance_criteria"] = "TBC"
 
+    brief_data, result_data["deliverables"] = sanitize_unsupported_generic_website_inferences(
+        brief_data,
+        result_data.get("deliverables", []),
+        original_text,
+    )
+
     # Recover explicit mobile-app capabilities if the model omits them.
     # Each recovered item uses an exact substring from the user's request.
     if project_type == "mobile_app":
@@ -622,9 +726,13 @@ IMPORTANT RULES:
                 item["text"] for item in explicit_mobile_features
             )
 
+    report_progress("evidence", "Verifying extracted requirements against exact source wording.")
     result_data["requirements"] = verify_requirement_quotes(
         original_text,
         result_data["requirements"]
+    )
+    result_data["requirements"] = confirm_explicit_broad_website_request(
+        result_data["requirements"], original_text
     )
 
     # A source quote can verify that a decision is undecided; it cannot turn
@@ -683,6 +791,47 @@ IMPORTANT RULES:
         })
         if payment_conflict["blocker"] not in result_data["critical_blockers"]:
             result_data["critical_blockers"].append(payment_conflict["blocker"])
+
+    # Detect explicit include/exclude contradictions beyond payment policy.
+    detected_scope_conflicts = detect_scope_conflicts(original_text)
+    for scope_conflict in detected_scope_conflicts:
+        conflict_reason = scope_conflict["reason"]
+        for quote in (scope_conflict["positive_quote"], scope_conflict["negative_quote"]):
+            matching = next(
+                (
+                    item for item in result_data["requirements"]
+                    if quote.casefold() in item.get("source_quote", "").casefold()
+                    or item.get("source_quote", "").casefold() in quote.casefold()
+                ),
+                None,
+            )
+            if matching:
+                matching["status"] = "Unclear"
+                matching["reason"] = conflict_reason
+            else:
+                result_data["requirements"].append({
+                    "text": f"Conflicting scope instruction: {scope_conflict['field']}",
+                    "status": "Unclear",
+                    "source_quote": quote,
+                    "verification_status": "quote_found",
+                    "reason": conflict_reason,
+                })
+        if not any(
+            canonical_gap(item.get("field", "")) == canonical_gap(scope_conflict["field"])
+            for item in result_data["missing_fields"]
+        ):
+            result_data["missing_fields"].append({
+                "field": scope_conflict["field"],
+                "value": "TBC",
+                "priority": "high",
+            })
+        if scope_conflict["blocker"] not in result_data["critical_blockers"]:
+            result_data["critical_blockers"].append(scope_conflict["blocker"])
+        result_data["client_questions"].append({
+            "question": scope_conflict["question"],
+            "priority": "high",
+            "linked_gap": scope_conflict["field"],
+        })
 
     # Relative deadline wording is not a confirmed calendar date.
     # Clear any AI-extracted deadline so the checklist keeps it unresolved.
@@ -765,10 +914,37 @@ IMPORTANT RULES:
     explicit_page_count = extract_explicit_page_count(original_text)
     if explicit_page_count:
         result_data["project_details"]["page_count"] = explicit_page_count
+        # Do not keep a stale AI page-count gap when the source explicitly states the total.
+        result_data["missing_fields"] = [
+            item for item in result_data["missing_fields"]
+            if canonical_gap(item.get("field", "")) != "pages"
+        ]
+
+    # Resolve content ownership when the client explicitly assigns it in the request.
+    # This prevents a checklist/model-generated question from contradicting direct evidence.
+    client_provides_content = bool(re.search(
+        r"\b(?:the\s+)?client\s+(?:will|shall|is going to)\s+provide\b"
+        r"[^.]{0,160}\b(?:content|text|copy|images?|photos?)\b",
+        original_text,
+        re.IGNORECASE,
+    ))
+    if client_provides_content:
+        result_data["project_details"]["content_owner"] = "Client"
+        content_owner_gap = canonical_gap("Who provides website content")
+        result_data["missing_fields"] = [
+            item for item in result_data["missing_fields"]
+            if canonical_gap(item.get("field", "")) != content_owner_gap
+        ]
+        result_data["client_questions"] = [
+            question for question in result_data["client_questions"]
+            if canonical_gap(question.get("linked_gap", "")) != content_owner_gap
+        ]
 
     vague_results = detect_vague_terms(original_text)
     result_data["deliverables"] = sanitize_deliverable_descriptions(
-        result_data["deliverables"], vague_results
+        result_data["deliverables"],
+        vague_results,
+        ([payment_conflict] if payment_conflict else []) + detected_scope_conflicts,
     )
 
     # Do not add documentation, manuals, or user guides as default scope.
@@ -793,6 +969,10 @@ IMPORTANT RULES:
         result_data["project_details"], vague_results
     )
 
+    result_data["brief"] = sanitize_subjective_brief_scope(
+        result_data["brief"], vague_results
+    )
+
     checklist_missing = detect_missing_fields(
         result_data["project_details"],
         checklist,
@@ -808,7 +988,16 @@ IMPORTANT RULES:
         )
     ]
 
-    # Remove AI-generated missing fields explicitly excluded by the client.
+    # Keep model-suggested gaps only when they map to a real field in the
+    # selected project checklist. Brief template keys (overview, objectives,
+    # scope, risks, etc.) are not separate client decisions.
+    result_data["missing_fields"] = filter_missing_fields_to_checklist(
+        result_data["missing_fields"],
+        checklist,
+        original_text,
+    )
+
+    # Remove applicable AI-generated missing fields explicitly excluded by the client.
     result_data["missing_fields"] = [
         item for item in result_data["missing_fields"]
         if is_field_applicable(item.get("field", ""), original_text)
@@ -872,7 +1061,14 @@ IMPORTANT RULES:
         )
         if checklist_item:
             field_name = checklist_item.get("label", field_name)
-            priority = "high" if checklist_item.get("critical", False) else "medium"
+            # A deterministic contradiction is a critical unresolved decision even
+            # when the general checklist classifies the same field as non-critical.
+            priority = (
+                "high"
+                if checklist_item.get("critical", False)
+                or str(item.get("priority", "medium")).casefold() == "high"
+                else "medium"
+            )
         else:
             priority = item.get("priority", "medium")
         if key not in merged_missing:
@@ -881,7 +1077,15 @@ IMPORTANT RULES:
                 "value": "TBC",
                 "priority": priority,
             }
-    result_data["missing_fields"] = sort_missing_fields_by_priority(list(merged_missing.values()))
+    final_missing_fields = list(merged_missing.values())
+    # Re-apply explicit page-count evidence after merging AI and checklist gaps.
+    # This prevents a stale page-count gap from becoming a false critical blocker.
+    if extract_explicit_page_count(original_text):
+        final_missing_fields = [
+            item for item in final_missing_fields
+            if canonical_gap(item.get("field", "")) != "pages"
+        ]
+    result_data["missing_fields"] = sort_missing_fields_by_priority(final_missing_fields)
 
     result_data["requirements"] = apply_vague_terms_to_requirements(
         result_data["requirements"],
@@ -934,10 +1138,17 @@ IMPORTANT RULES:
         )
     ]
 
+    report_progress("finalizing", "Resolving checklist gaps, prioritising questions and calculating brief readiness.")
     result_data["readiness_score"] = calculate_readiness_score(
         checklist,
         result_data["missing_fields"],
         original_text,
     )
 
+    report_progress("complete", "Evidence checks and report preparation are complete.")
+    print(
+        "analysis_timing stage=analysis_total "
+        f"seconds={time.perf_counter() - analysis_started:.3f} "
+        f"provider={response_provider}"
+    )
     return result_data

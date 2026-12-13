@@ -1,0 +1,11 @@
+case_id,raw_run_file,run_commit,environment,reviewer_1,reviewer_2,reviewer_1_applicable_missing_fields,reviewer_2_applicable_missing_fields,adjudicated_applicable_missing_fields,detected_missing_fields,covered_applicable_fields,missed_applicable_fields,false_positive_fields,adjudication_status,notes
+T01,,,,,,,,,,,,,PENDING,
+T02,,,,,,,,,,,,,PENDING,
+T03,,,,,,,,,,,,,PENDING,
+T04,,,,,,,,,,,,,PENDING,
+T05,,,,,,,,,,,,,PENDING,
+T06,,,,,,,,,,,,,PENDING,
+T07,,,,,,,,,,,,,PENDING,
+T08,,,,,,,,,,,,,PENDING,
+T09,,,,,,,,,,,,,PENDING,
+T10,,,,,,,,,,,,,NOT_APPLICABLE,
