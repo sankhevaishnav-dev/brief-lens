@@ -351,3 +351,29 @@ body{background:#f5f6fb;color:var(--ink)}
 @keyframes briefLensIndeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
 @media(max-width:560px){.analysis-live-panel{padding:17px}.analysis-live-heading{gap:10px}.analysis-live-heading h3{font-size:14px}.analysis-live-heading p{font-size:12px}.analysis-live-icon{width:36px;height:36px;flex-basis:36px}.analysis-live-details{padding:13px}}
 @media(prefers-reduced-motion:reduce){.analysis-live-pulse,.analysis-live-progress i{animation:none}.analysis-live-progress i{width:100%}}
+
+
+/* Keep the analysis loading panel aligned with the selected dark theme. */
+:root[data-theme="dark"] .analysis-live-panel{
+  background:#211f36;
+  border-color:#403d59;
+  color:#f0efff;
+  box-shadow:0 12px 32px rgba(0,0,0,.2);
+}
+:root[data-theme="dark"] .analysis-live-heading h3,
+:root[data-theme="dark"] .analysis-live-details>strong{
+  color:#f0efff;
+}
+:root[data-theme="dark"] .analysis-live-heading p,
+:root[data-theme="dark"] .analysis-live-details li,
+:root[data-theme="dark"] .analysis-live-note{
+  color:#c5c1d8;
+}
+:root[data-theme="dark"] .analysis-live-time,
+:root[data-theme="dark"] .analysis-live-details{
+  background:#19192b;
+  color:#e5e2ff;
+}
+:root[data-theme="dark"] .analysis-live-progress{
+  background:#403d59;
+}
