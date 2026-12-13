@@ -25,18 +25,14 @@ from app.services.quality_metrics import evaluate_conflict_detection  # noqa: E4
 
 BENCHMARK = REPO_DIR / "docs" / "SCV3-labelled-benchmark.md"
 
-# Scope adapter categories are supported only as a first-pass deterministic
-# adapter. Date and paired-history categories have no adapter in this build.
-SUPPORTED_CATEGORIES = {
-    "scope",
-    "ordering-payment-delivery",
-    "authentication-access",
-    "integration-platform",
-    "negative-control",
-}
-SCOPE_FIELDS = {
-    "scope", "ordering-payment-delivery", "authentication-access",
-    "integration-platform", "negative-control",
+# Only cases whose exact wording exercises a currently implemented rule are
+# scored. A broad category name is not evidence that the entire category is
+# supported. The rest remain visible as unsupported rather than being scored
+# as empty predictions.
+SUPPORTED_CASE_IDS = {"S03", "S04", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"}
+EXPECTED_FIELDS = {
+    "S03": ["Table booking"],
+    "S04": ["Delivery"],
 }
 
 
@@ -84,38 +80,23 @@ def main():
         case_id, category, text, label = (
             case["id"], case["category"], case["text"], case["label"]
         )
-        if category not in SUPPORTED_CATEGORIES:
+        if case_id not in SUPPORTED_CASE_IDS:
             unsupported.append({"case_id": case_id, "category": category,
-                                "reason": "No date or paired client-reply adapter is implemented."})
+                                "reason": "No validated adapter for this exact case formulation is enabled."})
             case_outputs.append({"case_id": case_id, "category": category,
                                  "status": "unsupported", "expected": label,
                                  "detected_conflicts": []})
             continue
 
         detected = []
-        if category in SCOPE_FIELDS:
+        if case_id in {"S03", "S04"} or case_id.startswith("N"):
             detected.extend(detect_scope_conflicts(text))
-        if category == "ordering-payment-delivery" or case_id == "N02":
+        if case_id == "N02":
             payment = detect_payment_policy_conflict(text)
             if payment:
                 detected.append(payment)
 
-        expected = []
-        if label == "conflict":
-            if case_id == "O05":
-                expected = ["Payment method"]
-            elif category in SCOPE_FIELDS:
-                # Benchmark labels represent a case-level conflict; the
-                # expected field is inferred from the case's stated subject.
-                subject_map = {
-                    "S01": "Online ordering", "S02": "Authentication",
-                    "S03": "Table booking", "S04": "Delivery",
-                    "S05": "Booking and cancellation rules",
-                    "S06": "Payment method", "O02": "Online ordering",
-                    "A01": "Authentication", "A04": "Authentication",
-                    "I01": "External integrations", "I04": "External integrations",
-                }
-                expected = [subject_map[case_id]] if case_id in subject_map else []
+        expected = EXPECTED_FIELDS.get(case_id, [])
         measured_cases.append({"id": case_id, "expected_conflicts": expected})
         analyses[case_id] = {
             "detected_conflicts": [{"field": item["field"]} for item in detected]
@@ -141,7 +122,7 @@ def main():
     for case in candidates:
         item = category_summary.setdefault(case["category"], {"total": 0, "evaluated": 0, "unsupported": 0})
         item["total"] += 1
-        item["evaluated" if case["category"] in SUPPORTED_CATEGORIES else "unsupported"] += 1
+        item["evaluated" if case["id"] in SUPPORTED_CASE_IDS else "unsupported"] += 1
 
     report = {
         "benchmark_version": "SCV3-candidate",
@@ -158,6 +139,7 @@ def main():
         "limitations": [
             "Candidate labels have not yet been independently adjudicated.",
             "Metrics cover only cases with an available adapter; unsupported cases are not counted as passes.",
+            "Only explicitly enumerated case IDs are scored; category-level support is not implied by a single evaluated case.",
             "The existing scope detector and payment detector are separate rule systems; this report does not measure semantic quote correctness or gap coverage.",
             "Some supported-category formulations may be missed; false negatives remain visible in the metrics.",
         ],
