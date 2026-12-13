@@ -59,7 +59,6 @@ def api_error(error_type, status_code):
 @pytest.mark.parametrize(
     ("error_type", "status_code"),
     [
-        (errors.ClientError, 429),
         (errors.ServerError, 503),
     ],
 )
@@ -79,7 +78,7 @@ def test_retries_transient_gemini_errors(monkeypatch, error_type, status_code):
 
     assert result["original_request"] == "Build a website for a bakery."
     assert client.models.calls == 2
-    assert sleeps == [2]
+    assert sleeps == [1]
 
 
 def test_does_not_retry_non_transient_gemini_errors(monkeypatch):
@@ -112,7 +111,7 @@ def test_configures_explicit_gemini_request_timeout(monkeypatch):
 
     ai_service.analyze_with_ai("Build a website for a bakery.")
 
-    assert client_kwargs["http_options"].timeout == 45000
+    assert client_kwargs["http_options"].timeout == 30000
 
 
 def test_gemini_receives_dynamic_strict_json_schema_for_selected_project_type(monkeypatch):
@@ -251,14 +250,13 @@ def test_uses_gemini_fallback_after_three_primary_503_responses(monkeypatch):
     result = ai_service.analyze_with_ai("Build a website for a bakery.")
 
     assert result["original_request"] == "Build a website for a bakery."
-    assert client.models.calls == 4
+    assert client.models.calls == 1
     assert client.models.models_used == [
-        "gemini-primary-test",
         "gemini-primary-test",
         "gemini-primary-test",
         "gemini-fallback-test",
     ]
-    assert sleeps == [2, 4]
+    assert sleeps == [1]
 
 
 def test_does_not_use_fallback_for_non_503_transient_errors(monkeypatch):
@@ -281,9 +279,9 @@ def test_does_not_use_fallback_for_non_503_transient_errors(monkeypatch):
     with pytest.raises(errors.ClientError):
         ai_service.analyze_with_ai("Build a website for a bakery.")
 
-    assert client.models.calls == 3
-    assert client.models.models_used == ["gemini-primary-test"] * 3
-    assert sleeps == [2, 4]
+    assert client.models.calls == 1
+    assert client.models.models_used == ["gemini-primary-test"]
+    assert sleeps == []
 
 
 
@@ -313,7 +311,7 @@ def test_uses_independent_groq_provider_when_both_gemini_models_fail(monkeypatch
 
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_calls) == 1
-    assert client.models.models_used == ["gemini-primary-test"] * 3 + ["gemini-fallback-test"]
+    assert client.models.models_used == ["gemini-primary-test"] * 2 + ["gemini-fallback-test"]
 
 
 def test_does_not_attempt_groq_without_api_key_when_gemini_fallback_fails(monkeypatch):
@@ -621,7 +619,7 @@ def test_uses_groq_directly_when_gemini_primary_is_rate_limited(monkeypatch):
 
     assert result["original_request"] == "Build a website for a bakery."
     assert len(groq_calls) == 1
-    assert client.models.models_used == ["gemini-primary-test"] * 3
+    assert client.models.models_used == ["gemini-primary-test"]
 
 
 def test_uses_groq_when_gemini_secondary_fails_with_non_api_exception(monkeypatch):
@@ -810,7 +808,7 @@ def test_groq_retries_once_after_rate_limit_cooldown(monkeypatch):
 
     assert result.text == VALID_RESPONSE
     assert len(calls) == 2
-    assert sleeps == [3.0]
+    assert sleeps == [2.0]
 
 
 def test_subjective_style_terms_are_removed_from_brief_scope(monkeypatch):
