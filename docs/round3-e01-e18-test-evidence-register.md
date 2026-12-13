@@ -37,12 +37,13 @@ This register separates observed evidence from untested acceptance criteria. A f
 
 ## CI evidence for current documentation/evaluation candidate
 
-- Workflow run: 49077540898
+- Workflow run: 49077679621
 - Branch: `evaluation/scv3-labelled-benchmark`
-- Head commit: `c41db3e09cb7ddd3751ecf3abc4dcb76360514a3b04d1478db2f632ac9b38324`
+- Head commit: `870803d504f2cd25c00e093bf319052f28724e21f17f9725137a17abab237e56`
 - Frontend lint and build: passed.
 - Backend tests: passed.
 - Scope-conflict, payment-conflict and SCV3 evidence generation/upload: passed.
+- SCV3 artifact: `scv3-candidate-evaluation-382ded70785508bb4d9cc0b8415c1dfdc5f6b1e7b962834e794c99bf86c94dbd` (artifact ID `16661410052`).
 - CI success does not imply E01–E18 end-to-end acceptance.
 
 ## Release gate status
