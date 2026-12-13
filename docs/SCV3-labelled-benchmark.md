@@ -1,6 +1,6 @@
 # SCV3 — proposed labelled conflict benchmark
 
-**Version:** SCV3 (38 cases)  
+**Version:** SCV3 (38 cases)
 **Status:** Labels drafted from the Round 3 execution roadmap; freeze requires independent review by a second team member before any detector tuning. This document is a test specification, not a measured result.
 
 ## Label definitions
