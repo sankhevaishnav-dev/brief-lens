@@ -317,8 +317,14 @@ function App() {
       setBrief(restored.brief || {})
       setBriefEdits(restored.briefEdits || {})
       setDeliverables(restored.deliverables || [])
+      // The restore endpoint writes a new current snapshot and returns its
+      // version. Keep the browser's version token in sync so the next save
+      // does not incorrectly conflict against the pre-restore version.
+      setProjects(current => current.map(project => project.id === activeProjectId
+        ? { ...project, ...restored, version: data.version, updatedAt: data.updated_at || new Date().toISOString() }
+        : project))
       setProjectVersions([])
-      setNotice(`Restored version ${version}. Save again to create a new version.`)
+      setNotice(`Restored version ${version} as current version ${data.version}.`)
       setReviewConfirmed(false)
     } catch (err) {
       setNotice(err.message || 'Could not restore this version.')
