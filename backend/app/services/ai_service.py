@@ -726,6 +726,7 @@ IMPORTANT RULES:
                 item["text"] for item in explicit_mobile_features
             )
 
+    report_progress("evidence", "Verifying extracted requirements against exact source wording.")
     result_data["requirements"] = verify_requirement_quotes(
         original_text,
         result_data["requirements"]
@@ -1137,6 +1138,7 @@ IMPORTANT RULES:
         )
     ]
 
+    report_progress("finalizing", "Resolving checklist gaps, prioritising questions and calculating brief readiness.")
     result_data["readiness_score"] = calculate_readiness_score(
         checklist,
         result_data["missing_fields"],
