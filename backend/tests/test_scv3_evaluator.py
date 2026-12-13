@@ -3,6 +3,7 @@ from collections import Counter
 
 from app.rules.contradiction_detection import detect_scope_conflicts
 from scripts.evaluate_scv3 import EXPECTED_FIELDS, SUPPORTED_CASE_IDS, parse_cases
+from scv3_labelled_cases import SCV3_CASES
 
 
 def test_scv3_parser_reads_exactly_38_unique_candidate_rows():
@@ -52,3 +53,17 @@ def test_all_declared_positive_scope_cases_reach_the_expected_detector():
     for case_id, expected_fields in EXPECTED_FIELDS.items():
         detected = detect_scope_conflicts(cases[case_id]["text"])
         assert {item["field"] for item in detected} == set(expected_fields)
+
+
+
+def test_scv3_python_fixture_matches_the_markdown_source_of_truth():
+    markdown_cases = {
+        case["id"]: (case["category"], case["text"], case["label"])
+        for case in parse_cases()
+    }
+    fixture_cases = {
+        case["id"]: (case["category"], case["text"], case["label"])
+        for case in SCV3_CASES
+    }
+
+    assert fixture_cases == markdown_cases
