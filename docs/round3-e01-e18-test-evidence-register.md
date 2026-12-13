@@ -18,9 +18,9 @@ This register separates observed evidence from untested acceptance criteria. A f
 | E12 | Provider timeout/quota | Not verified against current deployed provider configuration. | Trigger or safely simulate timeout/quota; record fallback or service-unavailable behavior. |
 | E13 | Malformed provider JSON | Not verified. | Exercise schema validation with malformed provider response; ensure no unsafe partial output. |
 | E14 | Database unavailable | Not verified. | Test controlled DB outage; verify no false save success and redacted logs. |
-| E15 | Concurrent stale update | PR #40 contains backend stale-update and restore regression tests; CI run 49074571697 passed. Production two-session test is not done. | Test two browser sessions against same project; confirm stale save receives conflict and latest data remains intact. |
+| E15 | Concurrent stale update | PR #40 head `80b195f0` adds route-level stale PATCH/restore protection and a restore race regression; CI run `49078740414` passed backend tests. Production two-session test is not done. | Test two browser sessions against same project; confirm stale save receives conflict and latest data remains intact. |
 | E16 | PDF export failure | User previously reported production PDF reflects latest saved state. Failure-path behavior not verified. | Force export failure and verify clear error, saved project remains available, no false success. |
-| E17 | Authentication failure | Not verified. | Test unauthorized project access and cross-project isolation. |
+| E17 | Authentication failure | PR #40 adds cross-project token-isolation coverage across read, update, reconcile, versions, restore, export and delete; CI run `49078740414` passed. This is automated route evidence, not a live production test. | Test unauthorized project access and cross-project isolation on the release candidate. |
 | E18 | Mobile + keyboard | Not verified on current candidate. | Test 390×844, keyboard-only core journey, visible focus, Enter/Space, no trap and 200% zoom. |
 
 ## Raw T01–T10 run provenance
@@ -44,6 +44,7 @@ This register separates observed evidence from untested acceptance criteria. A f
 - Backend tests: passed.
 - Scope-conflict, payment-conflict and SCV3 evidence generation/upload: passed.
 - SCV3 artifact: `scv3-candidate-evaluation-382ded70785508bb4d9cc0b8415c1dfdc5f6b1e7b962834e794c99bf86c94dbd` (artifact ID `16661410052`).
+- Separate reliability CI on PR #40 head `80b195f0fd62718e17061576e60ffd3a5d845bfd6292129ce61a42166e7f67ab`: run `49078740414`; backend tests, frontend lint and build passed. This is not a run on the SCV3 documentation branch or a production deployment.
 - CI success does not imply E01–E18 end-to-end acceptance.
 
 ## Release gate status
