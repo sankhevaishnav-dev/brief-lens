@@ -34,8 +34,10 @@ const readStoredDraft = () => {
 const writeStoredValue = (key, value) => {
   try {
     localStorage.setItem(key, value)
+    return true
   } catch {
-    // The workspace remains usable when browser storage is unavailable or full.
+    // Callers can surface storage failure instead of silently implying persistence.
+    return false
   }
 }
 
@@ -114,6 +116,7 @@ function App() {
     writeStoredValue('brief-lens-theme', theme)
   }, [theme])
   const [draft] = useState(readStoredDraft)
+  const [localDraftStatus, setLocalDraftStatus] = useState('Checking this browser’s draft storage…')
   const [request, setRequest] = useState(draft.request || '')
   const [result, setResult] = useState(draft.result || null)
   const [brief, setBrief] = useState(draft.brief || {})
@@ -169,7 +172,7 @@ function App() {
     writeStoredValue('brief-lens-projects', JSON.stringify(syncedProjects))
   }, [syncedProjects])
   useEffect(() => {
-    writeStoredValue('brief-lens-current-draft', JSON.stringify({
+    const saved = writeStoredValue('brief-lens-current-draft', JSON.stringify({
       request,
       result,
       brief,
@@ -177,6 +180,9 @@ function App() {
       deliverables,
       activeProjectId,
     }))
+    setLocalDraftStatus(saved
+      ? 'Draft autosaved on this device'
+      : 'This browser could not save the local draft. Save to cloud or copy your work before leaving.')
   }, [request, result, brief, briefEdits, deliverables, activeProjectId])
   const saveProject = async () => {
     if (!result || savingProject) return
@@ -640,7 +646,7 @@ function App() {
           <form onSubmit={analyzeBrief}>
             <label className="sr-only" htmlFor="project-request">Client project request</label>
             <textarea id="project-request" value={request} onChange={event => setRequest(event.target.value)} placeholder="Paste an email, message or rough project description…\n\nThe more original detail you include, the better the evidence trail." minLength={10} maxLength={10000} required aria-describedby="input-help" />
-            <div className="input-meta"><span id="input-help"><span className="meta-check">✓</span> Keep the original wording for better source verification.</span><span className={request.length > 9500 ? 'count near-limit' : 'count'}>{request.length.toLocaleString()} <span>/ 10,000</span></span></div>
+            <div className="input-meta"><span id="input-help"><span className="meta-check">✓</span> Keep the original wording for better source verification.<span className="local-draft-status" role="status" aria-live="polite">{localDraftStatus}</span></span><span className={request.length > 9500 ? 'count near-limit' : 'count'} aria-label={`${request.length} of 10,000 characters`}>{request.length.toLocaleString()} <span>/ 10,000</span></span></div>
             <div className="form-footer"><p className="privacy-note"><span>ⓘ</span> Processed using Gemini AI, with Groq as an optional fallback when configured. Avoid including sensitive personal or confidential information.</p><button className="primary-button" type="submit" disabled={loading || request.trim().length < 10}>{loading ? <><span className="spinner" /> Analysing…</> : <>Analyse my brief <span aria-hidden="true">→</span></>}</button></div>
           </form>
           {error && <div className="feedback error" role="alert">{error}</div>}
