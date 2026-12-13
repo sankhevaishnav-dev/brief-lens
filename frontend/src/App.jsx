@@ -665,10 +665,18 @@ function App() {
           {error && <div className="feedback error" role="alert">{error}</div>}
           {notice && <div className="feedback success" role="status">{notice}</div>}
           {loading && <section className="analysis-live-panel" role="status" aria-live="polite" aria-label="BriefLens analysis in progress">
-            <div className="analysis-live-heading"><span className="analysis-live-icon"><span className="analysis-live-pulse" /></span><div><span className="field-label">BRIEFLENS AI</span><h3>Analysing your project request</h3><p>Your request has been sent. The AI is preparing a structured analysis.</p></div><span className="analysis-live-time" aria-label="Elapsed time">{Math.floor(analysisElapsed / 60)}:{String(analysisElapsed % 60).padStart(2, '0')}</span></div>
-            <div className="analysis-live-progress" aria-hidden="true"><i /></div>
-            <div className="analysis-live-details"><strong>What BriefLens checks</strong><ul><li><span>01</span> Extract requirements and deliverables</li><li><span>02</span> Check source evidence and missing details</li><li><span>03</span> Validate contradictions and prepare client questions</li></ul></div>
-            <p className="analysis-live-note">These are the checks performed during analysis, not a live step-by-step trace. The report appears when processing and validation are complete.</p>
+            <div className="analysis-live-topline"><div className="analysis-live-brand"><span className="analysis-live-mark"><span /></span><div><span className="field-label">BRIEFLENS INTELLIGENCE</span><strong>Live analysis workspace</strong></div></div><span className="analysis-live-status"><i /> ANALYSIS RUNNING</span></div>
+            <div className="analysis-live-hero"><div><span className="analysis-live-eyebrow">YOUR BRIEF IS BEING REVIEWED</span><h3>Turning your request<br/>into a clear project plan.</h3><p>BriefLens is processing your source request and preparing an evidence-led analysis. You can follow the workflow below.</p></div><div className="analysis-live-clock"><span className="analysis-live-clock-ring"><strong>{Math.floor(analysisElapsed / 60)}:{String(analysisElapsed % 60).padStart(2, '0')}</strong></span><small>ELAPSED TIME</small></div></div>
+            <div className="analysis-live-progress-head"><strong>Analysis workflow</strong><span>5 review stages</span></div>
+            <div className="analysis-live-track"><i /></div>
+            <div className="analysis-live-stages">
+              <article className="analysis-stage is-received"><span className="analysis-stage-index"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7"/></svg></span><div><strong>Understanding your request</strong><p>Reading the original brief and identifying its intent.</p></div><span className="analysis-stage-state">RECEIVED</span></article>
+              <article className="analysis-stage is-active"><span className="analysis-stage-index"><span className="analysis-stage-spinner"/></span><div><strong>Extracting requirements</strong><p>Identifying deliverables, constraints, dates and decisions.</p></div><span className="analysis-stage-state">IN PROGRESS</span></article>
+              <article className="analysis-stage"><span className="analysis-stage-index">03</span><div><strong>Checking missing information</strong><p>Reviewing checklist coverage and details that need clarity.</p></div><span className="analysis-stage-state">UP NEXT</span></article>
+              <article className="analysis-stage"><span className="analysis-stage-index">04</span><div><strong>Verifying contradictions</strong><p>Checking for conflicting dates, scope and requirements.</p></div><span className="analysis-stage-state">UP NEXT</span></article>
+              <article className="analysis-stage"><span className="analysis-stage-index">05</span><div><strong>Preparing your project brief</strong><p>Organising findings, evidence and client questions.</p></div><span className="analysis-stage-state">UP NEXT</span></article>
+            </div>
+            <div className="analysis-live-footer"><span className="analysis-live-shield">✓</span><span><strong>Evidence-first by design</strong><small>Requirements are checked against the source. Missing details are never silently invented.</small></span><span className="analysis-live-footer-note">This workflow summarises the checks; individual stage timings are not streamed.</span></div>
           </section>}
         </div>
       </section>
