@@ -417,3 +417,67 @@ def test_restore_rejects_intervening_edit_instead_of_overwriting_it(tmp_path, mo
     latest = client.get(f"/api/briefs/{project_id}", headers=headers).json()
     assert latest["version"] == 3
     assert latest["data"]["brief"]["project_name"] == "Newest editor change"
+
+
+def test_project_token_cannot_access_another_projects_data_or_actions(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "project-isolation.sqlite3"))
+    client = TestClient(app)
+
+    first = client.post(
+        "/api/briefs",
+        json={"data": {"request": "First private project", "brief": {"name": "First"}}},
+    ).json()
+    second = client.post(
+        "/api/briefs",
+        json={
+            "data": {
+                "request": "Second private project",
+                "result": {"missing_fields": [{"field": "Budget", "value": "TBC"}]},
+                "brief": {"name": "Second", "budget": "TBC"},
+            }
+        },
+    ).json()
+    project_id = second["id"]
+    wrong_headers = {"X-Project-Token": first["access_token"]}
+
+    requests = [
+        ("get", f"/api/briefs/{project_id}", None),
+        ("patch", f"/api/briefs/{project_id}", {"data": {"brief": {"name": "Tampered"}}}),
+        ("get", f"/api/briefs/{project_id}/versions", None),
+        ("post", f"/api/briefs/{project_id}/restore", {"version": 1}),
+        ("post", f"/api/briefs/{project_id}/reconcile", {
+            "linked_gap": "Budget", "question": "Budget?", "answer": "$500"
+        }),
+        ("get", f"/api/briefs/{project_id}/export", None),
+        ("delete", f"/api/briefs/{project_id}", None),
+    ]
+    for method, url, payload in requests:
+        kwargs = {"headers": wrong_headers}
+        if payload is not None:
+            kwargs["json"] = payload
+        response = client.request(method.upper(), url, **kwargs)
+        assert response.status_code == 404, (method, url, response.text)
+
+    correct_headers = {"X-Project-Token": second["access_token"]}
+    unchanged = client.get(f"/api/briefs/{project_id}", headers=correct_headers)
+    assert unchanged.status_code == 200
+    assert unchanged.json()["data"]["brief"] == {"name": "Second", "budget": "TBC"}
+    assert unchanged.json()["version"] == 1
+
+
+def test_project_creation_storage_outage_is_retryable_and_redacted(monkeypatch):
+    def unavailable(*_args, **_kwargs):
+        raise RuntimeError("database password and connection details must not leak")
+
+    monkeypatch.setattr(brief_routes.project_store, "create_project", unavailable)
+    client = TestClient(app)
+    response = client.post("/api/briefs", json={"data": {"request": "A website"}})
+
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "15"
+    assert response.json()["detail"] == (
+        "Project storage is temporarily unavailable. Please try again shortly."
+    )
+    assert "database password" not in response.text
+    assert "connection details" not in response.text
