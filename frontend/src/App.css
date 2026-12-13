@@ -153,3 +153,20 @@ body{background:radial-gradient(ellipse at 85% 5%,#efedff 0,transparent 30%),#f7
 :root[data-theme="dark"] .version-history-detail ul{color:#d4d1e5}
 :root[data-theme="dark"] .version-latest{background:#24473f;color:#9de0c6}
 @media(max-width:560px){.version-history-row{flex-direction:column;align-items:stretch}.version-history-row>.secondary-button{align-self:flex-start}}
+
+
+/* Dark-mode readability for the client reply editor */
+:root[data-theme="dark"] .client-answer-form textarea{
+  background:#19192b;
+  border-color:#514b70;
+  color:#f0efff;
+  caret-color:#c2b7ff;
+}
+:root[data-theme="dark"] .client-answer-form textarea::placeholder{
+  color:#918da9;
+  opacity:1;
+}
+:root[data-theme="dark"] .client-answer-form textarea:focus{
+  border-color:#a99cff;
+  box-shadow:0 0 0 4px #373052;
+}
