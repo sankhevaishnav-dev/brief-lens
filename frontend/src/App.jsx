@@ -193,7 +193,7 @@ function App() {
       let response = await fetch(existing?.remoteId ? `${API_BASE_URL}/api/briefs/${existing.remoteId}` : `${API_BASE_URL}/api/briefs`, {
         method: existing?.remoteId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', ...(existing?.accessToken ? { 'X-Project-Token': existing.accessToken } : {}) },
-        body: JSON.stringify({ data: payload }),
+        body: JSON.stringify({ data: payload, expected_version: existing?.version }),
       })
       // A browser workspace may contain a cloud ID from another backend.
       // If that record is absent here, create a fresh cloud record instead.
@@ -234,7 +234,8 @@ function App() {
           const response = await fetch(`${API_BASE_URL}/api/briefs/${project.remoteId}`, { headers: { 'X-Project-Token': project.accessToken } })
           const data = await response.json().catch(() => ({}))
           if (!response.ok) throw new Error(data.detail || 'Could not retrieve cloud project.')
-          selected = { ...project, ...data.data }
+          selected = { ...project, ...data.data, version: data.version }
+          setProjects(current => current.map(item => item.id === project.id ? { ...item, version: data.version } : item))
         } catch (err) {
           if (requestId === openProjectRequestRef.current) {
             setNotice(`Opened browser copy: ${err.message}`)
@@ -375,7 +376,7 @@ function App() {
       const saveResponse = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}`, {
         method: 'PATCH',
         headers,
-        body: JSON.stringify({ data: payload }),
+        body: JSON.stringify({ data: payload, expected_version: activeSavedProject.version }),
       })
       const savedData = await saveResponse.json().catch(() => ({}))
       if (!saveResponse.ok) throw new Error(savedData.detail || 'Could not save the latest edits before PDF export.')
