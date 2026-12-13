@@ -256,7 +256,18 @@ def restore_version(project_id: str, access_token: str, version: int) -> dict[st
         ).fetchone()
     if snapshot is None:
         return None
-    return update_project(project_id, access_token, _decode(snapshot["payload"]))
+    # Bind the restore to the version observed immediately before the write.
+    # update_project rechecks this under its row lock, so an edit that lands
+    # between this read and the restore cannot be silently overwritten.
+    current = get_project(project_id, access_token)
+    if current is None:
+        return None
+    return update_project(
+        project_id,
+        access_token,
+        _decode(snapshot["payload"]),
+        expected_version=current["version"],
+    )
 
 
 def delete_project(project_id: str, access_token: str) -> bool:

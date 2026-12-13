@@ -103,6 +103,12 @@ def test_conflict_metrics_report_precision_recall_and_failure_cases():
     ]
     assert report["false_negatives"] == [{"case_id": "C02", "field": "delivery"}]
     assert report["analysis_failures"] == []
+    assert report["conflict_f1"] == {
+        "numerator": 2, "denominator": 5, "rate_percent": 40.0
+    }
+    assert report["case_level_confusion_matrix"]["false_positive_rate"] == {
+        "numerator": 1, "denominator": 1, "rate_percent": 100.0
+    }
 
 
 def test_conflict_metrics_count_missing_analysis_as_missed_conflict():
@@ -169,3 +175,17 @@ def test_quote_metric_counts_verifier_downgraded_invalid_claims():
             "source_quote": "online payments",
         }
     ]
+
+
+
+def test_missing_negative_analysis_is_unscored_not_a_true_negative():
+    report = evaluate_conflict_detection(
+        [{"id": "C01", "expected_conflicts": []}], {},
+        case_set_version="SCV1", environment="CI fixture", build_sha="test-build-sha",
+    )
+    confusion = report["case_level_confusion_matrix"]
+    assert confusion["true_negatives"] == 0
+    assert confusion["false_positive_rate"] == {
+        "numerator": 0, "denominator": 0, "rate_percent": None
+    }
+    assert confusion["unscored_cases"] == ["C01"]

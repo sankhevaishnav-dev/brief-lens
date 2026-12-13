@@ -343,3 +343,184 @@ def test_project_access_token_is_never_returned_after_creation(tmp_path, monkeyp
     exported = client.get(f"/api/briefs/{project_id}/export", headers=headers)
     assert exported.status_code == 200
     assert token.encode("utf-8") not in exported.content
+
+
+
+def test_project_update_rejects_stale_expected_version(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "stale-project-update.sqlite3"))
+    client = TestClient(app)
+    original = {"request": "Need a website for a bakery", "brief": {"project_name": "Bakery"}}
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    headers = {"X-Project-Token": saved["access_token"]}
+    project_id = saved["id"]
+
+    first_update = {
+        "data": {**original, "brief": {"project_name": "Bakery with online ordering"}},
+        "expected_version": 1,
+    }
+    first = client.patch(f"/api/briefs/{project_id}", json=first_update, headers=headers)
+    assert first.status_code == 200
+    assert first.json()["version"] == 2
+
+    stale_update = {
+        "data": {**original, "brief": {"project_name": "Bakery with booking"}},
+        "expected_version": 1,
+    }
+    stale = client.patch(f"/api/briefs/{project_id}", json=stale_update, headers=headers)
+    assert stale.status_code == 409
+    assert "changed while your answer was being saved" in stale.json()["detail"]
+
+    latest = client.get(f"/api/briefs/{project_id}", headers=headers).json()
+    assert latest["version"] == 2
+    assert latest["data"]["brief"]["project_name"] == "Bakery with online ordering"
+
+
+def test_restore_rejects_intervening_edit_instead_of_overwriting_it(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "concurrent-restore.sqlite3"))
+    client = TestClient(app)
+    original = {"request": "Need a website for a bakery", "brief": {"project_name": "Bakery"}}
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    project_id = saved["id"]
+    headers = {"X-Project-Token": saved["access_token"]}
+    newer = {**original, "brief": {"project_name": "Bakery with online ordering"}}
+    updated = client.patch(
+        f"/api/briefs/{project_id}",
+        json={"data": newer, "expected_version": 1},
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["version"] == 2
+
+    original_update = brief_routes.project_store.update_project
+
+    def racing_update(project, token, payload, expected_version=None):
+        # Simulate a second editor committing after restore reads its snapshot.
+        intervening = {**newer, "brief": {"project_name": "Newest editor change"}}
+        committed = original_update(
+            project, token, intervening, expected_version=expected_version
+        )
+        assert committed["version"] == 3
+        # The restore's original expected version is now stale and must fail.
+        return original_update(
+            project, token, payload, expected_version=expected_version
+        )
+
+    monkeypatch.setattr(brief_routes.project_store, "update_project", racing_update)
+    restored = client.post(
+        f"/api/briefs/{project_id}/restore",
+        json={"version": 1},
+        headers=headers,
+    )
+    assert restored.status_code == 409
+    latest = client.get(f"/api/briefs/{project_id}", headers=headers).json()
+    assert latest["version"] == 3
+    assert latest["data"]["brief"]["project_name"] == "Newest editor change"
+
+
+def test_project_token_cannot_access_another_projects_data_or_actions(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "project-isolation.sqlite3"))
+    client = TestClient(app)
+
+    first = client.post(
+        "/api/briefs",
+        json={"data": {"request": "First private project", "brief": {"name": "First"}}},
+    ).json()
+    second = client.post(
+        "/api/briefs",
+        json={
+            "data": {
+                "request": "Second private project",
+                "result": {"missing_fields": [{"field": "Budget", "value": "TBC"}]},
+                "brief": {"name": "Second", "budget": "TBC"},
+            }
+        },
+    ).json()
+    project_id = second["id"]
+    wrong_headers = {"X-Project-Token": first["access_token"]}
+
+    requests = [
+        ("get", f"/api/briefs/{project_id}", None),
+        ("patch", f"/api/briefs/{project_id}", {"data": {"brief": {"name": "Tampered"}}}),
+        ("get", f"/api/briefs/{project_id}/versions", None),
+        ("post", f"/api/briefs/{project_id}/restore", {"version": 1}),
+        ("post", f"/api/briefs/{project_id}/reconcile", {
+            "linked_gap": "Budget", "question": "Budget?", "answer": "$500"
+        }),
+        ("get", f"/api/briefs/{project_id}/export", None),
+        ("delete", f"/api/briefs/{project_id}", None),
+    ]
+    for method, url, payload in requests:
+        kwargs = {"headers": wrong_headers}
+        if payload is not None:
+            kwargs["json"] = payload
+        response = client.request(method.upper(), url, **kwargs)
+        assert response.status_code == 404, (method, url, response.text)
+
+    correct_headers = {"X-Project-Token": second["access_token"]}
+    unchanged = client.get(f"/api/briefs/{project_id}", headers=correct_headers)
+    assert unchanged.status_code == 200
+    assert unchanged.json()["data"]["brief"] == {"name": "Second", "budget": "TBC"}
+    assert unchanged.json()["version"] == 1
+
+
+def test_project_creation_storage_outage_is_retryable_and_redacted(monkeypatch):
+    def unavailable(*_args, **_kwargs):
+        raise RuntimeError("database password and connection details must not leak")
+
+    monkeypatch.setattr(brief_routes.project_store, "create_project", unavailable)
+    client = TestClient(app)
+    response = client.post("/api/briefs", json={"data": {"request": "A website"}})
+
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "15"
+    assert response.json()["detail"] == (
+        "Project storage is temporarily unavailable. Please try again shortly."
+    )
+    assert "database password" not in response.text
+    assert "connection details" not in response.text
+
+
+def test_analysis_network_timeout_returns_safe_retryable_error_and_preserves_request(monkeypatch):
+    import requests
+
+    original_request = "Build a bakery website with online ordering"
+
+    def provider_timeout(_text):
+        raise requests.Timeout("upstream connection timed out; private provider details")
+
+    monkeypatch.setattr(brief_routes, "analyze_with_ai", provider_timeout)
+    client = TestClient(app)
+    response = client.post(
+        "/api/briefs/analyze",
+        json={"original_request": original_request},
+    )
+
+    # The request remains with the caller; the API does not return a false analysis.
+    assert response.status_code == 502
+    assert response.json()["detail"] == (
+        "Brief analysis failed unexpectedly. Please try again."
+    )
+    assert "private provider details" not in response.text
+    assert original_request not in response.text
+
+
+def test_malformed_provider_json_fails_closed_without_partial_brief(monkeypatch):
+    def malformed_provider_response(_text):
+        raise ValueError("provider returned malformed JSON with internal diagnostics")
+
+    monkeypatch.setattr(brief_routes, "analyze_with_ai", malformed_provider_response)
+    client = TestClient(app)
+    response = client.post(
+        "/api/briefs/analyze",
+        json={"original_request": "Build a mobile app for booking appointments"},
+    )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == (
+        "Brief analysis failed unexpectedly. Please try again."
+    )
+    assert "requirements" not in response.json()
+    assert "internal diagnostics" not in response.text

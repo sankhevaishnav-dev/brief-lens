@@ -120,11 +120,7 @@ def _storage_call(operation, *args, **kwargs):
 
 @router.post("", status_code=201, tags=["Project Storage"])
 def save_project(request: ProjectSaveRequest):
-    try:
-        return project_store.create_project(request.data)
-    except Exception as error:
-        print(f"Project save failed ({type(error).__name__}); details redacted.")
-        raise HTTPException(status_code=503, detail="Project storage is temporarily unavailable.") from error
+    return _storage_call(project_store.create_project, request.data)
 
 
 @router.get("/{project_id}", tags=["Project Storage"])
@@ -137,7 +133,13 @@ def retrieve_project(project_id: str, project_token: str = Header(default="", al
 
 @router.patch("/{project_id}", tags=["Project Storage"])
 def edit_project(project_id: str, request: ProjectUpdateRequest, project_token: str = Header(default="", alias="X-Project-Token")):
-    project = _storage_call(project_store.update_project, project_id, project_token, request.data)
+    project = _storage_call(
+        project_store.update_project,
+        project_id,
+        project_token,
+        request.data,
+        expected_version=request.expected_version,
+    )
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     return project
