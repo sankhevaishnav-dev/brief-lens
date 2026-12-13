@@ -167,6 +167,37 @@ Before submission, attach the exact two raw files (or at minimum the later run u
 
 The annotation table above is intentionally still pending for independent semantic quote adjudication, applicable-gap denominators, conflict labels for each T-case, browser editability, and final pass/partial/fail decisions. The narrative case observations and durations are summaries of the supplied run, not a completed gold-label annotation sheet.
 
+## Candidate PR CI execution — 13 December 2026
+
+A candidate review pull request (#49) ran the repository CI workflow against the pushed Round 3 candidate. The Actions workflow checks out the pull-request merge ref; therefore distinguish the candidate head SHA from the synthetic merge/build SHA recorded by the evaluators.
+
+| Field | Recorded value |
+|---|---|
+| Workflow | BriefLens CI, run #469 |
+| Workflow run ID | `49148972604` |
+| Run conclusion | Success |
+| Pull request | #49, draft; base `round3/neon-main-integration` |
+| Candidate branch | `round3/100-point-candidate` |
+| Candidate head SHA | `a71dfbfd092267b02139a874fec18c3edba600a3cf0216b6c7c7854bd76abd7d` |
+| CI merge/build SHA | `c71f389af59b503df997a0852bec4931b4fb0cb604ff6b2eea9d2aece1206b36` |
+| Backend tests | 281 passed, 1 deprecation warning, 1.83 seconds |
+| Frontend | `npm ci`, ESLint and Vite production build passed |
+| Scope evaluation | 25 cases; precision 100%, recall 100%, 0 false positives, 0 false negatives |
+| Payment evaluation | 7 cases; precision 100%, recall 100%, 0 false positives, 0 false negatives |
+| SCV3 candidate | 38 parsed; 12 evaluated; 26 unsupported; precision 100%, recall 100%, F1 100% on evaluated subset |
+
+GitHub Actions uploaded three distinct artifacts for this run:
+
+| Evaluation | Artifact ID | SHA-256 of ZIP |
+|---|---:|---|
+| Scope conflict | `16691196329` | `a234c0ff5fe8b07ceb1f72e374ea4d33be3f93b070db8bc2c8f78a25f160e6e3` |
+| Payment conflict | `16691111387` | `be596e9aac5c4dfb030f7ee80a4d0790d7c2d8dd84c164ec0333c1e024b821cd` |
+| SCV3 candidate | `16690673633` | `4c80e837859747ab4c1a4ad9139d032d5758b1dbb4eac1150b7983fb1ff44b60` |
+
+**Interpretation and limits:** the 25-case scope and 7-case payment results are bounded deterministic test-set results, not broad semantic accuracy. SCV3 is a tuned diagnostic retest, not an unbiased holdout. Only 12 of 38 cases have enabled adapters; the 26 unsupported cases are not passes. Candidate labels have not yet been independently adjudicated. The SCV3 result therefore does not validate date conflicts, paired client-reply history, or other unsupported categories. The artifact build SHA is the PR merge ref, not the branch head; preserve both identities when citing these results.
+
+A README-only evidence update was subsequently committed as candidate HEAD `72a37a98e80b4ef7f7055e6a8a6b97226ddc1d4a31e29d7ae338aed1d3d07db2`; its own PR CI run #470 was queued at the time this section was prepared. Do not attribute run #469 to that later docs commit.
+
 ## SCV3 candidate runner — CI execution on 13 December 2026
 
 A separate 38-case SCV3 candidate specification and runner were added on branch `evaluation/scv3-labelled-benchmark`. The runner preserves SCV2 and PAYV1 as separate historical evaluation paths and explicitly separates supported case formulations from unsupported cases.
