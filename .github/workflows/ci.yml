@@ -7,6 +7,7 @@ on:
       - round3-all-features
       - round3/neon-free-storage
       - round3/neon-main-integration
+      - perf/brief-analysis-latency
   pull_request:
     branches:
       - main

@@ -524,3 +524,50 @@ def test_malformed_provider_json_fails_closed_without_partial_brief(monkeypatch)
     )
     assert "requirements" not in response.json()
     assert "internal diagnostics" not in response.text
+
+
+def test_streaming_analysis_emits_backend_progress_and_result(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "stream.sqlite3"))
+    client = TestClient(app)
+    expected = {
+        "original_request": "Build a website for a bakery.",
+        "requirements": [],
+        "missing_fields": [],
+        "critical_blockers": [],
+        "deliverables": [],
+        "client_questions": [],
+        "brief": {},
+    }
+
+    def fake_analysis(original_text, progress_callback=None):
+        assert original_text == "Build a website for a bakery."
+        progress_callback({"stage": "understanding", "message": "Classifying request."})
+        progress_callback({"stage": "evidence", "message": "Verifying source evidence."})
+        return expected
+
+    monkeypatch.setattr(brief_routes, "analyze_with_ai", fake_analysis)
+    response = client.post(
+        "/api/briefs/analyze/stream",
+        json={"original_request": "Build a website for a bakery."},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    body = response.text
+    assert 'event: progress\ndata: {"stage": "accepted"' in body
+    assert '"stage": "understanding"' in body
+    assert '"stage": "evidence"' in body
+    assert "event: result\ndata:" in body
+    assert "event: done\ndata: {}" in body
+    assert body.index('"stage": "understanding"') < body.index('"stage": "evidence"')
+    assert body.index("event: result") < body.index("event: done")
+
+
+def test_streaming_analysis_rejects_non_project_input():
+    client = TestClient(app)
+    response = client.post(
+        "/api/briefs/analyze/stream",
+        json={"original_request": "Hello there."},
+    )
+    assert response.status_code == 422

@@ -123,6 +123,9 @@ function App() {
   const [briefEdits, setBriefEdits] = useState(draft.briefEdits || {})
   const [deliverables, setDeliverables] = useState(Array.isArray(draft.deliverables) ? draft.deliverables : [])
   const [loading, setLoading] = useState(false)
+  const [analysisElapsed, setAnalysisElapsed] = useState(0)
+  const [analysisStage, setAnalysisStage] = useState('accepted')
+  const [analysisStageMessage, setAnalysisStageMessage] = useState('Request received. Preparing the analysis workflow.')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [saveFeedback, setSaveFeedback] = useState('')
@@ -142,6 +145,18 @@ function App() {
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
   const openProjectRequestRef = useRef(0)
+  useEffect(() => {
+    if (!loading) {
+      setAnalysisElapsed(0)
+      return undefined
+    }
+    const startedAt = Date.now()
+    const timer = window.setInterval(() => {
+      setAnalysisElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [loading])
+
   const cancelPendingProjectOpen = () => {
     openProjectRequestRef.current += 1
     setOpeningProjectId(null)
@@ -433,34 +448,71 @@ function App() {
       return
     }
     setLoading(true)
+    setAnalysisStage('accepted')
+    setAnalysisStageMessage('Request received. Preparing the analysis workflow.')
     setError('')
     setNotice('')
     setReviewConfirmed(false)
     // Keep the previous report visible if a retry fails during a provider outage.
     try {
-      const response = await fetch(`${API_BASE_URL}/api/briefs/analyze`, {
+      const response = await fetch(`${API_BASE_URL}/api/briefs/analyze/stream`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify({ original_request: request.trim() }),
       })
-      const data = await response.json().catch(() => ({}))
       if (!response.ok) {
-        const detail = typeof data.detail === 'string' ? data.detail : 'Analysis failed. Please try again.'
-        throw new Error(detail)
+        const data = await response.json().catch(() => ({}))
+        throw new Error(typeof data.detail === 'string' ? data.detail : 'Analysis failed. Please try again.')
       }
-      if (!data || typeof data !== 'object' || Array.isArray(data)) {
-        throw new Error('The analysis service returned an unexpected response. Please try again.')
+      if (!response.body) throw new Error('Live analysis streaming is not supported by this connection. Please retry.')
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+      let analysisResult = null
+      let streamError = null
+      const handleFrame = (frame) => {
+        let eventName = 'message'
+        const dataLines = []
+        frame.split(/\r?\n/).forEach(line => {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim()
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim())
+        })
+        if (!dataLines.length) return
+        const payload = JSON.parse(dataLines.join('\n'))
+        if (eventName === 'progress') {
+          setAnalysisStage(payload.stage || 'accepted')
+          setAnalysisStageMessage(payload.message || 'Analysis is progressing.')
+        } else if (eventName === 'result') {
+          analysisResult = payload
+        } else if (eventName === 'error') {
+          streamError = new Error(payload.message || 'Analysis failed. Please try again.')
+        }
       }
+      while (true) {
+        const { value, done } = await reader.read()
+        buffer += decoder.decode(value || new Uint8Array(), { stream: !done })
+        const frames = buffer.split(/\r?\n\r?\n/)
+        buffer = frames.pop() || ''
+        frames.forEach(handleFrame)
+        if (done) break
+      }
+      if (buffer.trim()) handleFrame(buffer)
+      if (streamError) throw streamError
+      if (!analysisResult || typeof analysisResult !== 'object' || Array.isArray(analysisResult)) {
+        throw new Error('The analysis stream ended without a complete report. Please try again.')
+      }
+      setAnalysisStage('complete')
+      setAnalysisStageMessage('Evidence checks and report preparation are complete.')
       setResult({
-        ...data,
-        requirements: Array.isArray(data.requirements) ? data.requirements : [],
-        missing_fields: Array.isArray(data.missing_fields) ? data.missing_fields : [],
-        critical_blockers: Array.isArray(data.critical_blockers) ? data.critical_blockers : [],
-        client_questions: Array.isArray(data.client_questions) ? data.client_questions : [],
+        ...analysisResult,
+        requirements: Array.isArray(analysisResult.requirements) ? analysisResult.requirements : [],
+        missing_fields: Array.isArray(analysisResult.missing_fields) ? analysisResult.missing_fields : [],
+        critical_blockers: Array.isArray(analysisResult.critical_blockers) ? analysisResult.critical_blockers : [],
+        client_questions: Array.isArray(analysisResult.client_questions) ? analysisResult.client_questions : [],
       })
-      setBrief(data.brief && typeof data.brief === 'object' && !Array.isArray(data.brief) ? data.brief : {})
+      setBrief(analysisResult.brief && typeof analysisResult.brief === 'object' && !Array.isArray(analysisResult.brief) ? analysisResult.brief : {})
       setBriefEdits({})
-      setDeliverables((Array.isArray(data.deliverables) ? data.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
+      setDeliverables((Array.isArray(analysisResult.deliverables) ? analysisResult.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
     } catch (err) {
       setError(err.message || 'Could not connect to the BriefLens API. Please try again.')
     } finally {
@@ -651,7 +703,35 @@ function App() {
           </form>
           {error && <div className="feedback error" role="alert">{error}</div>}
           {notice && <div className="feedback success" role="status">{notice}</div>}
-          {loading && <div className="loading-panel" role="status"><span className="loading-orb" /><div><strong>Putting the pieces together</strong><p>Reviewing the request, checking evidence and identifying decisions that still need an answer. This may take a little while.</p><div className="loading-track"><i /></div></div></div>}
+          {loading && <section className="analysis-live-panel" role="status" aria-live="polite" aria-label="BriefLens analysis in progress">
+            <div className="analysis-live-topline"><div className="analysis-live-brand"><span className="analysis-live-mark"><span /></span><div><span className="field-label">BRIEFLENS INTELLIGENCE</span><strong>Live analysis workspace</strong></div></div><span className="analysis-live-status"><i /> ANALYSIS RUNNING</span></div>
+            <div className="analysis-live-hero"><div><span className="analysis-live-eyebrow">YOUR BRIEF IS BEING REVIEWED</span><h3>Turning your request<br/>into a clear project plan.</h3><p>BriefLens is processing your source request and preparing an evidence-led analysis. You can follow the workflow below.</p></div><div className="analysis-live-clock"><span className="analysis-live-clock-ring"><strong>{Math.floor(analysisElapsed / 60)}:{String(analysisElapsed % 60).padStart(2, '0')}</strong></span><small>ELAPSED TIME</small></div></div>
+            <div className="analysis-live-progress-head"><strong>Live analysis workflow</strong><span>Backend-reported progress</span></div>
+            <div className="analysis-live-track"><i style={{ width: ({accepted: '8%', understanding: '16%', provider: '34%', response: '50%', validation: '63%', evidence: '78%', finalizing: '91%', complete: '100%'})[analysisStage] || '12%' }} /></div>
+            <div className="analysis-live-current" aria-live="polite"><span className="analysis-live-current-dot" /><span><strong>{analysisStageMessage}</strong><small>Updates are sent by the analysis service as each processing milestone is reached.</small></span></div>
+            <div className="analysis-live-stages">
+              {[
+                {id:'understanding',title:'Understand the request',desc:'Classify the project and select its checklist.'},
+                {id:'provider',title:'Extract requirements',desc:'Generate structured requirements, deliverables and brief details.'},
+                {id:'validation',title:'Validate the response',desc:'Check the response structure and required fields.'},
+                {id:'evidence',title:'Verify source evidence',desc:'Match requirement statements against exact source wording.'},
+                {id:'finalizing',title:'Resolve gaps and conflicts',desc:'Apply deterministic checks and prioritise client questions.'},
+                {id:'complete',title:'Prepare the project report',desc:'Calculate readiness and assemble the final result.'},
+              ].map((stage,index) => {
+                const order=['accepted','understanding','provider','response','validation','evidence','finalizing','complete']
+                const current=order.indexOf(analysisStage)
+                const stageOrder=order.indexOf(stage.id)
+                const done=analysisStage==='complete'||(current>=0&&stageOrder<current)
+                const active=stage.id===analysisStage || (stage.id==='understanding'&&analysisStage==='accepted') || (stage.id==='validation'&&analysisStage==='response')
+                return <article className={`analysis-stage ${done?'is-received':active?'is-active':''}`} key={stage.id}>
+                  <span className="analysis-stage-index">{done?<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 10 3 3 7-7"/></svg>:active?<span className="analysis-stage-spinner"/>:String(index+1).padStart(2,'0')}</span>
+                  <div><strong>{stage.title}</strong><p>{stage.desc}</p></div>
+                  <span className="analysis-stage-state">{done?'COMPLETE':active?'ACTIVE':'QUEUED'}</span>
+                </article>
+              })}
+            </div>
+            <div className="analysis-live-footer"><span className="analysis-live-shield">✓</span><span><strong>Evidence-first by design</strong><small>Source quotes are verified and missing details remain unresolved rather than being invented.</small></span><span className="analysis-live-footer-note">Live milestones reflect backend events, not generated reasoning text.</span></div>
+          </section>}
         </div>
       </section>
 

@@ -302,7 +302,7 @@ def _groq_retry_delay(response) -> float:
 
 
 def _generate_with_groq(prompt: str):
-    """Use Groq as an independent fallback, respecting short rate-limit cooldowns."""
+    """Use Groq as an independent fallback without long rate-limit sleeps."""
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         raise ValueError("GROQ_API_KEY is not configured.")
@@ -322,6 +322,7 @@ def _generate_with_groq(prompt: str):
     }
 
     response = None
+    request_started = time.perf_counter()
     for attempt in range(2):
         response = requests.post(
             "https://api.groq.com/openai/v1/chat/completions",
@@ -330,13 +331,19 @@ def _generate_with_groq(prompt: str):
                 "Content-Type": "application/json",
             },
             json=request_body,
-            timeout=45,
+            timeout=float(os.getenv("BRIEFLENS_GROQ_TIMEOUT_SECONDS", "30")),
         )
         if response.ok:
+            print(
+                "analysis_timing stage=groq_fallback "
+                f"seconds={time.perf_counter() - request_started:.3f}"
+            )
             break
         if response.status_code == 429 and attempt == 0:
-            delay = _groq_retry_delay(response)
-            print(f"Groq rate limit reached; retrying once after {delay:.1f} seconds.")
+            # A long provider cooldown defeats the purpose of a fallback.
+            # Retry once only when the provider asks for a very short wait.
+            delay = min(_groq_retry_delay(response), 2.0)
+            print(f"Groq rate limit reached; one bounded retry after {delay:.1f} seconds.")
             time.sleep(delay)
             continue
 
@@ -394,8 +401,11 @@ def _generate_with_groq(prompt: str):
         raise ValueError("Groq returned an empty response.")
     return SimpleNamespace(text=content)
 
-def analyze_with_ai(original_text: str) -> dict:
-    """Analyse a client request using Gemini and return structured data."""
+def analyze_with_ai(original_text: str, progress_callback=None) -> dict:
+    """Analyse a client request and optionally publish coarse, non-sensitive milestones."""
+    def report_progress(stage: str, message: str):
+        if progress_callback:
+            progress_callback({"stage": stage, "message": message})
 
     api_key = os.getenv("GEMINI_API_KEY")
 
@@ -404,11 +414,14 @@ def analyze_with_ai(original_text: str) -> dict:
 
     # Bound each provider request so a stalled upstream call cannot hold the API worker indefinitely.
     # The SDK's HttpOptions.timeout is expressed in milliseconds.
+    analysis_started = time.perf_counter()
+    gemini_timeout_ms = int(os.getenv("BRIEFLENS_GEMINI_TIMEOUT_MS", "30000"))
     client = genai.Client(
         api_key=api_key,
-        http_options=types.HttpOptions(timeout=45000),
+        http_options=types.HttpOptions(timeout=gemini_timeout_ms),
     )
 
+    report_progress("understanding", "Classifying the request and selecting its checklist.")
     project_type = detect_project_type(original_text)
     checklist = load_project_checklist(project_type)
     project_detail_fields = {
@@ -525,6 +538,7 @@ IMPORTANT RULES:
 
 """
 
+    report_progress("provider", "Waiting for the configured AI provider to return structured analysis.")
     response = None
     primary_model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
     fallback_model = os.getenv("GEMINI_FALLBACK_MODEL", "gemini-3.8-flash")
@@ -536,24 +550,32 @@ IMPORTANT RULES:
 
     response_provider = "gemini"
     try:
-        for attempt in range(3):
+        # Two total attempts are sufficient for transient transport/server faults.
+        # Quota/rate-limit responses fail over immediately instead of sleeping
+        # through repeated requests against the same constrained account.
+        for attempt in range(2):
             try:
+                provider_started = time.perf_counter()
                 response = client.models.generate_content(
                     model=primary_model,
                     contents=prompt,
                     config=generation_config,
+                )
+                print(
+                    "analysis_timing stage=gemini_primary "
+                    f"attempt={attempt + 1} seconds={time.perf_counter() - provider_started:.3f}"
                 )
                 break
 
             except errors.APIError as e:
                 # Retry transient provider errors before considering a model fallback.
                 status_code = getattr(e, "code", None)
-                if status_code not in (408, 429, 500, 502, 503, 504):
+                if status_code not in (408, 500, 502, 503, 504):
                     raise
-                if attempt == 2:
+                if attempt == 1:
                     raise
 
-                wait_time = 2 ** (attempt + 1)
+                wait_time = 1
                 print(
                     f"Gemini model {primary_model} temporarily unavailable. "
                     f"Retrying in {wait_time} seconds..."
@@ -580,10 +602,15 @@ IMPORTANT RULES:
                 "Gemini primary model remained unavailable after retries; trying configured fallback model."
             )
             try:
+                fallback_started = time.perf_counter()
                 response = client.models.generate_content(
                     model=fallback_model,
                     contents=prompt,
                     config=generation_config,
+                )
+                print(
+                    "analysis_timing stage=gemini_secondary "
+                    f"seconds={time.perf_counter() - fallback_started:.3f}"
                 )
             except Exception as fallback_error:
                 # Any secondary-model failure (including transport/timeouts) should
@@ -614,6 +641,7 @@ IMPORTANT RULES:
 
     if not response or not response.text:
         raise ValueError("Gemini returned an empty response.")
+    report_progress("response", "AI response received; validating its structure and required fields.")
 
     # A provider can return syntactically invalid or schema-incompatible JSON
     # despite JSON-mode configuration. Retry once with explicit correction
@@ -656,6 +684,7 @@ IMPORTANT RULES:
     else:
         raise validation_error or ValueError("Gemini returned invalid analysis JSON.")
 
+    report_progress("validation", "Structured response validated; applying evidence and deterministic checks.")
     result_data = result.model_dump()
 
     result_data["original_request"] = original_text
@@ -697,6 +726,7 @@ IMPORTANT RULES:
                 item["text"] for item in explicit_mobile_features
             )
 
+    report_progress("evidence", "Verifying extracted requirements against exact source wording.")
     result_data["requirements"] = verify_requirement_quotes(
         original_text,
         result_data["requirements"]
@@ -1108,10 +1138,17 @@ IMPORTANT RULES:
         )
     ]
 
+    report_progress("finalizing", "Resolving checklist gaps, prioritising questions and calculating brief readiness.")
     result_data["readiness_score"] = calculate_readiness_score(
         checklist,
         result_data["missing_fields"],
         original_text,
     )
 
+    report_progress("complete", "Evidence checks and report preparation are complete.")
+    print(
+        "analysis_timing stage=analysis_total "
+        f"seconds={time.perf_counter() - analysis_started:.3f} "
+        f"provider={response_provider}"
+    )
     return result_data
