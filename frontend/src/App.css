@@ -269,8 +269,8 @@ body{background:#f5f6fb;color:var(--ink)}
  .hero-art{transform:scale(.75);transform-origin:center right;margin-left:-35px}
  .workspace{grid-template-columns:1fr}
  .workspace>.saved-projects,.workspace>.input-panel,.workspace:not(:has(>.saved-projects))>.input-panel{grid-column:1;grid-row:auto;position:static;max-height:none}
- .workspace>.saved-projects{order:2}
- .workspace>.input-panel{order:3}
+ .workspace>.input-panel{order:2}
+ .workspace>.saved-projects{order:3}
  .workspace-intro{order:1}
  .report-title{align-items:flex-start;flex-direction:column}
  .report-actions{justify-content:flex-start}
