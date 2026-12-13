@@ -178,6 +178,7 @@ class ProjectSaveRequest(BaseModel):
 
 class ProjectUpdateRequest(BaseModel):
     data: dict
+    expected_version: int | None = Field(default=None, ge=1)
 
 class RestoreVersionRequest(BaseModel):
     version: int = Field(ge=1)
