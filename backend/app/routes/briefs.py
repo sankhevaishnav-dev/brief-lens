@@ -137,7 +137,13 @@ def retrieve_project(project_id: str, project_token: str = Header(default="", al
 
 @router.patch("/{project_id}", tags=["Project Storage"])
 def edit_project(project_id: str, request: ProjectUpdateRequest, project_token: str = Header(default="", alias="X-Project-Token")):
-    project = _storage_call(project_store.update_project, project_id, project_token, request.data)
+    project = _storage_call(
+        project_store.update_project,
+        project_id,
+        project_token,
+        request.data,
+        expected_version=request.expected_version,
+    )
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found or access token is invalid.")
     return project
