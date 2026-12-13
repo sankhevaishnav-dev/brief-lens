@@ -80,3 +80,15 @@ def test_not_part_of_scope_alone_is_not_misread_as_a_positive_instruction():
     )
 
     assert not any(item["field"] == "Online ordering" for item in result)
+
+
+
+def test_project_scope_exclusion_wording_is_detected():
+    result = detect_scope_conflicts(
+        "Delivery is part of the project scope. "
+        "Delivery is excluded from the project scope."
+    )
+
+    delivery = next(item for item in result if item["field"] == "Delivery")
+    assert delivery["positive_quote"] == "Delivery is part of the project scope"
+    assert delivery["negative_quote"] == "Delivery is excluded from the project scope"
