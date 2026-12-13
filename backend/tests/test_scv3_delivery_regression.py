@@ -40,3 +40,34 @@ def test_account_login_and_public_account_access_are_detected():
     assert authentication["negative_quote"] == (
         "The account area must also be accessible without user login"
     )
+
+
+
+def test_explicit_in_scope_and_out_of_scope_phrasing_is_detected():
+    result = detect_scope_conflicts(
+        "Delivery is in scope. Delivery is out of scope for launch."
+    )
+
+    delivery = next(item for item in result if item["field"] == "Delivery")
+    assert delivery["positive_quote"] == "Delivery is in scope"
+    assert delivery["negative_quote"] == "Delivery is out of scope for launch"
+
+
+def test_not_part_of_scope_phrase_is_detected_without_positive_scope_claim():
+    result = detect_scope_conflicts(
+        "Include online ordering. Online ordering is not part of the project scope."
+    )
+
+    ordering = next(item for item in result if item["field"] == "Online ordering")
+    assert ordering["positive_quote"] == "Include online ordering"
+    assert ordering["negative_quote"] == (
+        "Online ordering is not part of the project scope"
+    )
+
+
+def test_out_of_scope_without_positive_instruction_is_not_a_conflict():
+    result = detect_scope_conflicts(
+        "Pickup is out of scope for the first release."
+    )
+
+    assert not any(item["field"] == "Pickup" for item in result)
