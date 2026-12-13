@@ -1,4 +1,5 @@
 import re
+import time
 
 from fastapi import APIRouter, Header, HTTPException
 from fastapi.responses import Response
@@ -41,8 +42,13 @@ def analyze_brief(request: BriefRequest):
         )
 
     try:
+        analysis_started = time.perf_counter()
         result = analyze_with_ai(original_text)
         result["original_request"] = original_text
+        print(
+            "analysis_timing stage=request_total "
+            f"seconds={time.perf_counter() - analysis_started:.3f}"
+        )
         return result
 
     except errors.APIError as error:

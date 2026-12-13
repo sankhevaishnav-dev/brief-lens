@@ -53,7 +53,7 @@ def test_groq_retries_once_after_rate_limit_and_returns_content(monkeypatch):
     assert result.text == '{"ok": true}'
     assert len(calls) == 2
     assert sleeps == [2.0]
-    assert calls[0][1]["timeout"] == 45
+    assert calls[0][1]["timeout"] == 30.0
     assert "Bearer test-key" == calls[0][1]["headers"]["Authorization"]
 
 

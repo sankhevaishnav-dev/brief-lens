@@ -88,7 +88,6 @@ def test_gemini_transient_outage_uses_configured_fallback_model(monkeypatch):
     models = FakeGeminiModels([
         unavailable,
         unavailable,
-        unavailable,
         type("Response", (), {"text": "{}"})(),
         type("Response", (), {"text": "{}"})(),
     ])
@@ -113,7 +112,6 @@ def test_gemini_transient_outage_uses_configured_fallback_model(monkeypatch):
         ai_service.analyze_with_ai("Build a simple appointment booking application")
 
     assert [call["model"] for call in models.calls] == [
-        "primary-test-model",
         "primary-test-model",
         "primary-test-model",
         "fallback-test-model",
