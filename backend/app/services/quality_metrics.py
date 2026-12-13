@@ -150,6 +150,28 @@ def evaluate_conflict_detection(
     recall_denominator = tp + fn
     precision = tp / precision_denominator if precision_denominator else None
     recall = tp / recall_denominator if recall_denominator else None
+    f1_denominator = (precision or 0) + (recall or 0)
+    f1 = (2 * precision * recall / f1_denominator) if precision is not None and recall is not None and f1_denominator else None
+
+    # Case-level false-positive rate has a well-defined negative population:
+    # labelled cases whose expected_conflicts list is empty. This avoids
+    # inventing a universe of all possible conflict fields for field-level TN.
+    case_tp = case_fp = case_fn = case_tn = 0
+    for case in cases:
+        expected_positive = bool(case.get("expected_conflicts", []))
+        analysis = analyses.get(str(case["id"]))
+        predicted_positive = bool(
+            isinstance(analysis, dict) and analysis.get("detected_conflicts", [])
+        )
+        if expected_positive and predicted_positive:
+            case_tp += 1
+        elif not expected_positive and predicted_positive:
+            case_fp += 1
+        elif expected_positive and not predicted_positive:
+            case_fn += 1
+        else:
+            case_tn += 1
+    case_fpr_denominator = case_fp + case_tn
 
     return {
         "case_set_version": case_set_version,
@@ -164,6 +186,23 @@ def evaluate_conflict_detection(
             "numerator": tp,
             "denominator": recall_denominator,
             "rate_percent": round(recall * 100, 2) if recall is not None else None,
+        },
+        "conflict_f1": {
+            "numerator": round(2 * tp, 6) if f1 is not None else 0,
+            "denominator": round((precision or 0) + (recall or 0), 6),
+            "rate_percent": round(f1 * 100, 2) if f1 is not None else None,
+        },
+        "case_level_confusion_matrix": {
+            "true_positives": case_tp,
+            "false_positives": case_fp,
+            "false_negatives": case_fn,
+            "true_negatives": case_tn,
+            "false_positive_rate": {
+                "numerator": case_fp,
+                "denominator": case_fpr_denominator,
+                "rate_percent": round(case_fp / case_fpr_denominator * 100, 2) if case_fpr_denominator else None,
+            },
+            "note": "Case-level FPR treats any detection on an expected-negative case as a false positive. Field-level TN/FPR is not reported because no closed universe of candidate fields is defined.",
         },
         "true_positives": true_positives,
         "false_positives": false_positives,
