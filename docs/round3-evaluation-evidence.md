@@ -167,4 +167,31 @@ Before submission, attach the exact two raw files (or at minimum the later run u
 
 The annotation table above is intentionally still pending for independent semantic quote adjudication, applicable-gap denominators, conflict labels for each T-case, browser editability, and final pass/partial/fail decisions. The narrative case observations and durations are summaries of the supplied run, not a completed gold-label annotation sheet.
 
-Last updated: 12 December 2026.
+## SCV3 candidate runner — CI execution on 13 December 2026
+
+A separate 38-case SCV3 candidate specification and runner were added on branch `evaluation/scv3-labelled-benchmark`. The runner preserves SCV2 and PAYV1 as separate historical evaluation paths and explicitly separates supported case formulations from unsupported cases.
+
+| Field | Recorded value |
+|---|---|
+| Workflow | BriefLens CI, run #394 |
+| Workflow run ID | `49069874894` |
+| Run conclusion | Success |
+| Tested branch | `evaluation/scv3-labelled-benchmark` |
+| Tested commit | `3ab6cd260b3f419a3f1fb2dd7f1c30c2f1b4214ce37a2cd21b159540fa87938f` |
+| Backend job | Passed, including backend tests and SCV2, PAYV1 and SCV3 evidence generation |
+| Frontend job | Passed, including lint and production build |
+| SCV3 candidate cases | 38 |
+| Explicitly evaluated cases | 10 |
+| Unsupported cases | 28 |
+
+GitHub Actions uploaded a distinct SCV3 evidence artifact:
+`scv3-candidate-evaluation-85928a92148cb7e0e3eb7482d2ad911bd8a83ae7a146d0613a5781b1c7a5811a`
+(artifact ID `16657541462`; created 2026-12-13 05:06:21 UTC; expires 2027-01-12).
+
+The same workflow also uploaded separate SCV2 scope and PAYV1 payment evaluation artifacts. Their outputs must not be combined with SCV3.
+
+**Interpretation:** this is evidence that the candidate runner executed successfully in CI and emitted a report. It is not evidence that all 38 cases are supported, that labels have been independently adjudicated, or that conflict detection has broad real-world accuracy. The 28 unsupported cases remain unsupported, not passes. The artifact must be downloaded and inspected before quoting its metric numerators or percentages. The candidate benchmark is still draft and its labels require adjudication before freeze.
+
+The runner's supported subset is intentionally narrow. It currently measures only explicitly enabled formulations, while dates, paired client-reply history and other unvalidated formulations remain visible as unsupported. Gap coverage and semantic quote support are not measured by this SCV3 run.
+
+Last updated: 13 December 2026.

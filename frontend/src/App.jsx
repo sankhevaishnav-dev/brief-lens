@@ -199,7 +199,7 @@ function App() {
       let response = await fetch(existing?.remoteId ? `${API_BASE_URL}/api/briefs/${existing.remoteId}` : `${API_BASE_URL}/api/briefs`, {
         method: existing?.remoteId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json', ...(existing?.accessToken ? { 'X-Project-Token': existing.accessToken } : {}) },
-        body: JSON.stringify({ data: payload }),
+        body: JSON.stringify({ data: payload, expected_version: existing?.version }),
       })
       // A browser workspace may contain a cloud ID from another backend.
       // If that record is absent here, create a fresh cloud record instead.
@@ -240,7 +240,8 @@ function App() {
           const response = await fetch(`${API_BASE_URL}/api/briefs/${project.remoteId}`, { headers: { 'X-Project-Token': project.accessToken } })
           const data = await response.json().catch(() => ({}))
           if (!response.ok) throw new Error(data.detail || 'Could not retrieve cloud project.')
-          selected = { ...project, ...data.data }
+          selected = { ...project, ...data.data, version: data.version }
+          setProjects(current => current.map(item => item.id === project.id ? { ...item, version: data.version } : item))
         } catch (err) {
           if (requestId === openProjectRequestRef.current) {
             setNotice(`Opened browser copy: ${err.message}`)
@@ -322,8 +323,14 @@ function App() {
       setBrief(restored.brief || {})
       setBriefEdits(restored.briefEdits || {})
       setDeliverables(restored.deliverables || [])
+      // The restore endpoint writes a new current snapshot and returns its
+      // version. Keep the browser's version token in sync so the next save
+      // does not incorrectly conflict against the pre-restore version.
+      setProjects(current => current.map(project => project.id === activeProjectId
+        ? { ...project, ...restored, version: data.version, updatedAt: data.updated_at || new Date().toISOString() }
+        : project))
       setProjectVersions([])
-      setNotice(`Restored version ${version}. Save again to create a new version.`)
+      setNotice(`Restored version ${version} as current version ${data.version}.`)
       setReviewConfirmed(false)
     } catch (err) {
       setNotice(err.message || 'Could not restore this version.')
@@ -381,7 +388,7 @@ function App() {
       const saveResponse = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}`, {
         method: 'PATCH',
         headers,
-        body: JSON.stringify({ data: payload }),
+        body: JSON.stringify({ data: payload, expected_version: activeSavedProject.version }),
       })
       const savedData = await saveResponse.json().catch(() => ({}))
       if (!saveResponse.ok) throw new Error(savedData.detail || 'Could not save the latest edits before PDF export.')
