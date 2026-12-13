@@ -343,3 +343,34 @@ def test_project_access_token_is_never_returned_after_creation(tmp_path, monkeyp
     exported = client.get(f"/api/briefs/{project_id}/export", headers=headers)
     assert exported.status_code == 200
     assert token.encode("utf-8") not in exported.content
+
+
+
+def test_project_update_rejects_stale_expected_version(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "stale-project-update.sqlite3"))
+    client = TestClient(app)
+    original = {"request": "Need a website for a bakery", "brief": {"project_name": "Bakery"}}
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    headers = {"X-Project-Token": saved["access_token"]}
+    project_id = saved["id"]
+
+    first_update = {
+        "data": {**original, "brief": {"project_name": "Bakery with online ordering"}},
+        "expected_version": 1,
+    }
+    first = client.patch(f"/api/briefs/{project_id}", json=first_update, headers=headers)
+    assert first.status_code == 200
+    assert first.json()["version"] == 2
+
+    stale_update = {
+        "data": {**original, "brief": {"project_name": "Bakery with booking"}},
+        "expected_version": 1,
+    }
+    stale = client.patch(f"/api/briefs/{project_id}", json=stale_update, headers=headers)
+    assert stale.status_code == 409
+    assert "changed while your answer was being saved" in stale.json()["detail"]
+
+    latest = client.get(f"/api/briefs/{project_id}", headers=headers).json()
+    assert latest["version"] == 2
+    assert latest["data"]["brief"]["project_name"] == "Bakery with online ordering"
