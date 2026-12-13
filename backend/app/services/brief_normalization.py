@@ -131,6 +131,12 @@ def sanitize_unsupported_generic_website_inferences(
     # completeness even when one or more features were explicitly requested.
     # Preserve explicit feature names in the deliverable item; keep its
     # description neutral until implementation details are agreed.
+    explicit_online_ordering = bool(re.search(
+        r"\b(?:online\s+orders?|online\s+ordering|order\s+online)\b",
+        text,
+        re.IGNORECASE,
+    ))
+
     for item in deliverables or []:
         description = str(item.get("desc", ""))
         item_name = str(item.get("item", ""))
@@ -143,6 +149,18 @@ def sanitize_unsupported_generic_website_inferences(
         if explicit_table_booking and mentions_table_booking:
             item["desc"] = (
                 "Table-booking functionality requested; booking workflow and implementation details to be confirmed."
+            )
+        elif explicit_online_ordering and re.search(
+            r"online\s+ordering\s+system",
+            item_name,
+            re.IGNORECASE,
+        ) and re.search(
+            r"integrated|online|order(?:ing)?\s+(?:feature|functionality|system|platform)",
+            description,
+            re.IGNORECASE,
+        ):
+            item["desc"] = (
+                "Online ordering functionality requested; ordering workflow and implementation details to be confirmed."
             )
         elif re.search(
             r"\b(?:fully\s+)?functional\s+website\b|"
