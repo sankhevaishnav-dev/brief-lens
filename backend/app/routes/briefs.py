@@ -75,7 +75,12 @@ async def analyze_brief_stream(request: BriefRequest):
         task = asyncio.create_task(perform_analysis())
         try:
             while True:
-                event_type, payload = await queue.get()
+                try:
+                    event_type, payload = await asyncio.wait_for(queue.get(), timeout=12)
+                except asyncio.TimeoutError:
+                    # Keep intermediaries from closing an otherwise healthy long-running stream.
+                    yield ": keep-alive\\n\\n"
+                    continue
                 yield f"event: {event_type}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
                 if event_type == "done":
                     break
