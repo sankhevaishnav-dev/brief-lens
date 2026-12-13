@@ -103,6 +103,12 @@ def test_conflict_metrics_report_precision_recall_and_failure_cases():
     ]
     assert report["false_negatives"] == [{"case_id": "C02", "field": "delivery"}]
     assert report["analysis_failures"] == []
+    assert report["conflict_f1"] == {
+        "numerator": 2, "denominator": 5, "rate_percent": 40.0
+    }
+    assert report["case_level_confusion_matrix"]["false_positive_rate"] == {
+        "numerator": 1, "denominator": 1, "rate_percent": 100.0
+    }
 
 
 def test_conflict_metrics_count_missing_analysis_as_missed_conflict():
