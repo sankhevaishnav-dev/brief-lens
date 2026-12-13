@@ -134,3 +134,68 @@ def detect_scope_conflicts(original_text: str) -> list[dict]:
                 "question": rules["question"],
             })
     return conflicts
+
+
+_MEMBERSHIP_CONTEXT = re.compile(
+    r"\b(membership|subscription|member(?:ship)? plan|membership plan)\b",
+    re.IGNORECASE,
+)
+_MEMBERSHIP_PRICE_CONTEXT = re.compile(
+    r"\b(price|pricing|fee|cost|charge|subscription|monthly|per month|/month)\b",
+    re.IGNORECASE,
+)
+_CURRENCY_AMOUNT = re.compile(
+    r"(?:\u20b9|rs\.?|inr)\s*(\d[\d,]*(?:\.\d{1,2})?)",
+    re.IGNORECASE,
+)
+
+
+def detect_membership_price_conflict(original_text: str) -> dict | None:
+    """Detect distinct prices explicitly associated with membership/subscription fees."""
+    clauses = [
+        clause.strip()
+        for clause in re.split(r"(?<=[.!?])\s+|[;\n]+", str(original_text))
+        if clause.strip()
+    ]
+
+    candidates = []
+    for clause in clauses:
+        if not _MEMBERSHIP_CONTEXT.search(clause):
+            continue
+        if not _MEMBERSHIP_PRICE_CONTEXT.search(clause):
+            continue
+
+        amounts = _CURRENCY_AMOUNT.findall(clause)
+        for amount in amounts:
+            normalized = amount.replace(",", "")
+            try:
+                numeric_amount = float(normalized)
+            except ValueError:
+                continue
+            candidates.append((numeric_amount, clause))
+
+    distinct = {}
+    for amount, clause in candidates:
+        distinct.setdefault(amount, clause)
+
+    if len(distinct) < 2:
+        return None
+
+    entries = list(distinct.items())
+    first_amount, first_quote = entries[0]
+    second_amount, second_quote = entries[1]
+
+    return {
+        "field": "Membership subscription price",
+        "positive_quote": first_quote,
+        "negative_quote": second_quote,
+        "reason": (
+            "The request specifies different membership subscription prices. "
+            "Confirm the approved monthly membership fee before treating pricing as settled."
+        ),
+        "blocker": "Conflicting membership subscription prices",
+        "question": (
+            f"Which monthly membership subscription price is approved: "
+            f"{first_amount:g} or {second_amount:g}? Please confirm one final amount."
+        ),
+    }

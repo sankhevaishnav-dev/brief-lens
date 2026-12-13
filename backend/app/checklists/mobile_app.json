@@ -11,6 +11,7 @@
     {"field": "class_schedule_details", "label": "Class schedule and time-zone details", "critical": false},
     {"field": "notification_channels", "label": "Booking notification channels", "critical": false},
     {"field": "deadline", "label": "Project deadline", "critical": true},
+    {"field": "membership_price", "label": "Membership subscription price", "critical": true},
     {"field": "budget", "label": "Project budget", "critical": false},
     {"field": "acceptance_criteria", "label": "Definition of project completion", "critical": true}
   ]

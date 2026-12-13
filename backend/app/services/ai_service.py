@@ -34,7 +34,11 @@ from app.rules.exclusion_detection import is_explicitly_excluded
 from app.rules.project_type import detect_project_type
 from app.rules.requirement_normalization import (deduplicate_requirements, extract_explicit_page_count, extract_explicit_mobile_app_features)
 from app.rules.readiness_score import calculate_readiness_score
-from app.rules.contradiction_detection import detect_payment_policy_conflict, detect_scope_conflicts
+from app.rules.contradiction_detection import (
+    detect_payment_policy_conflict,
+    detect_scope_conflicts,
+    detect_membership_price_conflict,
+)
 
 load_dotenv()
 
@@ -61,6 +65,7 @@ def sanitize_deliverable_descriptions(
         "Table booking": r"table booking|table reservations?|book a table|reserve a table",
         "Authentication": r"authentication|user login|login|log[ -]?in|sign[ -]?in",
         "External integrations": r"integrations?|integrate with external systems?",
+        "Membership subscription price": r"(?:membership|subscription).{0,40}(?:price|pricing|fee|cost|charge)|(?:price|pricing|fee|cost|charge).{0,40}(?:membership|subscription)",
     }
 
     for deliverable in deliverables:
@@ -762,6 +767,49 @@ IMPORTANT RULES:
         if payment_conflict["blocker"] not in result_data["critical_blockers"]:
             result_data["critical_blockers"].append(payment_conflict["blocker"])
 
+    # Detect conflicting membership prices independently of project budget.
+    membership_price_conflict = detect_membership_price_conflict(original_text)
+    if membership_price_conflict:
+        conflict_reason = membership_price_conflict["reason"]
+        for quote in (
+            membership_price_conflict["positive_quote"],
+            membership_price_conflict["negative_quote"],
+        ):
+            matching = next(
+                (
+                    item for item in result_data["requirements"]
+                    if quote.casefold() in item.get("source_quote", "").casefold()
+                    or item.get("source_quote", "").casefold() in quote.casefold()
+                ),
+                None,
+            )
+            if matching:
+                matching["status"] = "Unclear"
+                matching["reason"] = conflict_reason
+            else:
+                result_data["requirements"].append({
+                    "text": "Conflicting membership subscription price",
+                    "status": "Unclear",
+                    "source_quote": quote,
+                    "verification_status": "quote_found",
+                    "reason": conflict_reason,
+                })
+
+        if not any(
+            canonical_gap(item.get("field", "")) == "membership_price"
+            for item in result_data["missing_fields"]
+        ):
+            result_data["missing_fields"].append({
+                "field": membership_price_conflict["field"],
+                "value": "TBC",
+                "priority": "high",
+            })
+
+        if membership_price_conflict["blocker"] not in result_data["critical_blockers"]:
+            result_data["critical_blockers"].append(
+                membership_price_conflict["blocker"]
+            )
+
     # Detect explicit include/exclude contradictions beyond payment policy.
     detected_scope_conflicts = detect_scope_conflicts(original_text)
     for scope_conflict in detected_scope_conflicts:
@@ -914,7 +962,9 @@ IMPORTANT RULES:
     result_data["deliverables"] = sanitize_deliverable_descriptions(
         result_data["deliverables"],
         vague_results,
-        ([payment_conflict] if payment_conflict else []) + detected_scope_conflicts,
+        ([payment_conflict] if payment_conflict else [])
+        + ([membership_price_conflict] if membership_price_conflict else [])
+        + detected_scope_conflicts,
     )
 
     # Do not add documentation, manuals, or user guides as default scope.
@@ -981,6 +1031,18 @@ IMPORTANT RULES:
     ):
         result_data["missing_fields"].append({
             "field": payment_conflict["field"],
+            "value": "TBC",
+            "priority": "high",
+        })
+
+    # A membership-price conflict is never resolved by an AI-selected value
+    # or by an exclusion filter; keep the canonical decision gap visible.
+    if membership_price_conflict and not any(
+        canonical_gap(item.get("field", "")) == "membership_price"
+        for item in result_data["missing_fields"]
+    ):
+        result_data["missing_fields"].append({
+            "field": membership_price_conflict["field"],
             "value": "TBC",
             "priority": "high",
         })

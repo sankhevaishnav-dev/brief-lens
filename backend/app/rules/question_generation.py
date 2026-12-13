@@ -29,6 +29,12 @@ def canonical_gap(value: str) -> str:
         return "platform"
     if "page" in label:
         return "pages"
+    if "membership" in label and any(
+        word in label for word in ("price", "subscription", "fee", "cost")
+    ):
+        return "membership_price"
+    if "subscription price" in label or "membership fee" in label:
+        return "membership_price"
     if "payment" in label or "checkout" in label:
         return "payment"
     if "budget" in label:
@@ -68,6 +74,7 @@ def _question_mentions_gap(question: str, gap: str) -> bool:
         "pages": ("page", "pages", "site structure"),
         "features": ("feature", "functionality", "capabilities", "should the website include"),
         "budget": ("budget", "cost", "spend"),
+        "membership_price": ("membership", "subscription", "monthly fee", "membership price"),
         "payment": ("payment", "checkout", "pay"),
         "delivery": ("delivery", "pickup", "shipping"),
         "content": ("content", "copy", "text", "who will provide"),
@@ -99,6 +106,7 @@ def _build_question(gap: str, project_type: str = "website") -> str:
     common_templates = {
         "deadline": "What is the exact deadline for completing the project?",
         "budget": "What budget has been allocated for this project?",
+        "membership_price": "Which monthly membership subscription price is approved? Please confirm the final amount.",
         "acceptance": "What criteria will be used to approve the completed project?",
     }
     project_templates = {

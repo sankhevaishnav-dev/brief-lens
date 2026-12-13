@@ -1,12 +1,19 @@
 import re
 
 from app.rules.exclusion_detection import is_explicitly_excluded
+from app.rules.contradiction_detection import detect_membership_price_conflict
 
 
 def is_field_applicable(field_name: str, original_text: str) -> bool:
     """Return whether a conditional checklist field is relevant to this request."""
     field = str(field_name).casefold()
     text = str(original_text).casefold()
+
+    if field == "membership_price":
+        return bool(re.search(
+            r"\b(membership|subscription|member(?:ship)? plan)\b",
+            text,
+        ))
 
     if field == "booking_cancellation":
         return bool(re.search(
@@ -199,6 +206,59 @@ def detect_missing_fields(
             source,
         ):
             value = "Completion criteria explicitly stated in the original request"
+
+        if field_name == "membership_price":
+            # A conflicting source price always remains unresolved.
+            price_conflict = detect_membership_price_conflict(original_text)
+
+            clauses = [
+                clause.strip()
+                for clause in re.split(
+                    r"(?<=[.!?])\s+|[;\n]+",
+                    str(original_text),
+                )
+                if clause.strip()
+            ]
+
+            membership_price_resolved = False
+
+            membership_price_pattern = re.compile(
+                r"\b(membership|subscription|member(?:ship)? plan)\b"
+                r"[^.!?]{0,100}\b(price|pricing|fee|costs?|charges?|"
+                r"monthly|per month)\b"
+                r"|\b(price|pricing|fee|costs?|charges?|monthly|per month)\b"
+                r"[^.!?]{0,100}\b(membership|subscription)\b",
+                re.IGNORECASE,
+            )
+
+            amount_pattern = re.compile(
+                r"(?:\u20b9|\bRs\.?\s*|\bINR\s*)\s*\d[\d,]*"
+                r"|\b\d[\d,]*\s*(?:/\s*month|per month|monthly)\b",
+                re.IGNORECASE,
+            )
+
+            undecided_pattern = re.compile(
+                r"\b(undecided|to be decided|not decided|"
+                r"not yet chosen|pending|tbd)\b",
+                re.IGNORECASE,
+            )
+
+            for clause in clauses:
+                if (
+                    membership_price_pattern.search(clause)
+                    and amount_pattern.search(clause)
+                    and not undecided_pattern.search(clause)
+                ):
+                    membership_price_resolved = True
+                    break
+
+            if price_conflict or not membership_price_resolved:
+                value = ""
+            else:
+                value = (
+                    "Membership subscription price explicitly stated "
+                    "in the original request"
+                )
 
         is_missing = (
             value is None
