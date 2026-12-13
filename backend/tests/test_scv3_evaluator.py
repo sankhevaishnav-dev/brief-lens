@@ -1,7 +1,8 @@
 """Integrity checks for the separately versioned SCV3 candidate runner."""
 from collections import Counter
 
-from scripts.evaluate_scv3 import SUPPORTED_CASE_IDS, parse_cases
+from app.rules.contradiction_detection import detect_scope_conflicts
+from scripts.evaluate_scv3 import EXPECTED_FIELDS, SUPPORTED_CASE_IDS, parse_cases
 
 
 def test_scv3_parser_reads_exactly_38_unique_candidate_rows():
@@ -43,3 +44,11 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
     }
     assert SUPPORTED_CASE_IDS <= case_ids
     assert len(case_ids - SUPPORTED_CASE_IDS) == 26
+
+
+def test_all_declared_positive_scope_cases_reach_the_expected_detector():
+    cases = {case["id"]: case for case in parse_cases()}
+
+    for case_id, expected_fields in EXPECTED_FIELDS.items():
+        detected = detect_scope_conflicts(cases[case_id]["text"])
+        assert {item["field"] for item in detected} == set(expected_fields)
