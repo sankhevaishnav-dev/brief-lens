@@ -123,6 +123,7 @@ function App() {
   const [briefEdits, setBriefEdits] = useState(draft.briefEdits || {})
   const [deliverables, setDeliverables] = useState(Array.isArray(draft.deliverables) ? draft.deliverables : [])
   const [loading, setLoading] = useState(false)
+  const [analysisElapsed, setAnalysisElapsed] = useState(0)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [saveFeedback, setSaveFeedback] = useState('')
@@ -142,6 +143,18 @@ function App() {
   const reportRef = useRef(null)
   const workspaceRef = useRef(null)
   const openProjectRequestRef = useRef(0)
+  useEffect(() => {
+    if (!loading) {
+      setAnalysisElapsed(0)
+      return undefined
+    }
+    const startedAt = Date.now()
+    const timer = window.setInterval(() => {
+      setAnalysisElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [loading])
+
   const cancelPendingProjectOpen = () => {
     openProjectRequestRef.current += 1
     setOpeningProjectId(null)
@@ -651,7 +664,12 @@ function App() {
           </form>
           {error && <div className="feedback error" role="alert">{error}</div>}
           {notice && <div className="feedback success" role="status">{notice}</div>}
-          {loading && <div className="loading-panel" role="status"><span className="loading-orb" /><div><strong>Putting the pieces together</strong><p>Reviewing the request, checking evidence and identifying decisions that still need an answer. This may take a little while.</p><div className="loading-track"><i /></div></div></div>}
+          {loading && <section className="analysis-live-panel" role="status" aria-live="polite" aria-label="BriefLens analysis in progress">
+            <div className="analysis-live-heading"><span className="analysis-live-icon"><span className="analysis-live-pulse" /></span><div><span className="field-label">BRIEFLENS AI</span><h3>Analysing your project request</h3><p>Your request has been sent. The AI is preparing a structured analysis.</p></div><span className="analysis-live-time" aria-label="Elapsed time">{Math.floor(analysisElapsed / 60)}:{String(analysisElapsed % 60).padStart(2, '0')}</span></div>
+            <div className="analysis-live-progress" aria-hidden="true"><i /></div>
+            <div className="analysis-live-details"><strong>What BriefLens checks</strong><ul><li><span>01</span> Extract requirements and deliverables</li><li><span>02</span> Check source evidence and missing details</li><li><span>03</span> Validate contradictions and prepare client questions</li></ul></div>
+            <p className="analysis-live-note">These are the checks performed during analysis, not a live step-by-step trace. The report appears when processing and validation are complete.</p>
+          </section>}
         </div>
       </section>
 
