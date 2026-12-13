@@ -52,6 +52,12 @@ def build_project_pdf(payload: dict[str, Any]) -> bytes:
 
     heading("Original client request")
     story.append(_p(payload.get("original_request"), body))
+
+    heading("Review confirmation")
+    review_status = (
+        "Confirmed by user" if payload.get("reviewConfirmed") is True else "Not confirmed"
+    )
+    story.append(_p(f"Review status: {review_status}", body))
     story.append(HRFlowable(width="100%", thickness=0.6, color=colors.HexColor("#d8e2df")))
 
     heading("Requirements and source evidence")

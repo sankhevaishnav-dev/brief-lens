@@ -88,7 +88,7 @@ def test_client_answer_reconciles_only_linked_gap_and_creates_version(tmp_path, 
     monkeypatch.delenv("DATABASE_URL", raising=False)
     monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "reconcile.sqlite3"))
     client = TestClient(app)
-    original = {
+    original = {"reviewConfirmed": True,
         "request": "Need a website for a bakery",
         "result": {
             "original_request": "Need a website for a bakery",
@@ -120,6 +120,7 @@ def test_client_answer_reconciles_only_linked_gap_and_creates_version(tmp_path, 
     )
     assert response.status_code == 200
     payload = response.json()
+    assert payload["data"]["reviewConfirmed"] is True
     assert payload["version"] == 2
     assert payload["reconciliation"] == {
         "linked_gap": "Page count",
@@ -218,7 +219,7 @@ def test_pdf_export_uses_latest_saved_edits_and_deliverable_state(tmp_path, monk
 
     monkeypatch.setattr(brief_routes, "build_project_pdf", capture_pdf)
     client = TestClient(app)
-    original = {
+    original = {"reviewConfirmed": False,
         "request": "Need a website for a bakery",
         "result": {"original_request": "Need a website for a bakery", "requirements": []},
         "brief": {"project_name": "Bakery website"},
@@ -228,7 +229,8 @@ def test_pdf_export_uses_latest_saved_edits_and_deliverable_state(tmp_path, monk
     saved = client.post("/api/briefs", json={"data": original}).json()
     headers = {"X-Project-Token": saved["access_token"]}
     latest = {
-        **original,
+    **original,
+    "reviewConfirmed": True,
         "brief": {"project_name": "Updated bakery website"},
         "briefEdits": {"project_name": True},
         "deliverables": [{"item": "Website", "desc": "Updated scope", "done": True}],
@@ -246,6 +248,7 @@ def test_pdf_export_uses_latest_saved_edits_and_deliverable_state(tmp_path, monk
     assert captured["deliverables"] == [
         {"item": "Website", "desc": "Updated scope", "done": True}
     ]
+    assert captured["reviewConfirmed"] is True
 
 
 

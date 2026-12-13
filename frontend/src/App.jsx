@@ -131,7 +131,7 @@ function App() {
   const [exportingPdf, setExportingPdf] = useState(false)
   const [clientAnswers, setClientAnswers] = useState({})
   const [reconciliationFeedback, setReconciliationFeedback] = useState({})
-  const [reviewConfirmed, setReviewConfirmed] = useState(false)
+  const [reviewConfirmed, setReviewConfirmed] = useState(draft.reviewConfirmed === true)
   const [projects, setProjects] = useState(readStoredProjects)
   const [projectVersions, setProjectVersions] = useState([])
   const [versionsLoading, setVersionsLoading] = useState(false)
@@ -162,9 +162,10 @@ function App() {
         brief,
         briefEdits,
         deliverables,
+        reviewConfirmed,
       }
     })
-  }, [projects, activeProjectId, request, result, brief, briefEdits, deliverables])
+  }, [projects, activeProjectId, request, result, brief, briefEdits, deliverables, reviewConfirmed])
   useEffect(() => {
     writeStoredValue('brief-lens-projects', JSON.stringify(syncedProjects))
   }, [syncedProjects])
@@ -175,9 +176,10 @@ function App() {
       brief,
       briefEdits,
       deliverables,
+      reviewConfirmed,
       activeProjectId,
     }))
-  }, [request, result, brief, briefEdits, deliverables, activeProjectId])
+  }, [request, result, brief, briefEdits, deliverables, reviewConfirmed, activeProjectId])
   const saveProject = async () => {
     if (!result || savingProject) return
     cancelPendingProjectOpen()
@@ -187,7 +189,7 @@ function App() {
     const id = activeProjectId || crypto.randomUUID()
     const existing = projects.find(item => item.id === id)
     const title = String(brief.project_name || brief.project_title || result.original_request || 'Untitled project').trim().slice(0, 55)
-    const payload = { request: result.original_request, result, brief, briefEdits, deliverables }
+    const payload = { request: result.original_request, result, brief, briefEdits, deliverables, reviewConfirmed }
     const project = { id, title, savedAt: existing?.savedAt || new Date().toISOString(), updatedAt: new Date().toISOString(), ...payload, remoteId: existing?.remoteId, accessToken: existing?.accessToken }
     try {
       let response = await fetch(existing?.remoteId ? `${API_BASE_URL}/api/briefs/${existing.remoteId}` : `${API_BASE_URL}/api/briefs`, {
@@ -250,7 +252,7 @@ function App() {
       setBrief(selected.brief || {})
       setBriefEdits(selected.briefEdits || {})
       setDeliverables(selected.deliverables || [])
-      setReviewConfirmed(false)
+      setReviewConfirmed(selected.reviewConfirmed === true)
       setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
     } finally {
       if (requestId === openProjectRequestRef.current) setOpeningProjectId(null)
@@ -370,7 +372,7 @@ function App() {
     try {
       // Persist the exact visible workspace state before exporting, so the PDF
       // cannot silently lag behind edits or deliverable checkbox changes.
-      const payload = { request: result?.original_request || request, result, brief, briefEdits, deliverables }
+      const payload = { request: result?.original_request || request, result, brief, briefEdits, deliverables, reviewConfirmed }
       const headers = { 'Content-Type': 'application/json', 'X-Project-Token': activeSavedProject.accessToken }
       const saveResponse = await fetch(`${API_BASE_URL}/api/briefs/${activeSavedProject.remoteId}`, {
         method: 'PATCH',
@@ -461,65 +463,9 @@ function App() {
     setBriefEdits(current => ({ ...current, [key]: true }))
   }
 
-  const syncEditedOverview = (key, value) => {
-    if (!/overview/i.test(key)) return
-    const updatedOverview = String(value || '').trim()
-    if (!updatedOverview) return
-
-    const pageMatch = updatedOverview.match(/\b(\d+)[- ]page\b/i)
-    const projectType = updatedOverview.match(
-      /\b(photography portfolio|portfolio|e-commerce|ecommerce|restaurant|business)\b/i
-    )?.[1]
-
-    if (!pageMatch || !projectType) return
-
-    const replacementText = pageMatch[1] + '-page ' + projectType + ' website'
-    const editReason = 'Updated in the editable brief; this change has not been verified against the original request.'
-
-    setResult(current => {
-      if (!current) return current
-
-      const isOldBusinessWebsite = text =>
-        /\b\d+[- ]page\s+business\s+website\b/i.test(String(text || ''))
-
-      const updatedRequirements = (current.requirements || []).map(item =>
-        isOldBusinessWebsite(item.text)
-          ? {
-              ...item,
-              text: replacementText,
-              status: 'Unclear',
-              source_quote: '',
-              verification_status: 'quote_not_found',
-              reason: editReason,
-            }
-          : item
-      )
-
-      const seen = new Set()
-      const deduplicatedRequirements = updatedRequirements.filter(item => {
-        const normalized = String(item.text || '').trim().toLowerCase()
-        if (normalized === replacementText.toLowerCase()) {
-          if (seen.has(normalized)) return false
-          seen.add(normalized)
-        }
-        return true
-      })
-
-      return { ...current, requirements: deduplicatedRequirements }
-    })
-
-    setDeliverables(current =>
-      current.map(item => {
-        if (!/\b\d+[- ]page\s+business\s+website\b/i.test(String(item.item || ''))) return item
-        return {
-          ...item,
-          item: replacementText,
-          desc: 'A ' + replacementText + ' as specified in the edited project overview.',
-        }
-      })
-    )
+  const syncEditedOverview = () => {
+    // Editing the overview must not silently rewrite generated deliverables.
   }
-
   const copyText = async (text, label) => {
     if (!reviewConfirmed) {
       setNotice('Review the source evidence, open decisions, deliverables and questions, then confirm below before copying.')

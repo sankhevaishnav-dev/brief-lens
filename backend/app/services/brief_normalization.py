@@ -100,7 +100,7 @@ def sanitize_unsupported_generic_website_inferences(
 
     objective = str(brief.get("objectives", "")).strip()
     if objective and re.search(
-        r"^(?:provide|establish|create)\\s+(?:an?\\s+)?(?:online presence|digital presence)\\b",
+        r"^(?:provide|establish|create)\s+(?:an?\s+)?(?:online presence|digital presence)\b",
         objective,
         re.IGNORECASE,
     ):

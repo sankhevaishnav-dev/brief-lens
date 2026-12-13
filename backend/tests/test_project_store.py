@@ -109,3 +109,30 @@ def test_postgres_create_update_restore_and_delete(monkeypatch):
         assert project_store.get_project(project_id, token)["version"] == 3
     finally:
         assert project_store.delete_project(project_id, token) is True
+
+def test_review_confirmation_persists_across_project_updates(isolated_database):
+    created = project_store.create_project({
+        "brief": {"scope": "Bakery website"},
+        "reviewConfirmed": True,
+    })
+
+    project_id = created["id"]
+    token = created["access_token"]
+
+    retrieved = project_store.get_project(project_id, token)
+    assert retrieved["data"]["reviewConfirmed"] is True
+
+    updated = project_store.update_project(
+        project_id,
+        token,
+        {
+            "brief": {"scope": "Updated bakery website"},
+            "reviewConfirmed": False,
+        },
+    )
+
+    assert updated["version"] == 2
+    assert updated["data"]["reviewConfirmed"] is False
+
+    latest = project_store.get_project(project_id, token)
+    assert latest["data"]["reviewConfirmed"] is False
