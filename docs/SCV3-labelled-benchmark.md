@@ -13,13 +13,13 @@
 
 | ID | Category | Input / context | Expected | Rationale |
 |---|---|---|---|---|
-| D01 | dates | Build the site by 10 June 2027. Launch must happen by 20 June 2027. | conflict | Two incompatible launch dates. |
-| D02 | dates | The first release is due on 1 August 2027. The client says delivery is due on 15 August 2027. | conflict | Two delivery deadlines. |
+| D01 | dates | Build the site by 10 June 2027. Launch must happen by 20 June 2027. | negative | Build and launch are sequential milestones with compatible dates. |
+| D02 | dates | The same first release is due on 1 August 2027. The client says that first release is due on 15 August 2027 instead. | conflict | Two incompatible deadlines for the same release. |
 | D03 | dates | Finish design by 5 May 2027 and launch by 20 May 2027. | negative | Sequential milestones are compatible. |
 | D04 | dates | The project starts on 1 April 2027 and must be completed within six weeks. | negative | Start date and duration are compatible. |
 | D05 | dates | The client first asks for delivery on 10 July, then confirms 10 July is the final agreed date. | negative | A repeated consistent date is not a conflict. |
 | S01 | scope | Include online ordering. Online ordering must not be included. | conflict | Explicit include/exclude. |
-| S02 | scope | Users must log in to view their account. The application must work without user login. | conflict | Opposing authentication requirements. |
+| S02 | scope | Users must log in to view their account. The account area must also be accessible without user login. | conflict | Opposing access requirements for the same account area. |
 | S03 | scope | Include table booking. Table booking is not required. | conflict | Opposing booking scope. |
 | S04 | scope | Provide delivery. Delivery must be excluded from launch scope. | conflict | Opposing delivery scope. |
 | S05 | scope | The app must support appointment cancellation. Users must not be allowed to cancel appointments. | conflict | Opposing cancellation rules. |
@@ -33,14 +33,14 @@
 | A01 | authentication-access | A customer account is mandatory. The site must not require accounts. | conflict | Opposing account requirements. |
 | A02 | authentication-access | Staff must sign in to the admin area. Customers can browse without signing in. | negative | Different user roles; compatible. |
 | A03 | authentication-access | Use single sign-on for staff. Do not add customer login. | negative | Different access populations; compatible. |
-| A04 | authentication-access | All users must authenticate. Public access without sign-in is required for every page. | conflict | Potentially opposing access requirements; manual review required. |
+| A04 | authentication-access | Every page must require authentication. Public access without sign-in is required for every page. | conflict | Opposing access requirements for the same pages. |
 | I01 | integration-platform | Integrate with Salesforce. External CRM integrations are excluded. | conflict | Opposing integration scope. |
 | I02 | integration-platform | Deploy on Vercel. Do not use Netlify. | negative | One platform selected; alternative excluded. |
 | I03 | integration-platform | Integrate with Stripe. Do not integrate with PayPal. | negative | Distinct providers; compatible. |
-| I04 | integration-platform | The system must integrate with the existing ERP. No external integrations are allowed. | conflict | Opposing integration requirements. |
+| I04 | integration-platform | The system must integrate with the external ERP. No external integrations are allowed. | conflict | Opposing integration requirements. |
 | R01 | client-reply-vs-prior | Prior confirmed requirement: five pages. Client reply: reduce the site to three pages. | conflict | New reply contradicts prior confirmed scope. |
 | R02 | client-reply-vs-prior | Prior confirmed requirement: no online payment. Client reply: enable online payment. | conflict | New reply contradicts prior payment policy. |
-| R03 | client-reply-vs-prior | Prior confirmed requirement: delivery only. Client reply: add pickup as well. | negative | Additive change, not contradiction. |
+| R03 | client-reply-vs-prior | Prior confirmed requirement: delivery only; pickup is excluded. Client reply: add pickup as well. | conflict | The reply reverses the prior pickup exclusion. |
 | R04 | client-reply-vs-prior | Prior confirmed requirement: launch on 10 July. Client reply: launch on 20 July instead. | conflict | New reply changes confirmed date. |
 | R05 | client-reply-vs-prior | Prior confirmed requirement: no customer login. Client reply: customer login is mandatory. | conflict | New reply reverses access requirement. |
 | N01 | negative-control | Include a contact form and a gallery. | negative | Independent features. |
