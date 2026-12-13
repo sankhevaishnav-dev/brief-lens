@@ -1,6 +1,6 @@
 """Proposed SCV3 labelled cases. Labels require independent adjudication before freeze."""
 SCV3_CASES = [
-    {"id": "D01", "category": "dates", "text": "Build the site by 10 June 2027. Launch must happen by 20 June 2027.", "label": "conflict"},
+    {"id": "D01", "category": "dates", "text": "Build the site by 10 June 2027. Launch must happen by 20 June 2027.", "label": "negative"},
     {"id": "D02", "category": "dates", "text": "The same first release is due on 1 August 2027. The client says that first release is due on 15 August 2027 instead.", "label": "conflict"},
     {"id": "D03", "category": "dates", "text": "Finish design by 5 May 2027 and launch by 20 May 2027.", "label": "negative"},
     {"id": "D04", "category": "dates", "text": "The project starts on 1 April 2027 and must be completed within six weeks.", "label": "negative"},
@@ -20,11 +20,11 @@ SCV3_CASES = [
     {"id": "A01", "category": "authentication-access", "text": "A customer account is mandatory. The site must not require accounts.", "label": "conflict"},
     {"id": "A02", "category": "authentication-access", "text": "Staff must sign in to the admin area. Customers can browse without signing in.", "label": "negative"},
     {"id": "A03", "category": "authentication-access", "text": "Use single sign-on for staff. Do not add customer login.", "label": "negative"},
-    {"id": "A04", "category": "authentication-access", "text": "All users must authenticate. Public access without sign-in is required for every page.", "label": "conflict"},
+    {"id": "A04", "category": "authentication-access", "text": "Every page must require authentication. Public access without sign-in is required for every page.", "label": "conflict"},
     {"id": "I01", "category": "integration-platform", "text": "Integrate with Salesforce. External CRM integrations are excluded.", "label": "conflict"},
     {"id": "I02", "category": "integration-platform", "text": "Deploy on Vercel. Do not use Netlify.", "label": "negative"},
     {"id": "I03", "category": "integration-platform", "text": "Integrate with Stripe. Do not integrate with PayPal.", "label": "negative"},
-    {"id": "I04", "category": "integration-platform", "text": "The system must integrate with the existing ERP. No external integrations are allowed.", "label": "conflict"},
+    {"id": "I04", "category": "integration-platform", "text": "The system must integrate with the external ERP. No external integrations are allowed.", "label": "conflict"},
     {"id": "R01", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: five pages. Client reply: reduce the site to three pages.", "label": "conflict"},
     {"id": "R02", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: no online payment. Client reply: enable online payment.", "label": "conflict"},
     {"id": "R03", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: delivery only; pickup is excluded. Client reply: add pickup as well.", "label": "conflict"},
