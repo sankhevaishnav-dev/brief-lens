@@ -1,8 +1,11 @@
+import asyncio
+import json
 import re
 import time
 
 from fastapi import APIRouter, Header, HTTPException
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from google.genai import errors
 from pydantic import ValidationError
 
@@ -28,6 +31,64 @@ PROJECT_TERMS = re.compile(
     r"mobile app|dashboard|api|platform|booking system|system|tool|automation|automate|workflow)\b",
     re.IGNORECASE,
 )
+
+
+@router.post("/analyze/stream", tags=["Brief Analysis"])
+async def analyze_brief_stream(request: BriefRequest):
+    """Stream coarse backend milestones while analysis runs in a worker."""
+    original_text = request.original_request.strip()
+    if not PROJECT_TERMS.search(original_text):
+        raise HTTPException(status_code=422, detail="Please enter a project request (for example, a website, app, or software requirement).")
+
+    async def event_stream():
+        loop = asyncio.get_running_loop()
+        queue = asyncio.Queue()
+
+        def publish(event_type, payload):
+            loop.call_soon_threadsafe(queue.put_nowait, (event_type, payload))
+
+        def progress_callback(payload):
+            publish("progress", payload)
+
+        async def perform_analysis():
+            try:
+                result = await run_in_threadpool(analyze_with_ai, original_text, progress_callback)
+                result["original_request"] = original_text
+                publish("result", result)
+            except errors.APIError as error:
+                status = getattr(error, "code", None)
+                message = ("AI analysis is temporarily unavailable because the configured provider is busy. Please try again shortly."
+                    if status in (408, 429, 500, 502, 503, 504)
+                    else "The AI provider could not complete this analysis. Please try again later.")
+                publish("error", {"message": message})
+            except Exception as error:
+                if isinstance(error, ValidationError):
+                    issues = [{"field": ".".join(str(part) for part in item.get("loc", ())), "type": item.get("type", "unknown")} for item in error.errors(include_input=False)[:12]]
+                    print(f"Brief analysis response validation failed: {issues}")
+                else:
+                    print(f"Streamed brief analysis failed ({type(error).__name__}); details redacted.")
+                publish("error", {"message": "Brief analysis failed unexpectedly. Please try again."})
+            finally:
+                publish("done", {})
+
+        publish("progress", {"stage": "accepted", "message": "Request accepted by BriefLens."})
+        task = asyncio.create_task(perform_analysis())
+        try:
+            while True:
+                event_type, payload = await queue.get()
+                yield f"event: {event_type}\\ndata: {json.dumps(payload, ensure_ascii=False)}\\n\\n"
+                if event_type == "done":
+                    break
+        finally:
+            if not task.done():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream", headers={
+        "Cache-Control": "no-cache, no-transform",
+        "X-Accel-Buffering": "no",
+        "Connection": "keep-alive",
+    })
 
 
 @router.post("/analyze", response_model=BriefAnalysisResponse)
