@@ -717,7 +717,7 @@ function App() {
                 {id:'evidence',title:'Verify source evidence',desc:'Match requirement statements against exact source wording.'},
                 {id:'finalizing',title:'Resolve gaps and conflicts',desc:'Apply deterministic checks and prioritise client questions.'},
                 {id:'complete',title:'Prepare the project report',desc:'Calculate readiness and assemble the final result.'},
-              ].map((stage,index,all) => {
+              ].map((stage,index) => {
                 const order=['accepted','understanding','provider','response','validation','evidence','finalizing','complete']
                 const current=order.indexOf(analysisStage)
                 const stageOrder=order.indexOf(stage.id)
