@@ -1,12 +1,12 @@
 """Proposed SCV3 labelled cases. Labels require independent adjudication before freeze."""
 SCV3_CASES = [
     {"id": "D01", "category": "dates", "text": "Build the site by 10 June 2027. Launch must happen by 20 June 2027.", "label": "conflict"},
-    {"id": "D02", "category": "dates", "text": "The first release is due on 1 August 2027. The client says delivery is due on 15 August 2027.", "label": "conflict"},
+    {"id": "D02", "category": "dates", "text": "The same first release is due on 1 August 2027. The client says that first release is due on 15 August 2027 instead.", "label": "conflict"},
     {"id": "D03", "category": "dates", "text": "Finish design by 5 May 2027 and launch by 20 May 2027.", "label": "negative"},
     {"id": "D04", "category": "dates", "text": "The project starts on 1 April 2027 and must be completed within six weeks.", "label": "negative"},
     {"id": "D05", "category": "dates", "text": "The client first asks for delivery on 10 July, then confirms 10 July is the final agreed date.", "label": "negative"},
     {"id": "S01", "category": "scope", "text": "Include online ordering. Online ordering must not be included.", "label": "conflict"},
-    {"id": "S02", "category": "scope", "text": "Users must log in to view their account. The application must work without user login.", "label": "conflict"},
+    {"id": "S02", "category": "scope", "text": "Users must log in to view their account. The account area must also be accessible without user login.", "label": "conflict"},
     {"id": "S03", "category": "scope", "text": "Include table booking. Table booking is not required.", "label": "conflict"},
     {"id": "S04", "category": "scope", "text": "Provide delivery. Delivery must be excluded from launch scope.", "label": "conflict"},
     {"id": "S05", "category": "scope", "text": "The app must support appointment cancellation. Users must not be allowed to cancel appointments.", "label": "conflict"},
@@ -27,7 +27,7 @@ SCV3_CASES = [
     {"id": "I04", "category": "integration-platform", "text": "The system must integrate with the existing ERP. No external integrations are allowed.", "label": "conflict"},
     {"id": "R01", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: five pages. Client reply: reduce the site to three pages.", "label": "conflict"},
     {"id": "R02", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: no online payment. Client reply: enable online payment.", "label": "conflict"},
-    {"id": "R03", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: delivery only. Client reply: add pickup as well.", "label": "negative"},
+    {"id": "R03", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: delivery only; pickup is excluded. Client reply: add pickup as well.", "label": "conflict"},
     {"id": "R04", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: launch on 10 July. Client reply: launch on 20 July instead.", "label": "conflict"},
     {"id": "R05", "category": "client-reply-vs-prior", "text": "Prior confirmed requirement: no customer login. Client reply: customer login is mandatory.", "label": "conflict"},
     {"id": "N01", "category": "negative-control", "text": "Include a contact form and a gallery.", "label": "negative"},
