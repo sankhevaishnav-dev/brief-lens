@@ -2,20 +2,20 @@
 
 ## Scope and evidence standard
 
-This is a source/configuration audit of candidate branch `round3/100-point-candidate` at commit `f831b07991bce53c9857621ebb0cc7652c36496d317758e658a8aa97a116140d`. It is not a live user test, independent benchmark adjudication, WCAG audit, or production security assessment. Findings below distinguish implementation visible in the repository from evidence that still requires a human-run check.
+This is a source/configuration audit of candidate branch `round3/100-point-candidate`; the latest documentation commit at this update is `0f62c32dd2f166a750a10bc21b616d3aefac69af85eb5543eb21eecc1f5a11aa`. It is not a live user test, independent benchmark adjudication, WCAG audit, or production security assessment. Findings below distinguish implementation visible in the repository from evidence that still requires a human-run check.
 
 ## Deployment alignment
 
 | Item | Observed value | Status |
 |---|---|---|
-| Candidate branch HEAD at this audit update | `1e5f85c8909b4ea3ffea429cc1d16bda364b468d1d505e53b02fc6bb78b28c6b` | Verified from GitHub branch record; later documentation commits are recorded in the evidence register |
-| Candidate Vercel preview | `https://brief-lens-git-round3-100-point-candidate-viper-15d8.vercel.app` | Preview returned HTTP 200 for this commit |
-| Candidate Render deployment | `dep-dcfoojo473hc73dbbgd0` | Render reports `live`, commit matches candidate SHA |
-| Latest full CI evidence | GitHub Actions run #500 (`49227115536`) passed on commit `1e5f85c8909b4ea3ffea429cc1d16bda364b468d1d505e53b02fc6bb78b28c6b`: 282 backend tests passed (1 warning), frontend lint/build passed, and scope/payment/SCV3 artifacts uploaded | Passed on the candidate SHA; subsequent docs-only evidence updates trigger a final CI run |
+| Candidate branch HEAD at this audit update | `0f62c32dd2f166a750a10bc21b616d3aefac69af85eb5543eb21eecc1f5a11aa` | Verified from GitHub branch record |
+| Candidate Vercel preview | `https://brief-lens-git-round3-100-point-candidate-viper-15d8.vercel.app` | READY on current HEAD; alias returned HTTP 200; bundle references candidate API host |
+| Candidate Render deployment | Latest confirmed live: `dep-dcfoojo473hc73dbbgd0` on `1e5f85c`; later deploy `dep-dcfope0473hc73dbe6q0` targets `445fa74` | Earlier deployment is live; newer documentation-only deployment built successfully but remains `update_in_progress` |
+| Latest full CI evidence | GitHub Actions run #501 (`49227443442`) passed on commit `0f62c32dd2f166a750a10bc21b616d3aefac69af85eb5543eb21eecc1f5a11aa`: 282 backend tests passed (1 warning), frontend lint/build passed, and scope/payment/SCV3 artifacts uploaded | Passed on current candidate HEAD |
 | Earlier CI evidence | Run #49149472081 on commit `469d2ba165fa4f560fa9572fe7bd55f17db6746cc5253028e8e24dc319593524` | Superseded by run #494 for the candidate code |
 | Production deployment | Not changed in this work | Deliberately untouched |
 
-The commits after `1e5f85c` update CI evidence documentation only; they do not change application code. A new CI run is triggered for the resulting candidate HEAD before final release sign-off.
+The latest commits after `1e5f85c` update documentation only; they do not change application code. Run #501 validates the current candidate HEAD.
 
 ## BL-03 / BL-04 — saved projects and client-reply history
 
@@ -99,3 +99,8 @@ The candidate branch CI workflow was updated to include `round3/100-point-candid
 ## Latest deployment verification
 
 On candidate SHA `1e5f85c8909b4ea3ffea429cc1d16bda364b468d1d505e53b02fc6bb78b28c6b`, Vercel reported the branch preview READY with the expected candidate alias. The alias returned HTTP 200 and the built JavaScript contained `brief-lens-candidate-api.onrender.com`, not the production API host or localhost. Render reported the candidate API deployment live from the same SHA. This verifies build/deployment source alignment; it does not replace an authenticated browser journey or a live database write/read smoke test.
+
+
+## Current Render deployment status
+
+The candidate backend's last confirmed successful deployment is `1e5f85c`. A subsequent documentation-only deployment for `445fa74` completed its build phase but has not emitted a successful `deploy_ended` event; Render still reports `update_in_progress`. The latest candidate commit `0f62c32` changes only the demo script after that. Do not describe the newer Render deployment as live until Render confirms it.
