@@ -63,7 +63,7 @@ def detect_payment_policy_conflict(original_text: str) -> dict | None:
 _SCOPE_CONFLICTS = {
     "Online ordering": {
         "feature": r"online ordering|online orders?|orders? online",
-        "positive": r"\b(?:include|need|require|support|enable|offer|provide|accept|take|must have|should have)\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
+        "positive": r"\b(?:include|need|require|support|enable|offer|provide|accept|take|can place|must have|should have)\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
         "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|must not be included|should not include|should not be included|disabled)\b|\b(?:is|are|must be|should be)\s+out of\s+(?:the\s+)?(?:project\s+)?scope\b|\bnot part of (?:the )?(?:project )?scope\b|\bexcluded from (?:the )?(?:project )?scope\b",
         "question": "Should online ordering be included in the project scope or excluded?",
     },
