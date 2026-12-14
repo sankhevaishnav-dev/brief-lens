@@ -1,0 +1,91 @@
+# Round 3 implementation audit — 14 December 2026
+
+## Scope and evidence standard
+
+This is a source/configuration audit of candidate branch `round3/100-point-candidate` at commit `f831b07991bce53c9857621ebb0cc7652c36496d317758e658a8aa97a116140d`. It is not a live user test, independent benchmark adjudication, WCAG audit, or production security assessment. Findings below distinguish implementation visible in the repository from evidence that still requires a human-run check.
+
+## Deployment alignment
+
+| Item | Observed value | Status |
+|---|---|---|
+| Candidate branch HEAD | `f831b07991bce53c9857621ebb0cc7652c36496d317758e658a8aa97a116140d` | Verified from GitHub branch record |
+| Candidate Vercel preview | `https://brief-lens-git-round3-100-point-candidate-viper-15d8.vercel.app` | Preview returned HTTP 200 for this commit |
+| Candidate Render deployment | `dep-dcfog6fb9u1s73cec250` | Render reports `live`, commit matches branch HEAD |
+| CI on exact HEAD | No workflow run found for the documentation-only commit | Not verified on exact HEAD |
+| Previous CI evidence | README records successful run #49149472081 on commit `469d2ba165fa4f560fa9572fe7bd55f17db6746cc5253028e8e24dc319593524` | Prior code/test evidence only; not a run on `f831b07` |
+| Production deployment | Not changed in this work | Deliberately untouched |
+
+The last commit repairs the SCV3 dual-review CSV template. It does not change application code. Nevertheless, the exact candidate HEAD should receive a CI run before final release sign-off.
+
+## BL-03 / BL-04 — saved projects and client-reply history
+
+Source review covered `frontend/src/App.jsx`, `backend/app/routes/briefs.py`, `backend/app/services/project_store.py`, `backend/app/services/pdf_export.py`, and their associated route, store, and PDF tests.
+
+Implemented paths visible in source:
+
+- Create, retrieve, update and delete saved projects through the backend API.
+- Store project access-token references in browser-local workspace state; cloud retrieval uses the `X-Project-Token` header.
+- Persist edited brief fields and deliverables with the saved project.
+- Reconcile a client reply against a linked open gap and preserve the prior answer/version context.
+- List and restore version snapshots; stale-version writes are rejected by the backend.
+- Export the saved project with current brief data and client replies as a PDF.
+- Preserve a browser-local draft and surface a local-storage failure message.
+
+Evidence boundary: automated tests and source inspection support implementation coverage. They do not prove a fresh end-to-end journey against the currently deployed candidate API. The candidate Render service was reported live, but a complete authenticated create → edit → reply → version restore → PDF browser journey was not executed as part of this audit. Keep the production/manual claims scoped to the evidence already recorded in the submission documents.
+
+## BL-05 / BL-06 — benchmark, quote validity and gap coverage
+
+- The SCV3 benchmark specification contains 38 cases. The current runner evaluates 12 explicitly enabled cases and reports the remaining 26 as unsupported; unsupported cases are not passes.
+- The SCV3 candidate labels still require independent second-review/adjudication. The repaired dual-review CSV has one header plus 38 case rows, with reviewer decisions left blank.
+- `backend/app/validator/quote_verifier.py` uses exact substring matching. `quote_found` means the supplied text occurs in the request; it does not establish that the quote semantically supports the extracted requirement.
+- `backend/app/services/quality_metrics.py` reports quote-presence and expected-gap overlap with explicit numerators and denominators. It does not calculate human-adjudicated semantic entailment.
+- The T01–T09 quote and gap annotations in the provisional BL-06 files are explicitly marked `PROVISIONAL_NOT_INDEPENDENT`; reviewer fields are blank. T10 is an expected rejection and not applicable to generated-output scoring.
+- The provisional gap overlap must not be reported as a final gap-coverage score. The earlier 47/50 figure was withdrawn after an applicability mismatch was found in design-preference expectations. Current gap coverage remains **not measured** until the raw run is reproduced on the updated detector and the expected-gap denominator is independently reviewed.
+- The quote-adjudication template and gap-adjudication template are available for reviewers. Do not fill reviewer fields or convert provisional judgments into independent evidence without the reviewers.
+
+## BL-09 — mobile and accessibility source review
+
+Positive implementation evidence:
+
+- Responsive layout rules exist for multiple breakpoints, including narrow mobile widths; the document viewport supports a 320px minimum body width.
+- Reduced-motion preferences are handled for major transitions and the analysis-progress animation.
+- Form controls inspected in the workspace have associated labels or explicit screen-reader-only labels.
+- Interactive controls use native buttons, links, textareas and checkboxes.
+- Focus-visible outlines are defined for buttons, text inputs, selects and links.
+- Dynamic save, error and analysis states use status/alert live-region semantics; the completeness indicator exposes progressbar semantics and its numeric value.
+
+Remaining checks and risks:
+
+- No automated accessibility test runner or axe-style dependency is present in the frontend package manifest.
+- No dated keyboard-only walkthrough, screen-reader check, contrast measurement, or intended-user test is evidenced by this source audit.
+- Several secondary labels and metadata styles are authored at approximately 8–12px. Check legibility at 320px and browser zoom; visual source review cannot establish contrast ratios.
+- Manually verify focus order, focus visibility, mobile overflow, touch target size, zoom/reflow, error recovery, and the version-restore/delete confirmation experience in a real browser.
+- Do not claim WCAG conformance or completion of a formal accessibility audit until those checks are performed and recorded.
+
+## BL-10 to BL-14 — documentation and demo readiness
+
+The repository contains README, architecture, testing, evaluation, contribution, completion-guide and demo-script documents. The demo script itself warns that production journeys and live availability must be freshly checked before presentation and that historical observations must not be represented as general accuracy evidence.
+
+Open evidence dependencies:
+
+1. Attach or explicitly declare unavailable the original raw T01–T10 model-run JSON; case summaries are not a substitute for the raw artifact.
+2. Obtain independent reviewers' completed SCV3, quote-support and applicable-gap decisions.
+3. Re-run the T01–T10 evaluation on a recorded commit and preserve the raw output.
+4. Record actual dated keyboard/mobile walkthrough observations; report no user study if none is conducted.
+5. Have each team member confirm their actual Round 3 contribution. Existing role allocation is not proof of completed work.
+6. Capture authentic screenshots/recordings of the deployed user journeys and verify the demo build immediately before presenting.
+7. Run CI on the exact candidate HEAD and confirm the Vercel/Render candidate deployments still point to the intended source commit.
+
+## Release decision
+
+**Candidate source/deployment alignment:** verified for the documentation-repair commit.
+
+**Application code CI on exact HEAD:** pending.
+
+**Independent benchmark adjudication:** pending.
+
+**Semantic quote accuracy and final gap coverage:** not measured.
+
+**Formal accessibility audit / user study:** not evidenced.
+
+**Production release:** not approved by this audit. Keep production unchanged until the remaining evidence gates are satisfied.
