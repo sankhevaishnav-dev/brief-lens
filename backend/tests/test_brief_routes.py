@@ -128,6 +128,8 @@ def test_client_answer_reconciles_only_linked_gap_and_creates_version(tmp_path, 
         "field": "page_count",
         "before": "TBC",
         "after": "Five pages",
+        "status": "resolved",
+        "reason": "",
     }
     assert payload["data"]["brief"] == {
         "project_name": "Bakery website",
@@ -158,6 +160,73 @@ def test_client_answer_reconciles_only_linked_gap_and_creates_version(tmp_path, 
     )
     assert unauthorized.status_code == 404
 
+
+
+@pytest.mark.parametrize("answer", ["Not sure yet", "We'll decide later", "Maybe five"])
+def test_uncertain_client_answer_stays_pending_without_overwriting_brief(tmp_path, monkeypatch, answer):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "pending-reconcile.sqlite3"))
+    client = TestClient(app)
+    original = {
+        "request": "Need a website for a bakery",
+        "result": {
+            "original_request": "Need a website for a bakery",
+            "missing_fields": [{"field": "Page count", "value": "TBC", "priority": "high"}],
+            "client_questions": [{"question": "How many pages?", "priority": "high", "linked_gap": "Page count"}],
+        },
+        "brief": {"page_count": "Existing confirmed value"},
+    }
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    headers = {"X-Project-Token": saved["access_token"]}
+    response = client.post(
+        f"/api/briefs/{saved['id']}/reconcile", headers=headers,
+        json={"linked_gap": "Page count", "question": "How many pages?", "answer": answer},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["reconciliation"]["status"] == "needs_clarification"
+    assert payload["data"]["brief"]["page_count"] == "Existing confirmed value"
+    assert payload["data"]["result"]["brief"]["page_count"] == "Existing confirmed value"
+    assert payload["data"]["result"]["missing_fields"] == original["result"]["missing_fields"]
+    question = payload["data"]["result"]["client_questions"][0]
+    assert question.get("answered") is not True
+    assert question["latest_pending_answer"] == answer
+    assert payload["data"]["client_responses"][-1]["status"] == "needs_clarification"
+    assert payload["version"] == 2
+
+
+def test_pending_client_reply_can_later_be_resolved_and_history_is_preserved(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "pending-then-resolved.sqlite3"))
+    client = TestClient(app)
+    original = {
+        "request": "Need a website for a bakery",
+        "result": {
+            "original_request": "Need a website for a bakery",
+            "missing_fields": [{"field": "Page count", "value": "TBC", "priority": "high"}],
+            "client_questions": [{"question": "How many pages?", "priority": "high", "linked_gap": "Page count"}],
+        },
+        "brief": {"page_count": "TBC"},
+    }
+    saved = client.post("/api/briefs", json={"data": original}).json()
+    headers = {"X-Project-Token": saved["access_token"]}
+    base = f"/api/briefs/{saved['id']}/reconcile"
+    pending = client.post(base, headers=headers, json={
+        "linked_gap": "Page count", "question": "How many pages?", "answer": "Maybe five",
+    })
+    assert pending.status_code == 200
+    resolved = client.post(base, headers=headers, json={
+        "linked_gap": "Page count", "question": "How many pages?", "answer": "5 pages",
+    })
+    assert resolved.status_code == 200
+    payload = resolved.json()
+    assert payload["reconciliation"]["status"] == "resolved"
+    assert payload["data"]["brief"]["page_count"] == "5 pages"
+    assert payload["data"]["result"]["missing_fields"] == []
+    assert payload["data"]["result"]["client_questions"][0]["answered"] is True
+    assert [item["status"] for item in payload["data"]["client_responses"]] == [
+        "needs_clarification", "resolved"
+    ]
 
 def test_concurrent_client_replies_do_not_overwrite_each_other(tmp_path, monkeypatch):
     from concurrent.futures import ThreadPoolExecutor
