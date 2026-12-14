@@ -42,12 +42,12 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
     case_ids = {case["id"] for case in parse_cases()}
 
     assert SUPPORTED_CASE_IDS == {
-        "D01", "D02", "D03", "D04", "D05", "A04", "R02",
+        "D01", "D02", "D03", "D04", "D05", "A04", "R02", "O02",
         "S01", "S02", "S03", "S04", "S05",
         "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
-    assert len(case_ids - SUPPORTED_CASE_IDS) == 18
+    assert len(case_ids - SUPPORTED_CASE_IDS) == 17
 
 
 def test_all_declared_positive_scope_cases_reach_the_expected_detector():
@@ -115,6 +115,22 @@ def test_scv3_authentication_and_client_reply_adapters_are_narrowly_scored():
     for case_id in ("A02", "A03", "N06"):
         assert not any(
             item["field"] == "Authentication"
+            for item in run_available_detectors(cases[case_id]["text"])
+        )
+
+
+def test_scv3_online_ordering_conflict_is_detected_without_flagging_compatible_ordering():
+    cases = {case["id"]: case for case in parse_cases()}
+    detected = run_available_detectors(cases["O02"]["text"])
+    ordering = [item for item in detected if item["field"] == "Online ordering"]
+    assert len(ordering) == 1
+    assert ordering[0]["positive_quote"] == "Customers can place orders online"
+    assert ordering[0]["negative_quote"] == "Online ordering must be excluded"
+
+    # Compatible ordering/payment and browsing/in-store checkout remain negative.
+    for case_id in ("O01", "O06"):
+        assert not any(
+            item["field"] == "Online ordering"
             for item in run_available_detectors(cases[case_id]["text"])
         )
 
