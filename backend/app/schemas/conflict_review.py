@@ -1,0 +1,21 @@
+"""Request/response contracts for the optional Agentverse conflict reviewer."""
+from typing import Literal
+from pydantic import BaseModel, Field, field_validator
+
+
+class ConflictReviewRequest(BaseModel):
+    original_brief: str = Field(min_length=10, max_length=10000)
+    client_reply: str = Field(min_length=2, max_length=10000)
+    reviewer_question: str | None = Field(default=None, max_length=300)
+
+    @field_validator("original_brief", "client_reply", "reviewer_question")
+    @classmethod
+    def strip_text(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class ConflictReviewResponse(BaseModel):
+    status: Literal["completed"]
+    reviewer: str
+    report: str = Field(min_length=1)
+    human_review_required: bool = True
