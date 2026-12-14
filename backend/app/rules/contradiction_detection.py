@@ -98,9 +98,9 @@ _SCOPE_CONFLICTS = {
         "question": "Should user authentication be included or should the application work without sign-in?",
     },
     "External integrations": {
-        "feature": r"integrations?|integrate with external systems?",
+        "feature": r"integrations?|integrat(?:e|es|ed|ing) with (?:the )?(?:external )?[a-z0-9][a-z0-9 &.-]{1,50}",
         "positive": r"\b(?:include|need|require|support|must have|should have|integrate|connect)\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
-        "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|must not be included|should not include|should not be included)\b|\b(?:is|are|must be|should be)\s+out of\s+(?:the\s+)?(?:project\s+)?scope\b|\bnot part of (?:the )?(?:project )?scope\b|\bexcluded from (?:the )?(?:project )?scope\b",
+        "negative": r"\b(?:no|without)\s+(?:any\s+)?(?:external\s+)?integrations?\b|\bexternal integrations?\s+(?:are|is)\s+(?:excluded|not allowed|not permitted|out of scope)\b|\b(?:all|any) external integrations?\s+(?:must be\s+)?(?:excluded|prohibited|disabled)\b",
         "question": "Are external integrations required or should they be excluded from scope?",
     },
 }
