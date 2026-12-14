@@ -1,6 +1,8 @@
 """Labelled deadline-conflict cases for the Round 3 evaluation set."""
 from app.rules.vague_terms import (
     extract_deadline_dates,
+    extract_deadline_dates_missing_year,
+    has_incomplete_deadline_year,
     has_ambiguous_deadline,
     has_conflicting_deadlines,
 )
