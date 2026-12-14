@@ -134,3 +134,28 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         run: npm run build
+
+  agentverse-bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure Git for the repository SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: agentverse_bridge/requirements.txt
+      - name: Install bridge dependencies
+        working-directory: agentverse_bridge
+        run: python -m pip install -r requirements.txt pytest
+      - name: Compile bridge
+        working-directory: agentverse_bridge
+        run: python -m compileall -q .
+      - name: Test bridge contract
+        working-directory: agentverse_bridge
+        env:
+          PYTHONPATH: .
+        run: python -m pytest -q
