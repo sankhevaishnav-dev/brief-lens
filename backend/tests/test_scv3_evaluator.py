@@ -42,12 +42,12 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
     case_ids = {case["id"] for case in parse_cases()}
 
     assert SUPPORTED_CASE_IDS == {
-        "D01", "D02", "D03", "D04", "D05",
+        "D01", "D02", "D03", "D04", "D05", "A04", "R02",
         "S01", "S02", "S03", "S04",
         "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
-    assert len(case_ids - SUPPORTED_CASE_IDS) == 21
+    assert len(case_ids - SUPPORTED_CASE_IDS) == 19
 
 
 def test_all_declared_positive_scope_cases_reach_the_expected_detector():
@@ -97,3 +97,23 @@ def test_scv3_date_cases_have_a_validated_conflict_adapter():
     assert len(deadline) == 1
     assert deadline[0]["positive_quote"] == "1 August 2027"
     assert deadline[0]["negative_quote"] == "15 August 2027"
+
+
+def test_scv3_authentication_and_client_reply_adapters_are_narrowly_scored():
+    cases = {case["id"]: case for case in parse_cases()}
+
+    auth = run_available_detectors(cases["A04"]["text"])
+    assert [item["field"] for item in auth] == ["Authentication"]
+
+    reply = run_available_detectors(cases["R02"]["text"])
+    assert [item["field"] for item in reply] == ["Payment method"]
+    assert reply[0]["positive_quote"] == "Client reply: enable online payment."
+    assert reply[0]["negative_quote"] == "Prior confirmed requirement: no online payment."
+
+    # Role-specific access and separate negative controls must not be
+    # incorrectly promoted into conflicts by the broader adapter.
+    for case_id in ("A02", "A03", "N06"):
+        assert not any(
+            item["field"] == "Authentication"
+            for item in run_available_detectors(cases[case_id]["text"])
+        )
