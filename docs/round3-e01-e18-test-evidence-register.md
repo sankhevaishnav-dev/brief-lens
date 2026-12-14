@@ -59,3 +59,14 @@ This register separates observed evidence from untested acceptance criteria. A f
 - G8 remains open: final URL, PDF, contribution confirmations and organiser submission-integrity checks must be verified.
 
 Do not mark any row PASS until the stated evidence is captured against the exact release candidate.
+
+
+## Exact candidate CI run — 14 December 2026
+
+- Candidate commit: `89ad64b18fcd7d6fa2007cc4c0cff41179e93635d77ffa5e0bd78717d1ee43bf`.
+- GitHub Actions workflow run: `49226516027` (run #494), event `push`; conclusion: **success**.
+- Backend: **282 passed, 1 warning** in 2.15 seconds. The workflow used a PostgreSQL 16 service container; the PostgreSQL project-store integration test was therefore eligible to run.
+- Frontend: `npm ci`, `npm run lint`, and `npm run build` all passed. The build generated the production Vite bundle.
+- Evidence artifacts generated and uploaded: scope-conflict evaluation, payment-conflict evaluation, and SCV3 candidate evaluation. Artifacts are attached to run #494 and are named with the candidate SHA.
+- This is automated CI evidence for commit `89ad64b`. Subsequent commits `4e750ad` and `934047b` update documentation only; a new CI run is being triggered for the latest candidate HEAD.
+- CI success does not turn manual or production acceptance rows into PASS. The E01–E18 register remains scoped to its stated evidence requirements.
