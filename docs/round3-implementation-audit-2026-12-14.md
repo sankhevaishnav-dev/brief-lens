@@ -115,3 +115,12 @@ The candidate backend's last confirmed successful deployment is `1e5f85c`. A sub
 - Remaining evidence boundary: no live browser E2E journey, no two-browser production concurrency test, no manual usability/accessibility walkthrough, and no independent SCV3/semantic quote/gap adjudication is established by this run.
 - Production remains unchanged; this is candidate-branch CI evidence only.
 - Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49247022935
+
+
+## PostgreSQL security and stale-edit follow-up — 14 December 2026
+
+- CI #530 (`49248171261`) passed on commit `c980881adcfc219803f372231464241f9cd7c8e82273bae415c81d50d2ab8223`: backend **289 passed, 1 warning**; frontend passed. The PostgreSQL project-isolation test verifies cross-project token denial for read, edit, version listing, restore, PDF export and delete, while confirming the legitimate project remains unchanged.
+- CI #531 (`49248373043`) passed on commit `ba05b0802f32577813e8f325b244e28fe8720a7b4db1915f7d6eb3e928b5d709`: backend **290 passed, 1 warning**; frontend passed. The PostgreSQL stale-edit test confirms expected-version conflict handling (HTTP 409) and preservation of the accepted version/data.
+- These extend automated BL-04/BL-07 API reliability evidence. They do not establish browser E2E, production concurrency, independent benchmark correctness, semantic quote support, manual accessibility, or user-study completion.
+- Evidence register: `docs/round3-e01-e18-test-evidence-register.md`.
+- Production remains unchanged and the candidate PR remains unmerged.
