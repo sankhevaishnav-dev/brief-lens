@@ -192,3 +192,13 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - Frontend: **11 tests passed**, ESLint passed, Vite production build passed.
 - This validates the repository state containing the CI #553 scope-conflict correction and the evidence/audit documentation. It does not constitute production deployment, browser E2E, manual accessibility, or independent benchmark adjudication.
 - Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49252823858
+
+
+## Documentation/evidence-register validation — CI #557 — 14 December 2026
+
+- Documentation commit: `4c12798f4ec55541e8aebf99958ae23caf7dc57930ba7771c414210e647c2907`.
+- GitHub Actions run #557 (`49253096463`) passed on that exact commit; backend and frontend jobs both passed.
+- Backend: **304 passed, 1 warning**. Frontend: **11 tests passed**, ESLint passed, Vite production build passed.
+- The run includes the scope-conflict ordering fix and the evidence/audit documentation. It is candidate CI evidence, not a live deployment or browser acceptance result.
+- CI #556 was cancelled when #557 superseded it and is not counted as a pass.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49253096463
