@@ -43,7 +43,7 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
 
     assert SUPPORTED_CASE_IDS == {
         "D01", "D02", "D03", "D04", "D05", "A04", "R02",
-        "S01", "S02", "S03", "S04",
+        "S01", "S02", "S03", "S04", "S05",
         "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
@@ -80,7 +80,7 @@ def test_available_detectors_execute_for_all_38_scv3_inputs():
     assert all(isinstance(output, list) for output in outputs)
     # Unsupported categories still receive a diagnostic invocation; their
     # outputs remain excluded from the scored metric denominator.
-    assert len(cases) - len(SUPPORTED_CASE_IDS) == 21
+    assert len(cases) - len(SUPPORTED_CASE_IDS) == 18
 
 
 def test_scv3_date_cases_have_a_validated_conflict_adapter():
