@@ -92,3 +92,15 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - Scope-conflict, payment-conflict and SCV3 artifacts were generated and uploaded.
 - Vercel preview is READY on this SHA. Render's latest confirmed live deploy remains SHA `1e5f85c`; the subsequent documentation-only deploy at `445fa74` has built successfully but remains `update_in_progress`. Do not call the latest Render SHA live until a deploy-ended success event is observed.
 - This CI run does not close any of the outstanding manual E01–E18 checks or independent benchmark adjudication.
+
+
+## Latest candidate PostgreSQL API acceptance CI — 14 December 2026
+
+- Candidate commit: `a62840530ab8ef2d98e88502da9559de157ea2b6dd800497aa6f745c936abc53`.
+- GitHub Actions run #524 (`49247022935`): **success** on branch `round3/100-point-candidate`.
+- Backend: **287 passed, 1 warning**. The workflow initialized its PostgreSQL 16 service container and completed the full backend test suite.
+- Frontend: `npm test`, lint and production build passed.
+- Evidence added in this commit: PostgreSQL-backed API save → reopen → edit → version history → restore → PDF export lifecycle; PostgreSQL-backed client reply reconciliation, history persistence, and rejection of a second reply to a now-closed gap without overwriting the first answer.
+- The tests use unique project data and delete their projects in `finally` cleanup.
+- This improves automated PostgreSQL route coverage for BL-03 and BL-04. It is not a browser E2E test, a live production test, or proof of concurrent browser-session behavior on production.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49247022935
