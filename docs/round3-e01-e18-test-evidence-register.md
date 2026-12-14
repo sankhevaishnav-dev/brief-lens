@@ -202,3 +202,13 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - The run includes the scope-conflict ordering fix and the evidence/audit documentation. It is candidate CI evidence, not a live deployment or browser acceptance result.
 - CI #556 was cancelled when #557 superseded it and is not counted as a pass.
 - Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49253096463
+
+## BL-07 provider, storage and PDF failure regression acceptance — CI #565 — 14 December 2026
+
+- Candidate commit: `703b0b9439746e65aa5e65ab1dbeb0f00ccaa7703a123132496b9e0762fb322a`.
+- GitHub Actions run #565 (`49255498217`): **success** on `round3/100-point-candidate`; backend and frontend jobs both passed.
+- Backend: **307 passed, 1 warning**. Frontend job passed.
+- This run includes provider cooldown/retry boundary tests, connection-timeout behavior, and route-level tests for PDF export failure and project-storage failure. Error responses are checked for internal-detail leakage.
+- The single backend warning is a FastAPI/OpenTelemetry deprecation warning. It did not fail the suite.
+- This is candidate CI evidence only. It does not establish production deployment acceptance, live provider availability, or end-to-end browser recovery.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49255498217
