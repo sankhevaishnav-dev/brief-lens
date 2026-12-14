@@ -856,3 +856,47 @@ def test_postgres_project_api_rejects_stale_whole_project_update(monkeypatch):
         assert [item["version"] for item in history.json()["versions"]] == [2, 1]
     finally:
         client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+def test_pdf_export_failure_returns_generic_server_error_without_leaking_details(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "pdf-failure.sqlite3"))
+    client = TestClient(app)
+    created = client.post(
+        "/api/briefs",
+        json={"data": {"request": "PDF failure recovery", "brief": {"project_name": "Test"}}},
+    )
+    assert created.status_code == 201
+    saved = created.json()
+    project_id = saved["id"]
+    headers = {"X-Project-Token": saved["access_token"]}
+    secret = "INTERNAL_PDF_PATH_SECRET"
+
+    def fail_pdf(_payload):
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(brief_routes, "build_project_pdf", fail_pdf)
+    try:
+        response = client.get(f"/api/briefs/{project_id}/export", headers=headers)
+        assert response.status_code == 500
+        assert response.json()["detail"] == "The PDF export could not be generated."
+        assert secret not in response.text
+    finally:
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+def test_project_storage_failure_maps_to_retryable_503_without_leaking_details(monkeypatch):
+    from fastapi import HTTPException
+
+    secret = "INTERNAL_DATABASE_CONNECTION_SECRET"
+
+    def fail_storage(*_args, **_kwargs):
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(brief_routes.project_store, "get_project", fail_storage)
+    with pytest.raises(HTTPException) as exc_info:
+        brief_routes.get_project("project-id", "project-token")
+
+    assert exc_info.value.status_code == 503
+    assert "temporarily unavailable" in exc_info.value.detail
+    assert secret not in exc_info.value.detail
