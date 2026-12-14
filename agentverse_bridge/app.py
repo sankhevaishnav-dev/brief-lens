@@ -44,13 +44,13 @@ def _is_authorized(authorization: str | None, expected_token: str) -> bool:
 
 def _build_prompt(request: ReviewRequest) -> str:
     prompt = (
-        "ORIGINAL BRIEF:\\n"
-        f"{request.original_brief}\\n\\n"
-        "CLIENT REPLY:\\n"
+        "ORIGINAL BRIEF:\n"
+        f"{request.original_brief}\n\n"
+        "CLIENT REPLY:\n"
         f"{request.client_reply}"
     )
     if request.reviewer_question:
-        prompt += f"\\n\\nREVIEWER QUESTION:\\n{request.reviewer_question}"
+        prompt += f"\n\nREVIEWER QUESTION:\n{request.reviewer_question}"
     return prompt
 
 
@@ -95,7 +95,7 @@ def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[Re
             if not isinstance(response, ChatMessage):
                 raise RuntimeError(f"Unexpected Agentverse response status: {status}")
 
-            report = "\\n".join(
+            report = "\n".join(
                 item.text for item in response.content if isinstance(item, TextContent)
             ).strip()
             if not report:
