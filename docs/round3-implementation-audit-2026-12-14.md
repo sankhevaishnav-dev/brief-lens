@@ -104,3 +104,14 @@ On candidate SHA `1e5f85c8909b4ea3ffea429cc1d16bda364b468d1d505e53b02fc6bb78b28c
 ## Current Render deployment status
 
 The candidate backend's last confirmed successful deployment is `1e5f85c`. A subsequent documentation-only deployment for `445fa74` completed its build phase but has not emitted a successful `deploy_ended` event; Render still reports `update_in_progress`. The latest candidate commit `0f62c32` changes only the demo script after that. Do not describe the newer Render deployment as live until Render confirms it.
+
+
+## PostgreSQL-backed API acceptance follow-up — 14 December 2026
+
+- Candidate HEAD: `a62840530ab8ef2d98e88502da9559de157ea2b6dd800497aa6f745c936abc53`.
+- GitHub Actions run #524 (`49247022935`) completed successfully: backend **287 passed, 1 warning**; frontend tests, lint and production build passed.
+- The backend workflow initialized its PostgreSQL 16 service container. New API-level integration tests exercise save/reopen/edit/version-history/restore/PDF export and client-reply reconciliation with closed-gap conflict protection against PostgreSQL.
+- BL-03 automated PostgreSQL API lifecycle coverage is now evidenced by CI. BL-04 automated PostgreSQL reply-reconciliation/history/closed-gap coverage is now evidenced by CI.
+- Remaining evidence boundary: no live browser E2E journey, no two-browser production concurrency test, no manual usability/accessibility walkthrough, and no independent SCV3/semantic quote/gap adjudication is established by this run.
+- Production remains unchanged; this is candidate-branch CI evidence only.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49247022935
