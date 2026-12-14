@@ -7,7 +7,7 @@ def calculate_readiness_score(
     missing_fields: list[dict],
     original_request: str,
 ) -> dict:
-    """Calculate checklist completeness; blockers remain separately visible."""
+    """Calculate completeness and expose whether unresolved gaps block review."""
     applicable_fields = [
         field for field in checklist.get("fields", [])
         if is_field_applicable(field.get("field", ""), original_request)
@@ -32,8 +32,21 @@ def calculate_readiness_score(
         if field.get("critical", False)
     ]
 
+    # A high percentage must never imply readiness while a critical decision
+    # remains open. Keep the numeric score for transparency, but make the
+    # decision state explicit for the UI and downstream consumers.
+    if critical_unresolved:
+        readiness_status = "Blocked"
+    elif unresolved:
+        readiness_status = "Needs clarification"
+    elif total:
+        readiness_status = "Ready for review"
+    else:
+        readiness_status = "Insufficient information"
+
     return {
         "score": round((resolved / total) * 100) if total else None,
+        "status": readiness_status,
         "resolved_fields": resolved,
         "total_fields": total,
         "unresolved_fields": [
