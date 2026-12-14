@@ -611,3 +611,78 @@ def test_postgres_project_api_save_reopen_edit_restore_and_pdf(monkeypatch):
     finally:
         client.delete(f"/api/briefs/{project_id}", headers=headers)
 
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_api_reconcile_reply_and_reject_closed_gap(monkeypatch):
+    import os
+    import uuid
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    original = {
+        "request": f"Build a bakery website {marker}",
+        "result": {
+            "original_request": f"Build a bakery website {marker}",
+            "missing_fields": [
+                {"field": "Page count", "value": "TBC", "priority": "high"},
+                {"field": "Budget", "value": "TBC", "priority": "medium"},
+            ],
+            "client_questions": [
+                {"question": "How many pages?", "priority": "high", "linked_gap": "Page count"},
+                {"question": "What is the budget?", "priority": "medium", "linked_gap": "Budget"},
+            ],
+        },
+        "brief": {"project_name": "Bakery website", "page_count": "TBC", "budget": "TBC"},
+        "briefEdits": {},
+        "deliverables": [],
+        "client_responses": [],
+    }
+    created = client.post("/api/briefs", json={"data": original})
+    assert created.status_code == 201
+    saved = created.json()
+    project_id, token = saved["id"], saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    try:
+        reconciled = client.post(
+            f"/api/briefs/{project_id}/reconcile",
+            headers=headers,
+            json={
+                "linked_gap": "Page count",
+                "question": "How many pages?",
+                "answer": "Five pages",
+            },
+        )
+        assert reconciled.status_code == 200
+        payload = reconciled.json()
+        assert payload["version"] == 2
+        assert payload["reconciliation"]["after"] == "Five pages"
+        assert payload["data"]["brief"]["page_count"] == "Five pages"
+        assert payload["data"]["result"]["brief"]["page_count"] == "Five pages"
+        assert [gap["field"] for gap in payload["data"]["result"]["missing_fields"]] == ["Budget"]
+        assert payload["data"]["result"]["client_questions"][0]["answered"] is True
+        assert payload["data"]["client_responses"][0]["answer"] == "Five pages"
+
+        history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+        assert history.status_code == 200
+        assert [item["version"] for item in history.json()["versions"]] == [2, 1]
+
+        duplicate = client.post(
+            f"/api/briefs/{project_id}/reconcile",
+            headers=headers,
+            json={
+                "linked_gap": "Page count",
+                "question": "How many pages?",
+                "answer": "Six pages",
+            },
+        )
+        assert duplicate.status_code == 409
+        latest = client.get(f"/api/briefs/{project_id}", headers=headers)
+        assert latest.status_code == 200
+        assert latest.json()["version"] == 2
+        assert latest.json()["data"]["brief"]["page_count"] == "Five pages"
+    finally:
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
