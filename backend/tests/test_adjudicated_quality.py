@@ -58,3 +58,29 @@ def test_gap_micro_average_counts_repeated_fields_in_separate_cases():
 def test_blank_adjudication_produces_no_accuracy_claim():
     assert evaluate_quotes([{"adjudication_status": "PENDING"}])["semantic_support_rate_percent"] is None
     assert evaluate_gaps([{"adjudication_status": "PENDING"}])["field_recall_percent"] is None
+
+
+
+def test_adjudicated_case_with_zero_expected_gaps_still_counts_false_positives():
+    rows = [
+        {
+            "adjudication_status": "ADJUDICATED",
+            "case_id": "T03",
+            "adjudicated_applicable_missing_fields": "",
+            "detected_missing_fields": "budget",
+        },
+        {
+            "adjudication_status": "ADJUDICATED",
+            "case_id": "T04",
+            "adjudicated_applicable_missing_fields": "",
+            "detected_missing_fields": "",
+        },
+    ]
+    result = evaluate_gaps(rows)
+    assert result["adjudicated_case_count"] == 2
+    assert result["applicable_field_count"] == 0
+    assert result["detected_field_count"] == 1
+    assert result["false_positive_field_count"] == 1
+    assert result["field_precision_percent"] == 0.0
+    assert result["field_recall_percent"] is None
+    assert result["pending_or_unlabelled_count"] == 0
