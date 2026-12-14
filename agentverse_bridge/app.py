@@ -10,11 +10,7 @@ from dataclasses import dataclass
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 from uagents import Agent, Context, Protocol
-from uagents_core.contrib.protocols.chat import (
-    ChatMessage,
-    TextContent,
-    chat_protocol_spec,
-)
+from uagents_core.contrib.protocols.chat import ChatMessage, TextContent, chat_protocol_spec
 
 
 @dataclass
@@ -47,9 +43,124 @@ def _is_authorized(authorization: str | None, expected_token: str) -> bool:
 
 
 def _build_prompt(request: ReviewRequest) -> str:
-    prompt = _build_prompt(request)
+    prompt = (
+        "ORIGINAL BRIEF:\\n"
+        f"{request.original_brief}\\n\\n"
+        "CLIENT REPLY:\\n"
+        f"{request.client_reply}"
+    )
+    if request.reviewer_question:
+        prompt += f"\\n\\nREVIEWER QUESTION:\\n{request.reviewer_question}"
+    return prompt
 
-    job = ReviewJob(prompt, asyncio.get_running_loop().create_future())
+
+def _required_setting(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Required bridge setting is missing: {name}")
+    return value
+
+
+def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[ReviewJob]):
+    """Build the mailbox agent on the exact loop used by the ASGI server."""
+    agent = Agent(
+        name="brief-lens-conflict-bridge",
+        seed=_required_setting("UAGENTS_SEED"),
+        port=int(os.environ.get("UAGENTS_PORT", "8001")),
+        mailbox=True,
+        loop=loop,
+    )
+    agent.include(Protocol(spec=chat_protocol_spec))
+
+    target_address = _required_setting("AGENTVERSE_REVIEWER_ADDRESS")
+    request_timeout = float(os.environ.get("AGENTVERSE_REQUEST_TIMEOUT", "50"))
+
+    @agent.on_interval(period=0.2)
+    async def process_review_queue(ctx: Context):
+        try:
+            job = review_queue.get_nowait()
+        except asyncio.QueueEmpty:
+            return
+
+        try:
+            if job.future.cancelled():
+                return
+
+            response, status = await ctx.send_and_receive(
+                target_address,
+                ChatMessage(content=[TextContent(type="text", text=job.prompt)]),
+                response_type=ChatMessage,
+                timeout=int(request_timeout),
+            )
+            if not isinstance(response, ChatMessage):
+                raise RuntimeError(f"Unexpected Agentverse response status: {status}")
+
+            report = "\\n".join(
+                item.text for item in response.content if isinstance(item, TextContent)
+            ).strip()
+            if not report:
+                raise RuntimeError("Reviewer returned an empty response.")
+            if not job.future.done():
+                job.future.set_result(report)
+        except Exception:
+            if not job.future.done():
+                job.future.set_exception(RuntimeError("Agentverse reviewer request failed."))
+            ctx.logger.warning("Conflict review request failed; details suppressed.")
+        finally:
+            review_queue.task_done()
+
+    return agent
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    loop = asyncio.get_running_loop()
+    queue_capacity = int(os.environ.get("AGENTVERSE_MAX_QUEUE_SIZE", "20"))
+    review_queue: asyncio.Queue[ReviewJob] = asyncio.Queue(maxsize=queue_capacity)
+    agent = _build_agent(loop, review_queue)
+    agent_task = asyncio.create_task(agent.run_async())
+    app.state.review_queue = review_queue
+    app.state.agent_task = agent_task
+    try:
+        yield
+    finally:
+        agent_task.cancel()
+        with suppress(asyncio.CancelledError):
+            await agent_task
+        while not review_queue.empty():
+            job = review_queue.get_nowait()
+            if not job.future.done():
+                job.future.cancel()
+            review_queue.task_done()
+
+
+app = FastAPI(title="BriefLens Agentverse Bridge", lifespan=lifespan)
+
+
+@app.get("/health")
+async def health(request: Request):
+    queue = getattr(request.app.state, "review_queue", None)
+    return {
+        "status": "ok" if queue is not None else "starting",
+        "queue_capacity": queue.maxsize if queue is not None else None,
+    }
+
+
+@app.post("/v1/conflict-review", response_model=ReviewResponse)
+async def conflict_review(
+    request: ReviewRequest,
+    http_request: Request,
+    authorization: str | None = Header(default=None),
+):
+    bridge_token = _required_setting("AGENTVERSE_BRIDGE_TOKEN")
+    if not _is_authorized(authorization, bridge_token):
+        raise HTTPException(status_code=401, detail="Unauthorized.")
+
+    review_queue: asyncio.Queue[ReviewJob] = http_request.app.state.review_queue
+    job = ReviewJob(
+        _build_prompt(request),
+        asyncio.get_running_loop().create_future(),
+    )
     try:
         review_queue.put_nowait(job)
     except asyncio.QueueFull:
