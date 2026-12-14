@@ -185,3 +185,37 @@ The latest application-code CI evidence above is tied to SHA `5716d3b`. Subseque
 - Vercel candidate preview alias `brief-lens-git-round3-100-point-candidate-viper-15d8.vercel.app` resolves to READY deployment `dpl_AQj8x6r2mDw1N3YY1R74A3e1a7F2`, source commit `b727e68d72d89b0d50ff8c47e9852b7821cb29f9017a844eff359e27df8a9e35`.
 - GitHub compare between Vercel's commit and branch head `5f122f8` reports six commits ahead and only two changed files: `docs/round3-e01-e18-test-evidence-register.md` and this implementation audit. No frontend/backend application source changed in that delta; the preview's application code is therefore aligned, while its docs snapshot is older.
 - CI #559 (`49253574608`) passed on Render's deployed commit `5f122f8`. Production remains untouched; PR #49 remains unmerged.
+
+
+## Current candidate status addendum — 14 December 2026
+
+This addendum supersedes older deployment and CI snapshots above where they conflict. It records the latest verified candidate state at commit `93107ee1d2f5c8aff7794a61892013659f2d79eb1935f3bf365c968eb34c698e`.
+
+### Latest CI and candidate backend
+
+- GitHub Actions run #566 ([49255823830](https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49255823830)) passed on the exact candidate HEAD above.
+- Backend: **307 passed, 1 deprecation warning**. Frontend tests, lint and production build passed.
+- Candidate Render service `brief-lens-candidate-api` reports live on the same candidate SHA. Startup logs show Uvicorn listening on port 10000 and `GET /` returning HTTP 200. This is candidate backend deployment evidence, not a production API acceptance test.
+- Render–Neon connectivity was checked by the project team and is treated as complete for BL-02. This statement does not substitute for the live saved-project user journey below.
+
+### Project authorization audit
+
+Source review covered `backend/app/routes/briefs.py`, `backend/app/services/project_store.py`, `backend/tests/test_brief_routes.py` and `backend/tests/test_project_store.py`.
+
+- Project creation issues a random per-project bearer token; the database stores its SHA-256 hash, and comparisons use `hmac.compare_digest`.
+- Retrieval, update, version listing, restore, reconciliation, PDF export and deletion are token-protected.
+- Automated tests cover missing-token rejection, invalid-token reads/updates/history, token non-disclosure after creation, and cross-project isolation across read, update, history, restore, reconcile, export and delete.
+- PostgreSQL-backed cross-project isolation coverage is also present in the backend test suite.
+- The current implementation does **not** implement token expiry or revocation. Do not claim expired-token handling. A user who loses the browser-local project token may be unable to reopen the project through the current UI; this remains a product limitation rather than a tested expiry workflow.
+
+### Remaining release boundaries
+
+- The latest Vercel preview is behind the candidate HEAD. A new deployment attempt was blocked by the Vercel free daily deployment quota (HTTP 402); no quota upgrade was made.
+- The agreed release method is Vercel CLI direct-to-Production using the exact approved commit after all P0 gates pass. No production Vercel alias, production Render service, production configuration or production environment variable has been changed.
+- No complete live browser journey has yet been evidenced against a matching frontend/backend pair: create/save, fresh-session reopen, edit, client reply reconciliation, history/restore and latest-state PDF export.
+- SCV3 execution invokes available deterministic detectors for all 38 inputs, but 26 remain diagnostic-unsupported and are excluded from quality scoring. Independent dual review is still pending; do not claim 38-case quality validation.
+- BL-06 semantic quote and gap-field evaluator tooling is implemented, but reviewer annotations are still pending; semantic support and final gap coverage remain unmeasured.
+- Manual keyboard, screen-reader, contrast, 200% zoom/reflow and mobile/touch checks remain outstanding. Source-level tests are not WCAG conformance evidence.
+- Member-confirmed contribution statements, consented participant walkthrough and timed demo rehearsal remain outstanding.
+
+**Release decision: NO-GO for production until the exact frontend/backend pair and all P0 acceptance gates are verified. PR #49 remains open, draft and unmerged.**
