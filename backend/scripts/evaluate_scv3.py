@@ -57,6 +57,15 @@ def parse_cases():
     return cases
 
 
+
+def run_available_detectors(text: str) -> list[dict]:
+    """Run every currently available deterministic detector on one input."""
+    detected = detect_scope_conflicts(text)
+    payment = detect_payment_policy_conflict(text)
+    if payment:
+        detected.append(payment)
+    return detected
+
 def build_sha():
     try:
         return subprocess.check_output(
@@ -86,10 +95,7 @@ def main():
         # every benchmark input so the raw diagnostic report contains all 38
         # observed outputs. This does NOT make unsupported categories scored:
         # only explicitly validated case IDs enter the metric denominator.
-        detected = detect_scope_conflicts(text)
-        payment = detect_payment_policy_conflict(text)
-        if payment:
-            detected.append(payment)
+        detected = run_available_detectors(text)
 
         supported = case_id in SUPPORTED_CASE_IDS
         if not supported:
