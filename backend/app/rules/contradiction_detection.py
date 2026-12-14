@@ -88,7 +88,7 @@ _SCOPE_CONFLICTS = {
     "Booking and cancellation rules": {
         "feature": r"appointment cancellation|cancel(?:ling)? appointments?|appointment cancellations?",
         "positive": r"\b(?:must|should)\s+(?:support|include|enable)\s+appointment cancellations?\b|\b(?:allow(?:s|ed|ing)?|enable(?:s|d)?|support(?:s|ed)?|users? can)\b[^.!?]{0,60}\bcancel(?:ling)? appointments?\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
-        "negative": r"\b(?:must|should|need to)\s+not\s+be\s+available\s+to\s+users?\b|\b(?:do not|don't|must not|should not)\s+allow\s+users?\s+to\s+cancel\b|\bno\s+appointment cancellations?\b|\b(?:is|are|must be|should be)\s+out of\s+(?:the\s+)?(?:project\s+)?scope\b|\bnot part of (?:the )?(?:project )?scope\b|\bexcluded from (?:the )?(?:project )?scope\b",
+        "negative": r"\b(?:must|should|need to)\s+not\s+be\s+available\s+to\s+users?\b|\b(?:do not|don't|must not|should not)\s+allow\s+users?\s+to\s+cancel\b|\bmust not be allowed to cancel\b|\bno\s+appointment cancellations?\b|\b(?:is|are|must be|should be)\s+out of\s+(?:the\s+)?(?:project\s+)?scope\b|\bnot part of (?:the )?(?:project )?scope\b|\bexcluded from (?:the )?(?:project )?scope\b",
         "question": "Should users be allowed to cancel appointments, or should appointment cancellation be disabled for users?",
     },
     "Authentication": {
@@ -100,7 +100,7 @@ _SCOPE_CONFLICTS = {
     "External integrations": {
         "feature": r"integrations?|integrat(?:e|es|ed|ing) with (?:the )?(?:external )?[a-z0-9][a-z0-9 &.-]{1,50}",
         "positive": r"\b(?:include|need|require|support|must have|should have|integrate|connect)\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
-        "negative": r"\b(?:no|without)\s+(?:any\s+)?(?:external\s+)?integrations?\b|\bexternal integrations?\s+(?:are|is)\s+(?:excluded|not allowed|not permitted|out of scope)\b|\b(?:all|any) external integrations?\s+(?:must be\s+)?(?:excluded|prohibited|disabled)\b",
+        "negative": r"\b(?:no|without)\s+(?:any\s+)?(?:external\s+)?(?:[a-z0-9 &.-]{1,40}\s+)?integrations?\b|\bexternal\s+[a-z0-9 &.-]{1,40}\s+integrations?\s+(?:are|is)\s+(?:excluded|not allowed|not permitted|out of scope)\b|\b(?:all|any) external integrations?\s+(?:must be\s+)?(?:excluded|prohibited|disabled)\b",
         "question": "Are external integrations required or should they be excluded from scope?",
     },
 }
