@@ -146,7 +146,17 @@ def _run_agent_thread(review_queue: queue.Queue[ReviewJob], main_loop: asyncio.A
     asyncio.set_event_loop(agent_loop)
     agent = _build_agent(agent_loop, review_queue, main_loop)
     ready.put(agent)
-    agent.run()
+    agent_loop.create_task(agent.run_async())
+    try:
+        agent_loop.run_forever()
+    finally:
+        pending = asyncio.all_tasks(agent_loop)
+        for task in pending:
+            task.cancel()
+        if pending:
+            agent_loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
+        agent_loop.run_until_complete(agent_loop.shutdown_asyncgens())
+        agent_loop.close()
 
 
 @asynccontextmanager
