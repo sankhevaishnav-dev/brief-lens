@@ -144,3 +144,20 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - The runner explicitly labels its output a tuned diagnostic retest, not an unbiased holdout. It also states that labels are not independently adjudicated and that semantic quote correctness and gap coverage are not measured by this runner.
 - The 38-row dual-review CSV still has blank reviewer/adjudication fields. Do not convert its proposed labels into independent ground truth or publish a general accuracy claim.
 - Next BL-05/BL-06 gate: obtain two independent reviewers' decisions, adjudicate disagreements, then run the frozen dataset on a recorded candidate SHA. Until then, SCV3 semantic quality and final gap coverage remain **not measured**.
+
+
+## BL-06 adjudicated-metric tooling — 14 December 2026
+
+- Added `backend/scripts/evaluate_adjudicated_quality.py` to calculate semantic quote support and missing-gap coverage from independently adjudicated CSV rows.
+- Quote metrics use the explicit `ADJUDICATED` status and adjudicated semantic-support label; literal substring presence is reported separately and is not treated as semantic support.
+- Gap metrics use case-field instances, report covered/missed/false-positive fields, and exclude pending/unlabelled rows. Empty adjudication produces no accuracy percentage.
+- Regression tests cover disagreement between literal presence and semantic support, field-level misses/false positives, repeated fields across different cases, and pending-label exclusion.
+- CI #541 (`49250639095`) completed successfully: backend **295 passed, 1 warning**; frontend checks passed.
+- This closes the evaluator/tooling implementation gap only. The provisional T01–T10 reviewer rows remain unadjudicated; no semantic quote accuracy or gap coverage result is claimed until two reviewers complete and resolve the annotations.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49250639095
+
+## BL-07 / E03 and E05 request-validation boundaries — 14 December 2026
+
+- Added request-boundary tests for empty input, whitespace-only input, trimming before provider invocation, the 10-character minimum and 10,000-character maximum.
+- The whitespace/empty tests assert provider analysis is not called when schema validation rejects the request.
+- CI #542 is pending at the time of this register update; do not mark the boundary tests passed until that run completes.
