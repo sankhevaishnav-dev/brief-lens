@@ -765,3 +765,49 @@ def test_postgres_project_api_concurrent_replies_only_commit_one_answer(monkeypa
     finally:
         monkeypatch.setattr(brief_routes.project_store, "get_project", original_get)
         client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_token_cannot_access_another_projects_data_or_actions(monkeypatch):
+    import os
+    import uuid
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    first = client.post(
+        "/api/briefs",
+        json={"data": {"request": f"Private project A {marker}", "brief": {"name": "A"}}},
+    ).json()
+    second = client.post(
+        "/api/briefs",
+        json={"data": {"request": f"Private project B {marker}", "brief": {"name": "B"}}},
+    ).json()
+    project_id = second["id"]
+    wrong_headers = {"X-Project-Token": first["access_token"]}
+
+    try:
+        requests = [
+            ("get", f"/api/briefs/{project_id}", None),
+            ("patch", f"/api/briefs/{project_id}", {"data": {"brief": {"name": "Tampered"}}}),
+            ("get", f"/api/briefs/{project_id}/versions", None),
+            ("post", f"/api/briefs/{project_id}/restore", {"version": 1}),
+            ("get", f"/api/briefs/{project_id}/export", None),
+            ("delete", f"/api/briefs/{project_id}", None),
+        ]
+        for method, url, payload in requests:
+            kwargs = {"headers": wrong_headers}
+            if payload is not None:
+                kwargs["json"] = payload
+            response = client.request(method.upper(), url, **kwargs)
+            assert response.status_code == 404, (method, url, response.text)
+
+        correct_headers = {"X-Project-Token": second["access_token"]}
+        unchanged = client.get(f"/api/briefs/{project_id}", headers=correct_headers)
+        assert unchanged.status_code == 200
+        assert unchanged.json()["data"]["brief"] == {"name": "B"}
+        assert unchanged.json()["version"] == 1
+    finally:
+        client.delete(f"/api/briefs/{first['id']}", headers={"X-Project-Token": first["access_token"]})
+        client.delete(f"/api/briefs/{project_id}", headers={"X-Project-Token": second["access_token"]})
