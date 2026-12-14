@@ -17,6 +17,10 @@ from uagents import Agent, Context, Protocol
 from uagents_core.contrib.protocols.chat import (
     ChatAcknowledgement, ChatMessage, TextContent, chat_protocol_spec,
 )
+from uagents_core.utils.registration import (
+    RegistrationRequestCredentials,
+    register_chat_agent,
+)
 
 
 @dataclass
@@ -162,6 +166,29 @@ def _run_agent_thread(review_queue: queue.Queue[ReviewJob], main_loop: asyncio.A
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     main_loop = asyncio.get_running_loop()
+
+    # Register this existing bridge identity with Agentverse. The seed must
+    # remain identical to UAGENTS_SEED used by the running uAgent.
+    agentverse_key = os.environ.get("AGENTVERSE_KEY", "").strip()
+    agent_seed = os.environ.get("UAGENTS_SEED", "").strip()
+    if agentverse_key and agent_seed:
+        try:
+            await asyncio.to_thread(
+                register_chat_agent,
+                "BriefLens Conflict B",
+                "https://brief-lens-agentverse-bridge-v2.onrender.com/submit",
+                active=True,
+                credentials=RegistrationRequestCredentials(
+                    agentverse_api_key=agentverse_key,
+                    agent_seed_phrase=agent_seed,
+                ),
+            )
+            print("Agentverse chat-agent registration completed.")
+        except Exception as exc:
+            # Do not prevent the bridge from starting; registration errors
+            # remain visible in Render logs without exposing credentials.
+            print(f"Agentverse chat-agent registration failed: {type(exc).__name__}")
+
     queue_capacity = int(os.environ.get("AGENTVERSE_MAX_QUEUE_SIZE", "20"))
     review_queue: queue.Queue[ReviewJob] = queue.Queue(maxsize=queue_capacity)
     ready: queue.Queue = queue.Queue(maxsize=1)
