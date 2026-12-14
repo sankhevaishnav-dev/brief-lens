@@ -524,3 +524,29 @@ def test_malformed_provider_json_fails_closed_without_partial_brief(monkeypatch)
     )
     assert "requirements" not in response.json()
     assert "internal diagnostics" not in response.text
+
+
+
+def test_pdf_rendering_failure_returns_safe_server_error(monkeypatch, tmp_path):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "pdf-failure.sqlite3"))
+
+    def broken_renderer(_payload):
+        raise RuntimeError("private filesystem path and document contents")
+
+    monkeypatch.setattr(brief_routes, "build_project_pdf", broken_renderer)
+    client = TestClient(app)
+    saved = client.post(
+        "/api/briefs",
+        json={"data": {"request": "Build a bakery website", "brief": {"scope": "Five pages"}}},
+    ).json()
+
+    response = client.get(
+        f"/api/briefs/{saved['id']}/export",
+        headers={"X-Project-Token": saved["access_token"]},
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "The PDF export could not be generated."
+    assert "private filesystem path" not in response.text
+    assert "document contents" not in response.text
