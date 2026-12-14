@@ -377,3 +377,9 @@ body{background:#f5f6fb;color:var(--ink)}
 :root[data-theme="dark"] .analysis-live-progress{
   background:#403d59;
 }
+
+
+/* Keyboard users can bypass the decorative hero and jump to the main task. */
+.skip-link{position:absolute;z-index:1000;top:10px;left:10px;padding:12px 16px;border-radius:9px;background:#24243b;color:#fff;font-size:13px;font-weight:800;text-decoration:none;transform:translateY(-160%);transition:transform .15s}
+.skip-link:focus{transform:translateY(0);outline:3px solid #9588ff;outline-offset:3px}
+@media(max-width:700px){.saved-project-open,.saved-project-delete,.report-nav a,.text-button{min-height:44px}.saved-project-delete,.report-nav a{display:inline-flex;align-items:center;justify-content:center}}
