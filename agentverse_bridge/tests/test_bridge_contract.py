@@ -34,9 +34,9 @@ def test_prompt_uses_reviewers_supported_two_message_markers():
         reviewer_question="Check deadline changes too.",
     )
     prompt = _build_prompt(request)
-    assert prompt.startswith("ORIGINAL BRIEF:\\n")
-    assert "CLIENT REPLY:\\nMake it three pages." in prompt
-    assert "REVIEWER QUESTION:\\nCheck deadline changes too." in prompt
+    assert prompt.startswith("ORIGINAL BRIEF:\n")
+    assert "CLIENT REPLY:\nMake it three pages." in prompt
+    assert "REVIEWER QUESTION:\nCheck deadline changes too." in prompt
 
 
 def test_bearer_authorization_is_exact_and_constant_time_comparison():
