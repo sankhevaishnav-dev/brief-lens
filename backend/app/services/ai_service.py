@@ -850,6 +850,12 @@ IMPORTANT RULES:
     ):
         result_data["project_details"]["deadline"] = ""
 
+    if has_ambiguous_deadline(original_text) and not incomplete_year_dates:
+        # Keep relative wording visible, but do not present it as a confirmed schedule.
+        result_data["brief"]["timeline"] = (
+            "TBC — the request uses a relative deadline; confirm the exact calendar date."
+        )
+
     if incomplete_year_dates:
         # Preserve the client's exact date wording, but never silently infer its year.
         date_list = ", ".join(incomplete_year_dates)
