@@ -583,6 +583,7 @@ function App() {
 
   return (
     <main className="app-shell">
+      <a className="skip-link" href="#workspace">Skip to workspace</a>
       <header className="topbar">
         <a className="brand" href="#" aria-label="BriefLens home">
           <img src="/brief-lens-mark.svg" alt="" />
