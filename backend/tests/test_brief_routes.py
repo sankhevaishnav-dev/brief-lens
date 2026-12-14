@@ -550,3 +550,64 @@ def test_pdf_rendering_failure_returns_safe_server_error(monkeypatch, tmp_path):
     assert response.json()["detail"] == "The PDF export could not be generated."
     assert "private filesystem path" not in response.text
     assert "document contents" not in response.text
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_api_save_reopen_edit_restore_and_pdf(monkeypatch):
+    import os
+    import uuid
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    original = {
+        "request": f"Build a bakery website {marker}",
+        "result": {"original_request": f"Build a bakery website {marker}", "missing_fields": [], "client_questions": []},
+        "brief": {"project_name": "Bakery website", "revision_marker": marker},
+        "briefEdits": {},
+        "deliverables": [],
+        "clientReply": "",
+        "clientAnswers": {},
+    }
+
+    saved_response = client.post("/api/briefs", json={"data": original})
+    assert saved_response.status_code == 201
+    saved = saved_response.json()
+    project_id, token = saved["id"], saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    try:
+        reopened = client.get(f"/api/briefs/{project_id}", headers=headers)
+        assert reopened.status_code == 200
+        assert reopened.json()["data"] == original
+
+        edited = {**original, "brief": {**original["brief"], "project_name": "Updated bakery"}}
+        update = client.patch(
+            f"/api/briefs/{project_id}",
+            headers=headers,
+            json={"data": edited, "expected_version": 1},
+        )
+        assert update.status_code == 200
+        assert update.json()["version"] == 2
+
+        history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+        assert history.status_code == 200
+        assert [item["version"] for item in history.json()["versions"]] == [2, 1]
+
+        restored = client.post(
+            f"/api/briefs/{project_id}/restore",
+            headers=headers,
+            json={"version": 1},
+        )
+        assert restored.status_code == 200
+        assert restored.json()["version"] == 3
+        assert restored.json()["data"]["brief"]["project_name"] == "Bakery website"
+
+        pdf = client.get(f"/api/briefs/{project_id}/export", headers=headers)
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert pdf.content.startswith(b"%PDF")
+    finally:
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
+
