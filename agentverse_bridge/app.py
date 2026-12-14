@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+from datetime import datetime, timezone
 import os
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
@@ -10,7 +11,9 @@ from dataclasses import dataclass
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 from uagents import Agent, Context, Protocol
-from uagents_core.contrib.protocols.chat import ChatMessage, TextContent, chat_protocol_spec
+from uagents_core.contrib.protocols.chat import (
+    ChatAcknowledgement, ChatMessage, TextContent, chat_protocol_spec,
+)
 
 
 @dataclass
@@ -72,7 +75,23 @@ def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[Re
         mailbox=True,
         loop=loop,
     )
-    agent.include(Protocol(spec=chat_protocol_spec), publish_manifest=True)
+    chat_protocol = Protocol(spec=chat_protocol_spec)
+
+    @chat_protocol.on_message(ChatMessage)
+    async def acknowledge_chat_message(ctx: Context, sender: str, msg: ChatMessage):
+        await ctx.send(
+            sender,
+            ChatAcknowledgement(
+                timestamp=datetime.now(timezone.utc),
+                acknowledged_msg_id=msg.msg_id,
+            ),
+        )
+
+    @chat_protocol.on_message(ChatAcknowledgement)
+    async def receive_chat_acknowledgement(ctx: Context, sender: str, msg: ChatAcknowledgement):
+        ctx.logger.debug("Received chat acknowledgement.")
+
+    agent.include(chat_protocol, publish_manifest=True)
 
     target_address = _required_setting("AGENTVERSE_REVIEWER_ADDRESS")
     request_timeout = float(os.environ.get("AGENTVERSE_REQUEST_TIMEOUT", "50"))
