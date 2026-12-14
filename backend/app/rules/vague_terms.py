@@ -250,7 +250,7 @@ def extract_deadline_dates_missing_year(original_text: str) -> list:
     """Return deadline date strings that omit a four-digit year."""
     incomplete = []
     for date, _milestone in _extract_deadline_mentions(original_text):
-        if not re.search(r"\\b\\d{4}\\b", date):
+        if not re.search(r"\b\d{4}\b", date):
             incomplete.append(date)
     return incomplete
 
