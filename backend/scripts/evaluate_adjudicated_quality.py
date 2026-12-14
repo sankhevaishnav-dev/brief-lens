@@ -45,7 +45,7 @@ def evaluate_gaps(rows):
     adjudicated = [
         row for row in rows
         if row.get("adjudication_status", "").strip().upper() == "ADJUDICATED"
-        and row.get("adjudicated_applicable_missing_fields", "").strip()
+        and "adjudicated_applicable_missing_fields" in row
     ]
     # Include case_id in each metric key so the same field missing in two
     # different cases counts twice (micro-average over field instances).
