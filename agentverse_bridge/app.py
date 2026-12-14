@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 import os
 import queue
 import threading
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
 from fastapi import FastAPI, Header, HTTPException, Request, Response
@@ -103,7 +103,7 @@ def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: queue.Queue[Revi
     async def process_review_queue(ctx: Context):
         try:
             job = review_queue.get_nowait()
-        except asyncio.QueueEmpty:
+        except queue.Empty:
             return
 
         try:
