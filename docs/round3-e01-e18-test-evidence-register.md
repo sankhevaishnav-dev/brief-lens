@@ -81,3 +81,14 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - Scope-conflict, payment-conflict and SCV3 candidate evaluation artifacts were generated and uploaded.
 - Candidate Vercel preview and Render backend deployments were both reported READY/live from this same SHA. The preview returned HTTP 200; its built JavaScript referenced the candidate API host, not the production API host or localhost.
 - These results cover automated CI and deployment alignment only. E01–E18 manual acceptance requirements, independent labels, semantic quote support, final gap coverage, mobile/keyboard testing and live user journeys remain separate gates.
+
+
+## Latest candidate documentation HEAD CI — 14 December 2026
+
+- Candidate SHA: `0f62c32dd2f166a750a10bc21b616d3aefac69af85eb5543eb21eecc1f5a11aa`.
+- GitHub Actions run #501 (`49227443442`): **success**.
+- Backend: **282 passed, 1 warning** in 3.19 seconds; PostgreSQL 16 service container available.
+- Frontend lint and production build passed.
+- Scope-conflict, payment-conflict and SCV3 artifacts were generated and uploaded.
+- Vercel preview is READY on this SHA. Render's latest confirmed live deploy remains SHA `1e5f85c`; the subsequent documentation-only deploy at `445fa74` has built successfully but remains `update_in_progress`. Do not call the latest Render SHA live until a deploy-ended success event is observed.
+- This CI run does not close any of the outstanding manual E01–E18 checks or independent benchmark adjudication.
