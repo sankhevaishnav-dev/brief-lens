@@ -175,3 +175,13 @@ The latest application-code CI evidence above is tied to SHA `5716d3b`. Subseque
 - CI #556 (`49253086253`) was cancelled by the newer run and is not counted as evidence.
 - Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49253096463
 - Production remains unchanged; PR #49 remains unmerged.
+
+
+## Candidate deployment/source-alignment verification — 14 December 2026
+
+- Render candidate service `brief-lens-candidate-api` (`srv-dcfeodvb9u1s739b1ogg`) is configured to track `round3/100-point-candidate`; automatic deploy is disabled.
+- Manually triggered Render deploy `dep-dcfrcig473hc73dk68cg` completed with status `live` on commit `5f122f877bd1bb8bb274ef873c2f91124e91b4c9f46b0b7fb2224557f8a7e9b3`.
+- Render app logs for this rollout show application startup complete, Uvicorn listening on port 10000, Render reporting the service live, and `GET /` returning `200 OK`. The platform's `HEAD /` probe returned `405`; the subsequent GET returned 200. No claim is made that this is a full authenticated end-to-end smoke test.
+- Vercel candidate preview alias `brief-lens-git-round3-100-point-candidate-viper-15d8.vercel.app` resolves to READY deployment `dpl_AQj8x6r2mDw1N3YY1R74A3e1a7F2`, source commit `b727e68d72d89b0d50ff8c47e9852b7821cb29f9017a844eff359e27df8a9e35`.
+- GitHub compare between Vercel's commit and branch head `5f122f8` reports six commits ahead and only two changed files: `docs/round3-e01-e18-test-evidence-register.md` and this implementation audit. No frontend/backend application source changed in that delta; the preview's application code is therefore aligned, while its docs snapshot is older.
+- CI #559 (`49253574608`) passed on Render's deployed commit `5f122f8`. Production remains untouched; PR #49 remains unmerged.
