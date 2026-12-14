@@ -115,3 +115,15 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - Added PostgreSQL API concurrency test forces two client-reply requests to read the same project version before either write. Exactly one reconciliation succeeds (HTTP 200), the competing stale write receives HTTP 409, and the persisted project contains one response and one new version.
 - This is deterministic API-level concurrency evidence against CI PostgreSQL. It is not a live production concurrency test or browser multi-session test.
 - Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49247678572
+
+
+## Latest candidate PostgreSQL security and stale-edit acceptance CI — 14 December 2026
+
+- PostgreSQL project-token isolation commit: `c980881adcfc219803f372231464241f9cd7c8e82273bae415c81d50d2ab8223`; GitHub Actions run #530 (`49248171261`): **success**.
+- Backend: **289 passed, 1 warning**; frontend job passed.
+- The added PostgreSQL API test verifies a token belonging to one project cannot read, edit, list versions, restore, export PDF, or delete another project. The legitimate token can still read its own unchanged project.
+- Stale whole-project edit commit: `ba05b0802f32577813e8f325b244e28fe8720a7b4db1915f7d6eb3e928b5d709`; GitHub Actions run #531 (`49248373043`): **success**.
+- Backend: **290 passed, 1 warning**; frontend job passed.
+- The stale-edit test verifies that a version-1 edit is accepted once, a second write using expected version 1 receives HTTP 409, and persisted version 2 plus its accepted data remain unchanged. Version history remains [2, 1].
+- These are automated API-level tests against the CI PostgreSQL service, not live production or browser multi-session tests.
+- Workflows: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49248171261 and https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49248373043
