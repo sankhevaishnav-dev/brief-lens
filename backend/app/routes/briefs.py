@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from app.schemas.brief import BriefRequest, BriefAnalysisResponse
 from app.services.ai_service import analyze_with_ai, load_project_checklist
 from app.rules.question_generation import canonical_gap
+from app.rules.client_answers import assess_client_answer
 from app.rules.readiness_score import calculate_readiness_score
 from app.rules.project_type import detect_project_type
 from app.services import project_store
@@ -184,44 +185,50 @@ def reconcile_client_answer(
     if field_key is None:
         field_key = re.sub(r"[^a-z0-9]+", "_", request.linked_gap.lower()).strip("_")
     before = brief.get(field_key, matching_gap.get("value", "TBC"))
-    brief[field_key] = request.answer
-    data["brief"] = brief
-    # Keep the analysis snapshot and editable brief in sync. The frontend reads
-    # result.brief after reconciliation, while PDF export reads data.brief.
-    result["brief"] = brief
+    answer_assessment = assess_client_answer(request.question, request.linked_gap, request.answer)
+    resolved = answer_assessment["status"] == "resolved"
 
-    result["missing_fields"] = [
-        item for item in missing
-        if not (
-            isinstance(item, dict)
-            and canonical_gap(item.get("field", "")) == linked
-        )
-    ]
+    if resolved:
+        brief[field_key] = request.answer
+        data["brief"] = brief
+        # Keep the analysis snapshot and editable brief in sync.
+        result["brief"] = brief
+        result["missing_fields"] = [
+            item for item in missing
+            if not (
+                isinstance(item, dict)
+                and canonical_gap(item.get("field", "")) == linked
+            )
+        ]
+    else:
+        # A pending reply is evidence, not a confirmed project decision.
+        data["brief"] = brief
+        result["brief"] = brief
+        result["missing_fields"] = missing
+
     for question in result.get("client_questions", []):
-        if (
-            isinstance(question, dict)
-            and canonical_gap(question.get("linked_gap", "")) == linked
-        ):
-            question["answered"] = True
-            question["answer"] = request.answer
-    # Rebuild derived readiness indicators from the remaining unresolved gaps.
-    # Never retain stale AI-generated blockers after a client resolves a field.
+        if isinstance(question, dict) and canonical_gap(question.get("linked_gap", "")) == linked:
+            if resolved:
+                question["answered"] = True
+                question["answer"] = request.answer
+                question.pop("pending_answer", None)
+                question.pop("clarification_reason", None)
+            else:
+                question["answered"] = False
+                question["pending_answer"] = request.answer
+                question["clarification_reason"] = answer_assessment["reason"]
+
+    # Rebuild derived readiness indicators from the authoritative open gaps.
     result["critical_blockers"] = [
         item["field"]
         for item in result["missing_fields"]
         if isinstance(item, dict) and item.get("priority") == "high"
     ]
-    original_request = str(
-        result.get("original_request")
-        or data.get("request")
-        or ""
-    )
+    original_request = str(result.get("original_request") or data.get("request") or "")
     project_type = result.get("project_type") or detect_project_type(original_request)
     checklist = load_project_checklist(project_type)
     result["readiness_score"] = calculate_readiness_score(
-        checklist,
-        result["missing_fields"],
-        original_request,
+        checklist, result["missing_fields"], original_request,
     )
     data["result"] = result
 
@@ -229,12 +236,14 @@ def reconcile_client_answer(
     if not isinstance(responses, list):
         responses = []
     reconciliation = {
+        "status": answer_assessment["status"],
+        "reason": answer_assessment["reason"],
         "linked_gap": request.linked_gap,
         "question": request.question,
         "answer": request.answer,
         "field": field_key,
         "before": before,
-        "after": request.answer,
+        "after": request.answer if resolved else before,
     }
     responses.append(reconciliation)
     data["client_responses"] = responses
