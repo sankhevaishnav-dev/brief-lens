@@ -192,6 +192,7 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 - [Issue and submission-evidence log](docs/bug-log.md)
 - [Round 3 completion guide and step-by-step checklist](docs/round3-completion-guide.md)
 - [Round 3 measured evaluation evidence](docs/round3-evaluation-evidence.md)
+- [Round 3 implementation and evidence audit (14 December 2026)](docs/round3-implementation-audit-2026-12-14.md)
 
 ## Contribution and disclosure
 
