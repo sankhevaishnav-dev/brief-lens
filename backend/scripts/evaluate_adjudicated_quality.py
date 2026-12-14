@@ -81,7 +81,7 @@ def evaluate_gaps(rows):
         "covered_field_count": len(covered),
         "missed_field_count": len(missed),
         "false_positive_field_count": len(false_positive),
-        "field_precision_percent": round(100 * precision, 2),
+        "field_precision_percent": round(100 * precision, 2) if precision is not None else None,
         "field_recall_percent": round(100 * recall, 2) if recall is not None else None,
         "pending_or_unlabelled_count": len(rows) - len(adjudicated),
         "case_results": case_results,
