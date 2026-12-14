@@ -215,7 +215,7 @@ def _extract_deadline_mentions(original_text: str) -> list:
     )
     pattern = re.compile(
         r"\b(?P<trigger>no later than|due\s+on|delivery\s+on|"
-        r"deadline(?:\s+is)?|before|confirms?|by)\s+" + date,
+        r"deadline(?:\s+is)?|before|confirms?|by|launch(?:es)?\s+on)\s+" + date,
         re.IGNORECASE,
     )
 
