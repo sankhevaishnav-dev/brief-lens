@@ -54,22 +54,18 @@ def test_conflict_review_rejects_whitespace_only_required_fields():
     assert response.status_code == 422
 
 
-def test_conflict_review_normalizes_optional_question():
+def test_conflict_review_normalizes_optional_question(monkeypatch):
     async def fake_review(original_brief, client_reply, reviewer_question=None):
         assert reviewer_question is None
         return "OVERALL RESULT: NO_CONFLICT"
 
-    monkeypatch = __import__("pytest").MonkeyPatch()
     monkeypatch.setattr(route_module, "review_conflict", fake_review)
-    try:
-        response = client.post(
-            "/api/conflict-review",
-            json={
-                "original_brief": "Build a five-page bakery website.",
-                "client_reply": "Keep the same five-page website.",
-                "reviewer_question": "   ",
-            },
-        )
-    finally:
-        monkeypatch.undo()
+    response = client.post(
+        "/api/conflict-review",
+        json={
+            "original_brief": "Build a five-page bakery website.",
+            "client_reply": "Keep the same five-page website.",
+            "reviewer_question": "   ",
+        },
+    )
     assert response.status_code == 200
