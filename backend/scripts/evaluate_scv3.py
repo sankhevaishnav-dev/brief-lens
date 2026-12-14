@@ -18,7 +18,7 @@ REPO_DIR = BACKEND_DIR.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app.rules.contradiction_detection import (  # noqa: E402
-    detect_payment_policy_conflict,
+    detect_payment_policy_conflict,\n    detect_page_count_conflict,
     detect_scope_conflicts,
 )
 from app.rules.vague_terms import has_conflicting_deadlines, extract_deadline_dates
@@ -30,13 +30,13 @@ BENCHMARK = REPO_DIR / "docs" / "SCV3-labelled-benchmark.md"
 # scored. A broad category name is not evidence that the entire category is
 # supported. The rest remain visible as unsupported rather than being scored
 # as empty predictions.
-SUPPORTED_CASE_IDS = {"D01", "D02", "D03", "D04", "D05", "O02", "O05", "I01", "I04", "R04", "S01", "S02", "S03", "S04", "S05", "A04", "R02", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"}
+SUPPORTED_CASE_IDS = {"D01", "D02", "D03", "D04", "D05", "O02", "O05", "I01", "I04", "R04", "R01", "R03", "R05", "S01", "S02", "S03", "S04", "S05", "A04", "R02", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"}
 EXPECTED_FIELDS = {
     "D02": ["Deadline"],
     "O05": ["Payment method"],
     "I01": ["External integrations"],
     "I04": ["External integrations"],
-    "R04": ["Deadline"],
+    "R04": ["Deadline"],\n    "R01": ["Page count"],\n    "R03": ["Pickup"],\n    "R05": ["Authentication"],
     "O02": ["Online ordering"],
     "A04": ["Authentication"],
     "R02": ["Payment method"],
@@ -70,7 +70,7 @@ def parse_cases():
 
 def run_available_detectors(text: str) -> list[dict]:
     """Run every currently available deterministic detector on one input."""
-    detected = detect_scope_conflicts(text)
+    detected = detect_scope_conflicts(text)\n    page_count = detect_page_count_conflict(text)\n    if page_count:\n        detected.append(page_count)
     payment = detect_payment_policy_conflict(text)
     if payment:
         detected.append(payment)
