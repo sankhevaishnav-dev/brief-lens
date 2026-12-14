@@ -104,3 +104,14 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - The tests use unique project data and delete their projects in `finally` cleanup.
 - This improves automated PostgreSQL route coverage for BL-03 and BL-04. It is not a browser E2E test, a live production test, or proof of concurrent browser-session behavior on production.
 - Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49247022935
+
+
+## Latest candidate PostgreSQL concurrency acceptance CI — 14 December 2026
+
+- Candidate commit: `3516336692598b5af168f192c5cc866692dd3575afec85ef09732953e7222949`.
+- GitHub Actions run #528 (`49247678572`): **success** on branch `round3/100-point-candidate`.
+- Backend: **288 passed, 1 warning**. The workflow provided `TEST_POSTGRES_URL` backed by its PostgreSQL service container.
+- Frontend: CI job passed.
+- Added PostgreSQL API concurrency test forces two client-reply requests to read the same project version before either write. Exactly one reconciliation succeeds (HTTP 200), the competing stale write receives HTTP 409, and the persisted project contains one response and one new version.
+- This is deterministic API-level concurrency evidence against CI PostgreSQL. It is not a live production concurrency test or browser multi-session test.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49247678572
