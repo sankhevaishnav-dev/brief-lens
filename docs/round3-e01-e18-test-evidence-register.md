@@ -161,3 +161,12 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - Added request-boundary tests for empty input, whitespace-only input, trimming before provider invocation, the 10-character minimum and 10,000-character maximum.
 - The whitespace/empty tests assert provider analysis is not called when schema validation rejects the request.
 - CI #542 is pending at the time of this register update; do not mark the boundary tests passed until that run completes.
+
+
+## BL-07 request-validation boundary tests — 14 December 2026
+
+- CI #543 (`49250960800`) passed: backend **303 passed, 1 warning**; frontend checks passed. This run included empty/whitespace request rejection, trimming, and min/max length boundary tests.
+- The later CI #546 (`49251277126`) passed on candidate SHA `5716d3bb2d335cf7fc4c36396a708139c9502dfd05d7a27ea1601e89522c4317`: backend **303 passed, 1 warning**; frontend tests **11 passed**, lint passed and Vite production build passed.
+- CI #546 includes keyboard skip-navigation regression tests and source-level guards for visible focus styling, document language, responsive viewport and reduced-motion support.
+- Frontend accessibility tests are source-level regression guards only. They do not establish actual screen-reader usability, keyboard-only completion, contrast compliance, WCAG conformance, or mobile device behavior.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49251277126
