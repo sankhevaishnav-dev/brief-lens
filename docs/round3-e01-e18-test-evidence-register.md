@@ -170,3 +170,15 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - CI #546 includes keyboard skip-navigation regression tests and source-level guards for visible focus styling, document language, responsive viewport and reduced-motion support.
 - Frontend accessibility tests are source-level regression guards only. They do not establish actual screen-reader usability, keyboard-only completion, contrast compliance, WCAG conformance, or mobile device behavior.
 - Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49251277126
+
+
+## Scope detector clause-order regression and exact candidate CI — 14 December 2026
+
+- Candidate application commit: `b727e68d72d89b0d50ff8c47e9852b7821cb29f9017a844eff359e27df8a9e35`.
+- GitHub Actions run #553 (`49252542603`): **success** on the exact candidate application commit.
+- Backend: **304 passed, 1 warning**. Frontend job passed.
+- Regression: a negated-first instruction ("Online ordering must not be included") followed by a positive "Online ordering is required" must produce one conflict with the correct source clauses. The detector now excludes negative clauses from positive matching and recognizes explicit "is/are required" phrasing.
+- Scope-conflict diagnostic artifact: 25 cases, precision **100%**, recall **100%** on that labelled diagnostic set. Payment-conflict diagnostic artifact: 7 cases, precision **100%**, recall **100%** on that labelled diagnostic set. These are tuned diagnostic results, not independent or broad accuracy evidence.
+- SCV3 artifact: 38 inputs executed; 12 scored by explicit adapters and 26 marked diagnostic-unsupported. Reported 100% precision/recall/F1 applies only to the 12-case supported subset; it does not establish full 38-case coverage or general semantic accuracy. Candidate labels remain pending independent adjudication.
+- CI workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49252542603
+- This run validates the application commit above. Subsequent documentation commits require their own CI run; production and deployment alignment are not implied.
