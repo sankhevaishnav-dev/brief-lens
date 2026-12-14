@@ -8,14 +8,14 @@ This is a source/configuration audit of candidate branch `round3/100-point-candi
 
 | Item | Observed value | Status |
 |---|---|---|
-| Candidate branch HEAD | `f831b07991bce53c9857621ebb0cc7652c36496d317758e658a8aa97a116140d` | Verified from GitHub branch record |
+| Candidate branch HEAD at this audit update | `1e5f85c8909b4ea3ffea429cc1d16bda364b468d1d505e53b02fc6bb78b28c6b` | Verified from GitHub branch record; later documentation commits are recorded in the evidence register |
 | Candidate Vercel preview | `https://brief-lens-git-round3-100-point-candidate-viper-15d8.vercel.app` | Preview returned HTTP 200 for this commit |
-| Candidate Render deployment | `dep-dcfog6fb9u1s73cec250` | Render reports `live`, commit matches branch HEAD |
-| Latest full CI evidence | GitHub Actions run #494 (`49226516027`) passed on commit `89ad64b18fcd7d6fa2007cc4c0cff41179e93635d77ffa5e0bd78717d1ee43bf`: 282 backend tests passed (1 warning), frontend lint/build passed, and scope/payment/SCV3 artifacts uploaded | Passed on `89ad64b`; latest documentation-only HEAD still needs its triggered CI to finish |
+| Candidate Render deployment | `dep-dcfoojo473hc73dbbgd0` | Render reports `live`, commit matches candidate SHA |
+| Latest full CI evidence | GitHub Actions run #500 (`49227115536`) passed on commit `1e5f85c8909b4ea3ffea429cc1d16bda364b468d1d505e53b02fc6bb78b28c6b`: 282 backend tests passed (1 warning), frontend lint/build passed, and scope/payment/SCV3 artifacts uploaded | Passed on the candidate SHA; subsequent docs-only evidence updates trigger a final CI run |
 | Earlier CI evidence | Run #49149472081 on commit `469d2ba165fa4f560fa9572fe7bd55f17db6746cc5253028e8e24dc319593524` | Superseded by run #494 for the candidate code |
 | Production deployment | Not changed in this work | Deliberately untouched |
 
-The latest commits after `89ad64b` update the demo script, contribution-confirmation wording, and evidence register; they do not change application code. A new CI run is triggered for the resulting candidate HEAD before final release sign-off.
+The commits after `1e5f85c` update CI evidence documentation only; they do not change application code. A new CI run is triggered for the resulting candidate HEAD before final release sign-off.
 
 ## BL-03 / BL-04 — saved projects and client-reply history
 
@@ -94,3 +94,8 @@ Open evidence dependencies:
 ## CI follow-up
 
 The candidate branch CI workflow was updated to include `round3/100-point-candidate` in its push trigger. This closes the prior gap where candidate-branch pushes did not independently trigger the full suite. The workflow ran successfully on `89ad64b`; documentation commits after that SHA trigger another run. See `docs/round3-e01-e18-test-evidence-register.md`.
+
+
+## Latest deployment verification
+
+On candidate SHA `1e5f85c8909b4ea3ffea429cc1d16bda364b468d1d505e53b02fc6bb78b28c6b`, Vercel reported the branch preview READY with the expected candidate alias. The alias returned HTTP 200 and the built JavaScript contained `brief-lens-candidate-api.onrender.com`, not the production API host or localhost. Render reported the candidate API deployment live from the same SHA. This verifies build/deployment source alignment; it does not replace an authenticated browser journey or a live database write/read smoke test.
