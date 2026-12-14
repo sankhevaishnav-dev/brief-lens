@@ -811,3 +811,48 @@ def test_postgres_project_token_cannot_access_another_projects_data_or_actions(m
     finally:
         client.delete(f"/api/briefs/{first['id']}", headers={"X-Project-Token": first["access_token"]})
         client.delete(f"/api/briefs/{project_id}", headers={"X-Project-Token": second["access_token"]})
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_api_rejects_stale_whole_project_update(monkeypatch):
+    import os
+    import uuid
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    original = {"request": f"Version conflict test {marker}", "brief": {"project_name": "Original"}}
+    created = client.post("/api/briefs", json={"data": original})
+    assert created.status_code == 201
+    saved = created.json()
+    project_id, token = saved["id"], saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    try:
+        current = {**original, "brief": {"project_name": "First accepted edit"}}
+        accepted = client.patch(
+            f"/api/briefs/{project_id}",
+            headers=headers,
+            json={"data": current, "expected_version": 1},
+        )
+        assert accepted.status_code == 200
+        assert accepted.json()["version"] == 2
+
+        stale = {**original, "brief": {"project_name": "Stale editor overwrite"}}
+        rejected = client.patch(
+            f"/api/briefs/{project_id}",
+            headers=headers,
+            json={"data": stale, "expected_version": 1},
+        )
+        assert rejected.status_code == 409
+        assert "changed while your answer was being saved" in rejected.json()["detail"]
+
+        latest = client.get(f"/api/briefs/{project_id}", headers=headers)
+        assert latest.status_code == 200
+        assert latest.json()["version"] == 2
+        assert latest.json()["data"]["brief"]["project_name"] == "First accepted edit"
+        history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+        assert [item["version"] for item in history.json()["versions"]] == [2, 1]
+    finally:
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
