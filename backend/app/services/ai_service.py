@@ -26,7 +26,6 @@ from app.rules.vague_terms import (
     apply_vague_terms_to_requirements,
     has_ambiguous_deadline,
     has_conflicting_deadlines,
-    has_incomplete_deadline_year,
     extract_deadline_dates,
     extract_deadline_dates_missing_year,
 )
