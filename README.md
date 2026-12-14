@@ -186,6 +186,8 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 ## Project documentation
 
 - [Architecture](docs/architecture.md)
+- [API reference](docs/api-reference.md)
+- [Project storage and data lifecycle](docs/data-storage.md)
 - [Testing record and labelled evaluation results](docs/testing.md)
 - [Evaluation case definitions and metric formulas](docs/evaluation-set.md)
 - [Demo script](docs/demo-script.md)
