@@ -47,7 +47,7 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
         "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
-    assert len(case_ids - SUPPORTED_CASE_IDS) == 17
+    assert len(case_ids - SUPPORTED_CASE_IDS) == 15
 
 
 def test_all_declared_positive_scope_cases_reach_the_expected_detector():
@@ -80,7 +80,7 @@ def test_available_detectors_execute_for_all_38_scv3_inputs():
     assert all(isinstance(output, list) for output in outputs)
     # Unsupported categories still receive a diagnostic invocation; their
     # outputs remain excluded from the scored metric denominator.
-    assert len(cases) - len(SUPPORTED_CASE_IDS) == 17
+    assert len(cases) - len(SUPPORTED_CASE_IDS) == 15
 
 
 def test_scv3_date_cases_have_a_validated_conflict_adapter():
@@ -148,6 +148,17 @@ def test_scv3_payment_policy_conflict_detects_remain_disabled_wording():
             item["field"] == "Payment method"
             for item in run_available_detectors(cases[case_id]["text"])
         )
+
+
+def test_scv3_blanket_integration_exclusions_conflict_but_provider_choice_does_not():
+    cases = {case["id"]: case for case in parse_cases()}
+    for case_id in ("I01", "I04"):
+        detected = run_available_detectors(cases[case_id]["text"])
+        integrations = [item for item in detected if item["field"] == "External integrations"]
+        assert len(integrations) == 1
+
+    for case_id in ("I02", "I03"):
+        assert not any(item["field"] == "External integrations" for item in run_available_detectors(cases[case_id]["text"]))
 
 
 def test_scv3_appointment_cancellation_conflict_is_detected():
