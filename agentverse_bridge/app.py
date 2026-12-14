@@ -83,7 +83,7 @@ async def process_review_queue(ctx: Context):
         if response is None:
             raise RuntimeError("Reviewer did not return a chat response.")
 
-        report = "\\n".join(
+        report = "\n".join(
             item.text for item in response.content if isinstance(item, TextContent)
         ).strip()
         if not report:
@@ -127,13 +127,13 @@ async def conflict_review(
         raise HTTPException(status_code=401, detail="Unauthorized.")
 
     prompt = (
-        "ORIGINAL BRIEF:\\n"
-        f"{request.original_brief.strip()}\\n\\n"
-        "CLIENT REPLY:\\n"
+        "ORIGINAL BRIEF:\n"
+        f"{request.original_brief.strip()}\n\n"
+        "CLIENT REPLY:\n"
         f"{request.client_reply.strip()}"
     )
     if request.reviewer_question and request.reviewer_question.strip():
-        prompt += f"\\n\\nREVIEWER QUESTION:\\n{request.reviewer_question.strip()}"
+        prompt += f"\n\nREVIEWER QUESTION:\n{request.reviewer_question.strip()}"
 
     try:
         job = ReviewJob(prompt)
