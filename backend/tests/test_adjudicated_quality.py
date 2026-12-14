@@ -84,3 +84,19 @@ def test_adjudicated_case_with_zero_expected_gaps_still_counts_false_positives()
     assert result["field_precision_percent"] == 0.0
     assert result["field_recall_percent"] is None
     assert result["pending_or_unlabelled_count"] == 0
+
+
+
+def test_gap_precision_is_undefined_when_no_fields_were_predicted():
+    rows = [
+        {
+            "adjudication_status": "ADJUDICATED",
+            "case_id": "T05",
+            "adjudicated_applicable_missing_fields": "",
+            "detected_missing_fields": "",
+        }
+    ]
+    result = evaluate_gaps(rows)
+    assert result["adjudicated_case_count"] == 1
+    assert result["field_precision_percent"] is None
+    assert result["field_recall_percent"] is None
