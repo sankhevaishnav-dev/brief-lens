@@ -72,7 +72,7 @@ def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[Re
         mailbox=True,
         loop=loop,
     )
-    agent.include(Protocol(spec=chat_protocol_spec))
+    agent.include(Protocol(spec=chat_protocol_spec), publish_manifest=True)
 
     target_address = _required_setting("AGENTVERSE_REVIEWER_ADDRESS")
     request_timeout = float(os.environ.get("AGENTVERSE_REQUEST_TIMEOUT", "50"))
