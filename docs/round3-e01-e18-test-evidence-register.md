@@ -127,3 +127,20 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - The stale-edit test verifies that a version-1 edit is accepted once, a second write using expected version 1 receives HTTP 409, and persisted version 2 plus its accepted data remain unchanged. Version history remains [2, 1].
 - These are automated API-level tests against the CI PostgreSQL service, not live production or browser multi-session tests.
 - Workflows: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49248171261 and https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49248373043
+
+
+## Latest candidate CI and release boundary — 14 December 2026
+
+- Candidate documentation/audit commit: `d5b51e01ee7597f86f21e1f4fa56a6159e93744c689f8834acf12ada4d51189c`.
+- GitHub Actions run #533 (`49248705528`): **success**; backend **290 passed, 1 warning**; frontend job passed.
+- This run validates the candidate branch's current backend/frontend CI after the PostgreSQL project-token isolation and stale whole-project update tests. The underlying PostgreSQL API tests are recorded under CI #530 and #531 above; CI #533 is the subsequent full candidate run.
+- Pull request #49 remains **open and draft** against `round3/neon-main-integration`; it is not merged. Production remains untouched.
+- This automated CI result does not close manual browser E2E, current deployment/API/database alignment, independent SCV3 annotation, semantic quote adjudication, final gap-coverage measurement, accessibility walkthrough, participant usability testing, or member-confirmed contributions.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49248705528
+
+## SCV3 runner coverage boundary — source audit
+
+- `backend/scripts/evaluate_scv3.py` parses 38 rows from `docs/SCV3-labelled-benchmark.md`, but currently enables adapters for only 12 explicitly listed case IDs and reports the other 26 as unsupported.
+- The runner explicitly labels its output a tuned diagnostic retest, not an unbiased holdout. It also states that labels are not independently adjudicated and that semantic quote correctness and gap coverage are not measured by this runner.
+- The 38-row dual-review CSV still has blank reviewer/adjudication fields. Do not convert its proposed labels into independent ground truth or publish a general accuracy claim.
+- Next BL-05/BL-06 gate: obtain two independent reviewers' decisions, adjudicate disagreements, then run the frozen dataset on a recorded candidate SHA. Until then, SCV3 semantic quality and final gap coverage remain **not measured**.
