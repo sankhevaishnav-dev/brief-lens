@@ -147,3 +147,21 @@ def test_scv3_deadline_edge_cases_v1():
     for case_id, text, expected_conflict, expected_dates in SCV3_DEADLINE_EDGE_CASES:
         assert extract_deadline_dates(text) == expected_dates, case_id
         assert has_conflicting_deadlines(text) is expected_conflict, case_id
+
+
+def test_deadline_without_year_is_flagged_for_clarification():
+    request = "Build a website by 15 December."
+    assert extract_deadline_dates_missing_year(request) == ["15 December"]
+    assert has_incomplete_deadline_year(request) is True
+
+
+def test_deadline_with_year_is_not_flagged_as_incomplete():
+    request = "Build a website by 15 December 2026."
+    assert extract_deadline_dates_missing_year(request) == []
+    assert has_incomplete_deadline_year(request) is False
+
+
+def test_mixed_deadline_mentions_only_flag_the_date_missing_its_year():
+    request = "Design by 10 December 2026 and launch by 15 December."
+    assert extract_deadline_dates_missing_year(request) == ["15 December"]
+    assert has_incomplete_deadline_year(request) is True
