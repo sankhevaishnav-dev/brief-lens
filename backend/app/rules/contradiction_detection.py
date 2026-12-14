@@ -20,6 +20,35 @@ _PAYMENT_NEGATIVE = re.compile(
 )
 
 
+
+_PAGE_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+
+
+def detect_page_count_conflict(original_text: str) -> dict | None:
+    """Detect two different explicit page-count requirements with exact quotes."""
+    pattern = re.compile(r"\\b(\\d+|one|two|three|four|five|six|seven|eight|nine|ten)\\s+pages?\\b", re.IGNORECASE)
+    mentions = []
+    for match in pattern.finditer(original_text):
+        raw = match.group(1).casefold()
+        value = int(raw) if raw.isdigit() else _PAGE_WORDS[raw]
+        start = max(original_text.rfind(".", 0, match.start()), original_text.rfind(";", 0, match.start()), original_text.rfind("\\n", 0, match.start())) + 1
+        ends = [p for p in (original_text.find(".", match.end()), original_text.find(";", match.end()), original_text.find("\\n", match.end())) if p >= 0]
+        end = min(ends) + 1 if ends else len(original_text)
+        mentions.append((value, original_text[start:end].strip()))
+    if len({value for value, _ in mentions}) < 2:
+        return None
+    first = mentions[0]
+    other = next(item for item in mentions[1:] if item[0] != first[0])
+    return {
+        "field": "Page count",
+        "positive_quote": first[1],
+        "negative_quote": other[1],
+        "reason": "The request contains two different explicit page-count requirements.",
+        "blocker": "Conflicting page-count requirements",
+        "question": "Should the website contain five pages or three pages? Please confirm the agreed page count.",
+    }
+
+
 def detect_payment_policy_conflict(original_text: str) -> dict | None:
     """Find explicit opposing online-payment instructions and preserve both quotes."""
     clauses = [
@@ -93,7 +122,7 @@ _SCOPE_CONFLICTS = {
     },
     "Authentication": {
         "feature": r"authentication|user login|login|log[ -]?in|sign[ -]?in",
-        "positive": r"\b(?:include|need|require|support|enable|must have|should have|users? must|users? should)\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
+        "positive": r"\b(?:include|need|require|support|enable|mandatory|must have|should have|users? must|users? should)\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
         "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|must not be included|should not include|should not be included|disabled)\b|\b(?:is|are|must be|should be)\s+out of\s+(?:the\s+)?(?:project\s+)?scope\b|\bnot part of (?:the )?(?:project )?scope\b|\bexcluded from (?:the )?(?:project )?scope\b",
         "question": "Should user authentication be included or should the application work without sign-in?",
     },
