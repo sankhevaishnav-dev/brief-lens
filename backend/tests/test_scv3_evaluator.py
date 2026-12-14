@@ -42,7 +42,7 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
     case_ids = {case["id"] for case in parse_cases()}
 
     assert SUPPORTED_CASE_IDS == {
-        "D01", "D02", "D03", "D04", "D05", "A04", "R02", "R04", "O02", "O05",
+        "D01", "D02", "D03", "D04", "D05", "A04", "R02", "R04", "R01", "R03", "R05", "O02", "O05",
         "I01", "I04", "S01", "S02", "S03", "S04", "S05",
         "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
@@ -148,6 +148,25 @@ def test_scv3_payment_policy_conflict_detects_remain_disabled_wording():
             item["field"] == "Payment method"
             for item in run_available_detectors(cases[case_id]["text"])
         )
+
+
+
+def test_scv3_client_reply_page_count_change_is_detected():
+    cases = {case["id"]: case for case in parse_cases()}
+    detected = run_available_detectors(cases["R01"]["text"])
+    page_count = [item for item in detected if item["field"] == "Page count"]
+    assert len(page_count) == 1
+    assert "five pages" in page_count[0]["positive_quote"]
+    assert "three pages" in page_count[0]["negative_quote"]
+    assert detect_page_count_conflict("The site must contain five pages.") is None
+
+
+def test_scv3_client_reply_pickup_and_login_conflicts_are_detected():
+    cases = {case["id"]: case for case in parse_cases()}
+    pickup = [item for item in run_available_detectors(cases["R03"]["text"]) if item["field"] == "Pickup"]
+    auth = [item for item in run_available_detectors(cases["R05"]["text"]) if item["field"] == "Authentication"]
+    assert len(pickup) == 1
+    assert len(auth) == 1
 
 
 def test_scv3_client_reply_launch_date_conflict_is_detected():
