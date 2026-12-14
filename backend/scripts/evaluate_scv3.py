@@ -22,6 +22,7 @@ from app.rules.contradiction_detection import (  # noqa: E402
     detect_scope_conflicts,
 )
 from app.rules.vague_terms import has_conflicting_deadlines, extract_deadline_dates
+from app.rules.vague_terms import has_conflicting_deadlines, extract_deadline_dates
 from app.services.quality_metrics import evaluate_conflict_detection  # noqa: E402
 
 BENCHMARK = REPO_DIR / "docs" / "SCV3-labelled-benchmark.md"
