@@ -341,11 +341,17 @@ def _generate_with_groq(prompt: str):
             break
         if response.status_code == 429 and attempt == 0:
             # A long provider cooldown defeats the purpose of a fallback.
-            # Retry once only when the provider asks for a very short wait.
-            delay = min(_groq_retry_delay(response), 2.0)
-            print(f"Groq rate limit reached; one bounded retry after {delay:.1f} seconds.")
-            time.sleep(delay)
-            continue
+            # Retry only when the provider's requested wait (including a small
+            # safety margin) fits within the two-second fallback budget.
+            delay = _groq_retry_delay(response)
+            if delay <= 2.0:
+                print(f"Groq rate limit reached; one bounded retry after {delay:.1f} seconds.")
+                time.sleep(delay)
+                continue
+            print(
+                "Groq rate limit cooldown exceeds fallback budget "
+                f"(requested_wait={delay:.1f}s); not retrying."
+            )
 
         # Log only provider-supplied error metadata, never request headers or keys.
         provider_code = "unknown"

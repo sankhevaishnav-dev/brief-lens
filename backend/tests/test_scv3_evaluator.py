@@ -2,7 +2,7 @@
 from collections import Counter
 
 from app.rules.contradiction_detection import detect_scope_conflicts
-from scripts.evaluate_scv3 import EXPECTED_FIELDS, SUPPORTED_CASE_IDS, parse_cases
+from scripts.evaluate_scv3 import EXPECTED_FIELDS, SUPPORTED_CASE_IDS, parse_cases, run_available_detectors
 from scv3_labelled_cases import SCV3_CASES
 
 
@@ -67,3 +67,14 @@ def test_scv3_python_fixture_matches_the_markdown_source_of_truth():
     }
 
     assert fixture_cases == markdown_cases
+
+
+def test_available_detectors_execute_for_all_38_scv3_inputs():
+    cases = parse_cases()
+    outputs = [run_available_detectors(case["text"]) for case in cases]
+
+    assert len(outputs) == 38
+    assert all(isinstance(output, list) for output in outputs)
+    # Unsupported categories still receive a diagnostic invocation; their
+    # outputs remain excluded from the scored metric denominator.
+    assert len(cases) - len(SUPPORTED_CASE_IDS) == 26

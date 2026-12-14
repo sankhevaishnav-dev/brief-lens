@@ -128,7 +128,14 @@ def detect_scope_conflicts(original_text: str) -> list[dict]:
             (
                 clause for clause in clauses
                 if re.search(rules["feature"], clause, re.IGNORECASE)
-                and re.search(rules["positive"], clause, re.IGNORECASE)
+                and (
+                    re.search(rules["positive"], clause, re.IGNORECASE)
+                    or re.search(r"\b(?:is|are)\s+(?:explicitly\s+)?required\b", clause, re.IGNORECASE)
+                )
+                # Phrases such as "must not include" contain a positive verb.
+                # Exclude a negated clause from the positive side so clause
+                # order cannot hide a later, genuinely positive instruction.
+                and not re.search(rules["negative"], clause, re.IGNORECASE)
             ),
             None,
         )

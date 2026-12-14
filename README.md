@@ -153,7 +153,7 @@ From the backend directory:
 .\venv\Scripts\python.exe -m pytest
 ```
 
-The latest GitHub Actions CI completed successfully on 13 December 2026 for SCV3 candidate commit `dba35df4862d2e7fed1251c95fbba749fe773bfb78f6408be02d54efcf3ec638` (workflow run `49095056885`): all 254 backend tests passed, SCV2/scope/payment/SCV3 evaluation evidence generation and upload passed, and frontend lint and production build passed. The SCV3 runner parses 38 candidate cases, evaluates 12 explicitly enabled cases (4 scope-positive candidates and 8 negative controls), and reports 26 as unsupported; unsupported cases are not passes. This run verifies fixture/specification consistency and artifact generation, not broad semantic accuracy. Candidate labels still require independent adjudication, and the recorded metrics must not be presented as broad real-world accuracy. See [docs/round3-evaluation-evidence.md](docs/round3-evaluation-evidence.md) for run identities and limitations, and [docs/testing.md](docs/testing.md) for earlier test records. A separate production regression check reported on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements were classified as **Unclear** and remained **TBC**; that check is a bounded manual observation, not a full production audit.
+The latest **confirmed candidate application-code CI** is GitHub Actions run #566 (`49255823830`) on 14 December 2026, commit `93107ee1d2f5c8aff7794a61892013659f2d79eb1935f3bf365c968eb34c698e`: **307 backend tests passed with 1 deprecation warning; frontend tests, ESLint and the Vite production build passed**. This validates that exact application-code and evidence-register SHA; subsequent documentation-only commits trigger their own workflow runs. The candidate Render backend is also confirmed live on that SHA, but this does not establish the complete browser acceptance journey or production readiness. Earlier PostgreSQL 16 CI runs exercised save/reopen/edit/history/restore/PDF, reply reconciliation, stale-write concurrency and project-token isolation. The SCV3 benchmark defines 38 candidate cases. The runner invokes available deterministic detectors for all 38 to produce diagnostic outputs, but only 12 explicitly supported cases are scored; 26 remain diagnostic-only/unsupported. Unsupported cases are not passes. This is a tuned diagnostic retest, not an unbiased holdout or broad semantic-accuracy claim. Candidate labels still require independent adjudication. The BL-06 evaluator now separates reviewer-adjudicated semantic quote support from literal substring presence and calculates case-field gap coverage, but no final quality score exists until the reviewer templates are completed. The frontend includes keyboard skip navigation and source-level accessibility regression tests; manual keyboard, screen-reader, mobile and contrast checks remain release gates. Do not infer that the currently deployed production or candidate preview runs this latest branch commit: exact Vercel/Render SHAs and live end-to-end acceptance remain separate release gates. See [docs/round3-e01-e18-test-evidence-register.md](docs/round3-e01-e18-test-evidence-register.md), [docs/testing.md](docs/testing.md) and the workflow links for run identities and limitations. A separate production regression check reported on 8 December confirmed that explicitly undecided mobile-app budget and authentication requirements were classified as **Unclear** and remained **TBC**; that check is a bounded manual observation, not a full production audit.
 
 ## Environment variables
 
@@ -186,12 +186,17 @@ Pasted request text is sent to Gemini for primary analysis and may be sent to Gr
 ## Project documentation
 
 - [Architecture](docs/architecture.md)
+- [API reference](docs/api-reference.md)
+- [Project storage and data lifecycle](docs/data-storage.md)
+- [Consent-based usability walkthrough template](docs/usability-walkthrough-template.md)
 - [Testing record and labelled evaluation results](docs/testing.md)
 - [Evaluation case definitions and metric formulas](docs/evaluation-set.md)
 - [Demo script](docs/demo-script.md)
 - [Issue and submission-evidence log](docs/bug-log.md)
 - [Round 3 completion guide and step-by-step checklist](docs/round3-completion-guide.md)
 - [Round 3 measured evaluation evidence](docs/round3-evaluation-evidence.md)
+- [Round 3 implementation and evidence audit (14 December 2026)](docs/round3-implementation-audit-2026-12-14.md)
+- [Team contributions and disclosure status](docs/contributions.md)
 
 ## Contribution and disclosure
 

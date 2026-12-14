@@ -57,7 +57,7 @@ Say:
 
 Show the repository README, docs/architecture.md and docs/testing.md.
 
-State the latest full backend test result as **149 passed, 1 warning**, developer-reported local execution. The developer-reported run used Windows, Python 3.12.10 and pytest 9.2.0; the warning detail and duration were not supplied. Also state that the mobile-app regression and selected edit/copy workflows were manually retested in production. Do not present these as independent audits, user research, or a measured accuracy percentage.
+State the latest exact-candidate CI result: **287 backend tests passed with 1 warning**; frontend tests, lint and production build passed in GitHub Actions run `49247022935` (run #524) for candidate SHA `a62840530ab8ef2d98e88502da9559de157ea2b6dd800497aa6f745c936abc53`. The backend workflow used PostgreSQL 16 and included API-level saved-project lifecycle and client-reply reconciliation integration tests. The run generated and uploaded the scope-conflict, payment-conflict and SCV3 evaluation artifacts. The latest recorded SCV3 evaluation remains scoped to 38 candidate cases: 12 evaluated (4 scope-positive candidates and 8 negative controls), 26 unsupported; its diagnostic 100% figures apply only to those 12 cases and are not a broad accuracy claim. Also state that the mobile-app regression and selected edit/copy workflows were manually retested in production on 8 December 2026; they are bounded developer-reported observations, not independent audits or user research. Do not claim a measured semantic-accuracy percentage.
 
 Close:
 

@@ -76,7 +76,7 @@ def test_groq_does_not_retry_non_rate_limit_provider_error(monkeypatch):
     assert len(calls) == 1
 
 
-def test_groq_fails_after_second_rate_limit(monkeypatch):
+def test_groq_does_not_retry_when_rate_limit_cooldown_exceeds_budget(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "test-key")
     sleeps = []
     calls = []
@@ -86,6 +86,7 @@ def test_groq_fails_after_second_rate_limit(monkeypatch):
         return FakeResponse(
             status_code=429,
             payload={"error": {"message": "still rate limited"}},
+            headers={"Retry-After": "10"},
         )
 
     monkeypatch.setattr(ai_service.requests, "post", fake_post)
@@ -94,8 +95,8 @@ def test_groq_fails_after_second_rate_limit(monkeypatch):
     with pytest.raises(requests.HTTPError):
         ai_service._generate_with_groq("test prompt")
 
-    assert len(calls) == 2
-    assert len(sleeps) == 1
+    assert len(calls) == 1
+    assert sleeps == []
 
 
 @pytest.mark.parametrize(
@@ -143,3 +144,19 @@ def test_groq_retry_delay_parses_provider_message_when_header_missing():
     )
 
     assert ai_service._groq_retry_delay(response) == 4.5
+
+
+def test_groq_connection_timeout_is_not_retried(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    calls = []
+
+    def fake_post(*args, **kwargs):
+        calls.append(kwargs)
+        raise requests.Timeout("provider timed out")
+
+    monkeypatch.setattr(ai_service.requests, "post", fake_post)
+
+    with pytest.raises(requests.Timeout):
+        ai_service._generate_with_groq("test prompt")
+
+    assert len(calls) == 1

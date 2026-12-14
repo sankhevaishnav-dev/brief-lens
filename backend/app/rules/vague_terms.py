@@ -205,30 +205,88 @@ def has_ambiguous_deadline(original_text: str) -> bool:
     return any(re.search(pattern, original_text, re.IGNORECASE) for pattern in patterns)
 
 
-def extract_deadline_dates(original_text: str) -> list:
-    """Return exact date strings explicitly tied to deadlines, excluding labelled milestones."""
-    date_pattern = re.compile(
-        r"\b(?:by|before|no later than|deadline(?:\s+is)?|"
-        r"launch(?:\s+by|\s+on)?)\s+"
-        r"(\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+(?:\s+\d{4})?|"
+def _extract_deadline_mentions(original_text: str) -> list:
+    """Return (date, milestone) pairs for explicitly deadline-related dates."""
+    date = (
+        r"(\d{4}-\d{2}-\d{2}|"
+        r"\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+\s+\d{4}|"
         r"[A-Za-z]+\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?|"
-        r"\d{4}-\d{2}-\d{2})",
+        r"\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]+)"
+    )
+    pattern = re.compile(
+        r"\b(?P<trigger>no later than|due\s+on|delivery\s+on|"
+        r"deadline(?:\s+is)?|before|confirms?|by)\s+" + date,
         re.IGNORECASE,
     )
 
-    dates = []
-    for match in date_pattern.finditer(original_text):
-        preceding_text = original_text[max(0, match.start() - 24):match.start()]
-        if re.search(r"\bmilestone\s*$", preceding_text, re.IGNORECASE):
+    mentions = []
+    for match in pattern.finditer(original_text):
+        clause_start = max(
+            original_text.rfind(mark, 0, match.start())
+            for mark in ".;!?"
+        ) + 1
+        prefix = original_text[clause_start:match.start()].strip()
+
+        if re.search(r"\bmilestone\s*\d*\s*:?\s*$", prefix, re.IGNORECASE):
             continue
-        dates.append(match.group(1))
-    return dates
+
+        milestone_matches = list(re.finditer(
+            r"\b(overall\s+project|project|first\s+release|design|build|launch|delivery)\b",
+            prefix,
+            re.IGNORECASE,
+        ))
+        milestone = (
+            re.sub(r"\s+", " ", milestone_matches[-1].group(1).casefold())
+            if milestone_matches
+            else "project"
+        )
+
+        mentions.append((match.group(2), milestone))
+
+    return mentions
+
+
+def extract_deadline_dates(original_text: str) -> list:
+    """Return exact source date strings explicitly tied to deadlines."""
+    return [
+        date
+        for date, _milestone in _extract_deadline_mentions(original_text)
+    ]
 
 
 def has_conflicting_deadlines(original_text: str) -> bool:
-    """Detect distinct dates presented as project deadlines, excluding labelled milestones."""
+    """Detect different dates for the same deadline, not separate milestones."""
+    mentions = _extract_deadline_mentions(original_text)
+    if not mentions:
+        return False
+
     normalized_dates = {
         " ".join(date.casefold().replace(",", "").split())
-        for date in extract_deadline_dates(original_text)
+        for date, _milestone in mentions
     }
-    return len(normalized_dates) > 1
+    if len(normalized_dates) <= 1:
+        return False
+
+    dates_by_milestone = {}
+    for date, milestone in mentions:
+        normalized_date = " ".join(
+            date.casefold().replace(",", "").split()
+        )
+        dates_by_milestone.setdefault(milestone, set()).add(normalized_date)
+
+    # Different dates for the same milestone are conflicting.
+    if any(len(dates) > 1 for dates in dates_by_milestone.values()):
+        return True
+
+    milestones = set(dates_by_milestone)
+    sequential_milestones = {
+        "build", "design", "launch", "overall project"
+    }
+
+    # Separate sequential milestones and an explicitly stated overall
+    # project finish date are compatible. A generic project deadline
+    # paired with a launch deadline retains the existing conflict rule.
+    if len(milestones) > 1 and milestones.issubset(sequential_milestones):
+        return False
+
+    return len(milestones) > 1

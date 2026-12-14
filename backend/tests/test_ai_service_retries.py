@@ -795,7 +795,7 @@ def test_groq_retries_once_after_rate_limit_cooldown(monkeypatch):
     responses = iter([
         FakeResponse(429, {"error": {
             "code": "rate_limit_exceeded",
-            "message": "Please try again in 2s."
+            "message": "Please try again in 1s."
         }}),
         FakeResponse(200, {"choices": [{
             "message": {"content": VALID_RESPONSE},
@@ -836,3 +836,43 @@ def test_subjective_style_terms_are_removed_from_brief_scope(monkeypatch):
     assert "simple" not in scope
     assert "premium" not in scope
     assert "design specifications requiring client clarification" in scope
+
+
+
+def test_retries_once_when_gemini_returns_valid_json_with_invalid_schema(monkeypatch):
+    client = FakeClient([
+        SimpleNamespace(text=json.dumps({"original_request": "Build a website."})),
+        SimpleNamespace(text=VALID_RESPONSE),
+    ])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(
+        ai_service, "load_project_checklist",
+        lambda project_type: {"fields": []},
+    )
+
+    result = ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert result["original_request"] == "Build a website for a bakery."
+    assert client.models.calls == 2
+    assert "previous response was invalid" in client.models.call_args[1]["contents"]
+
+
+def test_fails_closed_when_gemini_schema_correction_is_still_invalid(monkeypatch):
+    client = FakeClient([
+        SimpleNamespace(text=json.dumps({"original_request": "Build a website."})),
+        SimpleNamespace(text=json.dumps({"original_request": "Still incomplete."})),
+    ])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(ai_service.genai, "Client", lambda **kwargs: client)
+    monkeypatch.setattr(
+        ai_service, "load_project_checklist",
+        lambda project_type: {"fields": []},
+    )
+
+    with pytest.raises(ValidationError):
+        ai_service.analyze_with_ai("Build a website for a bakery.")
+
+    assert client.models.calls == 2

@@ -571,3 +571,377 @@ def test_streaming_analysis_rejects_non_project_input():
         json={"original_request": "Hello there."},
     )
     assert response.status_code == 422
+
+def test_pdf_rendering_failure_returns_safe_server_error(monkeypatch, tmp_path):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "pdf-failure.sqlite3"))
+
+    def broken_renderer(_payload):
+        raise RuntimeError("private filesystem path and document contents")
+
+    monkeypatch.setattr(brief_routes, "build_project_pdf", broken_renderer)
+    client = TestClient(app)
+    saved = client.post(
+        "/api/briefs",
+        json={"data": {"request": "Build a bakery website", "brief": {"scope": "Five pages"}}},
+    ).json()
+
+    response = client.get(
+        f"/api/briefs/{saved['id']}/export",
+        headers={"X-Project-Token": saved["access_token"]},
+    )
+
+    assert response.status_code == 500
+    assert response.json()["detail"] == "The PDF export could not be generated."
+    assert "private filesystem path" not in response.text
+    assert "document contents" not in response.text
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_api_save_reopen_edit_restore_and_pdf(monkeypatch):
+    import os
+    import uuid
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    original = {
+        "request": f"Build a bakery website {marker}",
+        "result": {"original_request": f"Build a bakery website {marker}", "missing_fields": [], "client_questions": []},
+        "brief": {"project_name": "Bakery website", "revision_marker": marker},
+        "briefEdits": {},
+        "deliverables": [],
+        "clientReply": "",
+        "clientAnswers": {},
+    }
+
+    saved_response = client.post("/api/briefs", json={"data": original})
+    assert saved_response.status_code == 201
+    saved = saved_response.json()
+    project_id, token = saved["id"], saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    try:
+        reopened = client.get(f"/api/briefs/{project_id}", headers=headers)
+        assert reopened.status_code == 200
+        assert reopened.json()["data"] == original
+
+        edited = {**original, "brief": {**original["brief"], "project_name": "Updated bakery"}}
+        update = client.patch(
+            f"/api/briefs/{project_id}",
+            headers=headers,
+            json={"data": edited, "expected_version": 1},
+        )
+        assert update.status_code == 200
+        assert update.json()["version"] == 2
+
+        history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+        assert history.status_code == 200
+        assert [item["version"] for item in history.json()["versions"]] == [2, 1]
+
+        restored = client.post(
+            f"/api/briefs/{project_id}/restore",
+            headers=headers,
+            json={"version": 1},
+        )
+        assert restored.status_code == 200
+        assert restored.json()["version"] == 3
+        assert restored.json()["data"]["brief"]["project_name"] == "Bakery website"
+
+        pdf = client.get(f"/api/briefs/{project_id}/export", headers=headers)
+        assert pdf.status_code == 200
+        assert pdf.headers["content-type"] == "application/pdf"
+        assert pdf.content.startswith(b"%PDF")
+    finally:
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_api_reconcile_reply_and_reject_closed_gap(monkeypatch):
+    import os
+    import uuid
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    original = {
+        "request": f"Build a bakery website {marker}",
+        "result": {
+            "original_request": f"Build a bakery website {marker}",
+            "missing_fields": [
+                {"field": "Page count", "value": "TBC", "priority": "high"},
+                {"field": "Budget", "value": "TBC", "priority": "medium"},
+            ],
+            "client_questions": [
+                {"question": "How many pages?", "priority": "high", "linked_gap": "Page count"},
+                {"question": "What is the budget?", "priority": "medium", "linked_gap": "Budget"},
+            ],
+        },
+        "brief": {"project_name": "Bakery website", "page_count": "TBC", "budget": "TBC"},
+        "briefEdits": {},
+        "deliverables": [],
+        "client_responses": [],
+    }
+    created = client.post("/api/briefs", json={"data": original})
+    assert created.status_code == 201
+    saved = created.json()
+    project_id, token = saved["id"], saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    try:
+        reconciled = client.post(
+            f"/api/briefs/{project_id}/reconcile",
+            headers=headers,
+            json={
+                "linked_gap": "Page count",
+                "question": "How many pages?",
+                "answer": "Five pages",
+            },
+        )
+        assert reconciled.status_code == 200
+        payload = reconciled.json()
+        assert payload["version"] == 2
+        assert payload["reconciliation"]["after"] == "Five pages"
+        assert payload["data"]["brief"]["page_count"] == "Five pages"
+        assert payload["data"]["result"]["brief"]["page_count"] == "Five pages"
+        assert [gap["field"] for gap in payload["data"]["result"]["missing_fields"]] == ["Budget"]
+        assert payload["data"]["result"]["client_questions"][0]["answered"] is True
+        assert payload["data"]["client_responses"][0]["answer"] == "Five pages"
+
+        history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+        assert history.status_code == 200
+        assert [item["version"] for item in history.json()["versions"]] == [2, 1]
+
+        duplicate = client.post(
+            f"/api/briefs/{project_id}/reconcile",
+            headers=headers,
+            json={
+                "linked_gap": "Page count",
+                "question": "How many pages?",
+                "answer": "Six pages",
+            },
+        )
+        assert duplicate.status_code == 409
+        latest = client.get(f"/api/briefs/{project_id}", headers=headers)
+        assert latest.status_code == 200
+        assert latest.json()["version"] == 2
+        assert latest.json()["data"]["brief"]["page_count"] == "Five pages"
+    finally:
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_api_concurrent_replies_only_commit_one_answer(monkeypatch):
+    import os
+    import threading
+    import uuid
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    original = {
+        "request": f"Build a booking website {marker}",
+        "result": {
+            "original_request": f"Build a booking website {marker}",
+            "missing_fields": [{"field": "Budget", "value": "TBC", "priority": "high"}],
+            "client_questions": [{"question": "What is the budget?", "priority": "high", "linked_gap": "Budget"}],
+        },
+        "brief": {"project_name": "Booking website", "budget": "TBC"},
+        "briefEdits": {},
+        "deliverables": [],
+        "client_responses": [],
+    }
+    created = client.post("/api/briefs", json={"data": original})
+    assert created.status_code == 201
+    saved = created.json()
+    project_id, token = saved["id"], saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    try:
+        # Force both requests to read version 1 before either can attempt its write.
+        original_get = brief_routes.project_store.get_project
+        read_barrier = threading.Barrier(2)
+        call_lock = threading.Lock()
+        read_count = 0
+
+        def synchronized_get(*args, **kwargs):
+            nonlocal read_count
+            project = original_get(*args, **kwargs)
+            should_wait = False
+            with call_lock:
+                if read_count < 2:
+                    read_count += 1
+                    should_wait = True
+            if should_wait:
+                read_barrier.wait(timeout=10)
+            return project
+
+        monkeypatch.setattr(brief_routes.project_store, "get_project", synchronized_get)
+
+        def submit_answer(answer):
+            with TestClient(app) as concurrent_client:
+                return concurrent_client.post(
+                    f"/api/briefs/{project_id}/reconcile",
+                    headers=headers,
+                    json={"linked_gap": "Budget", "question": "What is the budget?", "answer": answer},
+                )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(pool.map(submit_answer, ["$500", "$750"]))
+
+        assert sorted(response.status_code for response in responses) == [200, 409]
+        monkeypatch.setattr(brief_routes.project_store, "get_project", original_get)
+
+        latest = client.get(f"/api/briefs/{project_id}", headers=headers)
+        assert latest.status_code == 200
+        payload = latest.json()
+        assert payload["version"] == 2
+        assert payload["data"]["brief"]["budget"] in {"$500", "$750"}
+        assert len(payload["data"]["client_responses"]) == 1
+        assert payload["data"]["client_responses"][0]["answer"] == payload["data"]["brief"]["budget"]
+
+        history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+        assert [item["version"] for item in history.json()["versions"]] == [2, 1]
+    finally:
+        monkeypatch.setattr(brief_routes.project_store, "get_project", original_get)
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_token_cannot_access_another_projects_data_or_actions(monkeypatch):
+    import os
+    import uuid
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    first = client.post(
+        "/api/briefs",
+        json={"data": {"request": f"Private project A {marker}", "brief": {"name": "A"}}},
+    ).json()
+    second = client.post(
+        "/api/briefs",
+        json={"data": {"request": f"Private project B {marker}", "brief": {"name": "B"}}},
+    ).json()
+    project_id = second["id"]
+    wrong_headers = {"X-Project-Token": first["access_token"]}
+
+    try:
+        requests = [
+            ("get", f"/api/briefs/{project_id}", None),
+            ("patch", f"/api/briefs/{project_id}", {"data": {"brief": {"name": "Tampered"}}}),
+            ("get", f"/api/briefs/{project_id}/versions", None),
+            ("post", f"/api/briefs/{project_id}/restore", {"version": 1}),
+            ("get", f"/api/briefs/{project_id}/export", None),
+            ("delete", f"/api/briefs/{project_id}", None),
+        ]
+        for method, url, payload in requests:
+            kwargs = {"headers": wrong_headers}
+            if payload is not None:
+                kwargs["json"] = payload
+            response = client.request(method.upper(), url, **kwargs)
+            assert response.status_code == 404, (method, url, response.text)
+
+        correct_headers = {"X-Project-Token": second["access_token"]}
+        unchanged = client.get(f"/api/briefs/{project_id}", headers=correct_headers)
+        assert unchanged.status_code == 200
+        assert unchanged.json()["data"]["brief"] == {"name": "B"}
+        assert unchanged.json()["version"] == 1
+    finally:
+        client.delete(f"/api/briefs/{first['id']}", headers={"X-Project-Token": first["access_token"]})
+        client.delete(f"/api/briefs/{project_id}", headers={"X-Project-Token": second["access_token"]})
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_api_rejects_stale_whole_project_update(monkeypatch):
+    import os
+    import uuid
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    original = {"request": f"Version conflict test {marker}", "brief": {"project_name": "Original"}}
+    created = client.post("/api/briefs", json={"data": original})
+    assert created.status_code == 201
+    saved = created.json()
+    project_id, token = saved["id"], saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    try:
+        current = {**original, "brief": {"project_name": "First accepted edit"}}
+        accepted = client.patch(
+            f"/api/briefs/{project_id}",
+            headers=headers,
+            json={"data": current, "expected_version": 1},
+        )
+        assert accepted.status_code == 200
+        assert accepted.json()["version"] == 2
+
+        stale = {**original, "brief": {"project_name": "Stale editor overwrite"}}
+        rejected = client.patch(
+            f"/api/briefs/{project_id}",
+            headers=headers,
+            json={"data": stale, "expected_version": 1},
+        )
+        assert rejected.status_code == 409
+        assert "changed while your answer was being saved" in rejected.json()["detail"]
+
+        latest = client.get(f"/api/briefs/{project_id}", headers=headers)
+        assert latest.status_code == 200
+        assert latest.json()["version"] == 2
+        assert latest.json()["data"]["brief"]["project_name"] == "First accepted edit"
+        history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+        assert [item["version"] for item in history.json()["versions"]] == [2, 1]
+    finally:
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+def test_pdf_export_failure_returns_generic_server_error_without_leaking_details(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("BRIEFLENS_DB_PATH", str(tmp_path / "pdf-failure.sqlite3"))
+    client = TestClient(app)
+    created = client.post(
+        "/api/briefs",
+        json={"data": {"request": "PDF failure recovery", "brief": {"project_name": "Test"}}},
+    )
+    assert created.status_code == 201
+    saved = created.json()
+    project_id = saved["id"]
+    headers = {"X-Project-Token": saved["access_token"]}
+    secret = "INTERNAL_PDF_PATH_SECRET"
+
+    def fail_pdf(_payload):
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(brief_routes, "build_project_pdf", fail_pdf)
+    try:
+        response = client.get(f"/api/briefs/{project_id}/export", headers=headers)
+        assert response.status_code == 500
+        assert response.json()["detail"] == "The PDF export could not be generated."
+        assert secret not in response.text
+    finally:
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+def test_project_storage_failure_maps_to_retryable_503_without_leaking_details(monkeypatch):
+    from fastapi import HTTPException
+
+    secret = "INTERNAL_DATABASE_CONNECTION_SECRET"
+
+    def fail_storage(*_args, **_kwargs):
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(brief_routes.project_store, "get_project", fail_storage)
+    with pytest.raises(HTTPException) as exc_info:
+        brief_routes.retrieve_project("project-id", "project-token")
+
+    assert exc_info.value.status_code == 503
+    assert "temporarily unavailable" in exc_info.value.detail
+    assert secret not in exc_info.value.detail

@@ -57,6 +57,15 @@ def parse_cases():
     return cases
 
 
+
+def run_available_detectors(text: str) -> list[dict]:
+    """Run every currently available deterministic detector on one input."""
+    detected = detect_scope_conflicts(text)
+    payment = detect_payment_policy_conflict(text)
+    if payment:
+        detected.append(payment)
+    return detected
+
 def build_sha():
     try:
         return subprocess.check_output(
@@ -82,32 +91,33 @@ def main():
         case_id, category, text, label = (
             case["id"], case["category"], case["text"], case["label"]
         )
-        if case_id not in SUPPORTED_CASE_IDS:
-            unsupported.append({"case_id": case_id, "category": category,
-                                "reason": "No validated adapter for this exact case formulation is enabled."})
-            case_outputs.append({"case_id": case_id, "category": category,
-                                 "status": "unsupported", "expected": label,
-                                 "detected_conflicts": []})
-            continue
+        # Execute the currently implemented deterministic detectors against
+        # every benchmark input so the raw diagnostic report contains all 38
+        # observed outputs. This does NOT make unsupported categories scored:
+        # only explicitly validated case IDs enter the metric denominator.
+        detected = run_available_detectors(text)
 
-        detected = []
-        # All four scope-positive candidates have explicit adapters in the
-        # deterministic scope detector. Keep negative controls in the run as
-        # false-positive checks; do not silently skip S01/S02.
-        if case_id in {"S01", "S02", "S03", "S04"} or case_id.startswith("N"):
-            detected.extend(detect_scope_conflicts(text))
-        if case_id == "N02":
-            payment = detect_payment_policy_conflict(text)
-            if payment:
-                detected.append(payment)
+        supported = case_id in SUPPORTED_CASE_IDS
+        if not supported:
+            unsupported.append({
+                "case_id": case_id,
+                "category": category,
+                "reason": (
+                    "Input was executed through available generic detectors, "
+                    "but this exact case/category has no validated scoring adapter."
+                ),
+            })
 
-        expected = EXPECTED_FIELDS.get(case_id, [])
-        measured_cases.append({"id": case_id, "expected_conflicts": expected})
-        analyses[case_id] = {
-            "detected_conflicts": [{"field": item["field"]} for item in detected]
-        }
+        expected = EXPECTED_FIELDS.get(case_id, []) if supported else []
+        if supported:
+            measured_cases.append({"id": case_id, "expected_conflicts": expected})
+            analyses[case_id] = {
+                "detected_conflicts": [{"field": item["field"]} for item in detected]
+            }
+
         case_outputs.append({
-            "case_id": case_id, "category": category, "status": "evaluated",
+            "case_id": case_id, "category": category,
+            "status": "evaluated" if supported else "diagnostic_unsupported",
             "expected": label,
             "expected_conflicts": expected,
             "detected_conflicts": [item["field"] for item in detected],

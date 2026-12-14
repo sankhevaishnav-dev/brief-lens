@@ -87,3 +87,63 @@ def test_conflicting_deadline_gap_generates_clarification_question():
     assert questions[0]["linked_gap"] == "Project deadline"
     assert questions[0]["priority"] == "high"
     assert "exact deadline" in questions[0]["question"].casefold()
+
+SCV3_DEADLINE_CASES = [
+    (
+        "D01",
+        "Build the site by 10 June 2027. Launch must happen by 20 June 2027.",
+        False,
+        ["10 June 2027", "20 June 2027"],
+    ),
+    (
+        "D02",
+        "The same first release is due on 1 August 2027. The client says that first release is due on 15 August 2027 instead.",
+        True,
+        ["1 August 2027", "15 August 2027"],
+    ),
+    (
+        "D03",
+        "Finish design by 5 May 2027 and launch by 20 May 2027.",
+        False,
+        ["5 May 2027", "20 May 2027"],
+    ),
+    (
+        "D04",
+        "The project starts on 1 April 2027 and must be completed within six weeks.",
+        False,
+        [],
+    ),
+    (
+        "D05",
+        "The client first asks for delivery on 10 July, then confirms 10 July is the final agreed date.",
+        False,
+        ["10 July", "10 July"],
+    ),
+]
+
+
+def test_scv3_deadline_cases_v1():
+    for case_id, text, expected_conflict, expected_dates in SCV3_DEADLINE_CASES:
+        assert extract_deadline_dates(text) == expected_dates, case_id
+        assert has_conflicting_deadlines(text) is expected_conflict, case_id
+
+SCV3_DEADLINE_EDGE_CASES = [
+    (
+        "D06",
+        "Build the site by 1 June 2027. Build revisions are due by 5 June 2027. Launch by 10 June 2027.",
+        True,
+        ["1 June 2027", "5 June 2027", "10 June 2027"],
+    ),
+    (
+        "D07",
+        "Build the site by 10 June 2027, and the overall project must finish by 20 June 2027.",
+        False,
+        ["10 June 2027", "20 June 2027"],
+    ),
+]
+
+
+def test_scv3_deadline_edge_cases_v1():
+    for case_id, text, expected_conflict, expected_dates in SCV3_DEADLINE_EDGE_CASES:
+        assert extract_deadline_dates(text) == expected_dates, case_id
+        assert has_conflicting_deadlines(text) is expected_conflict, case_id
