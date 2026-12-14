@@ -99,6 +99,11 @@ function App() {
   const [reconcilingAnswers, setReconcilingAnswers] = useState({})
   const [exportingPdf, setExportingPdf] = useState(false)
   const [clientAnswers, setClientAnswers] = useState({})
+  const [conflictReply, setConflictReply] = useState('')
+  const [conflictQuestion, setConflictQuestion] = useState('')
+  const [conflictReport, setConflictReport] = useState('')
+  const [conflictReviewLoading, setConflictReviewLoading] = useState(false)
+  const [conflictReviewError, setConflictReviewError] = useState('')
   const [reconciliationFeedback, setReconciliationFeedback] = useState({})
   const [reviewConfirmed, setReviewConfirmed] = useState(false)
   const [projects, setProjects] = useState(readStoredProjects)
@@ -235,6 +240,7 @@ function App() {
       setBrief(selected.brief || {})
       setBriefEdits(selected.briefEdits || {})
       setDeliverables(selected.deliverables || [])
+      setConflictReply(''); setConflictQuestion(''); setConflictReport(''); setConflictReviewError('')
       setReviewConfirmed(false)
       setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
     } finally {
@@ -246,6 +252,7 @@ function App() {
     // Invalidate any pending cloud-project fetch before clearing the workspace.
     cancelPendingProjectOpen()
     setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
+    setConflictReply(''); setConflictQuestion(''); setConflictReport(''); setConflictReviewError('')
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -403,6 +410,45 @@ function App() {
     if (originalRequest) reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }, [originalRequest])
 
+  const reviewClientReply = async () => {
+    const originalBrief = String(result?.original_request || '').trim()
+    const clientReply = conflictReply.trim()
+    if (!originalBrief || !clientReply) {
+      setConflictReviewError('Add the client’s later reply before running the conflict check.')
+      return
+    }
+
+    setConflictReviewLoading(true)
+    setConflictReviewError('')
+    setConflictReport('')
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/conflict-review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          original_brief: originalBrief,
+          client_reply: clientReply,
+          reviewer_question: conflictQuestion.trim() || null,
+        }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(data.detail || 'The conflict reviewer is currently unavailable. Try again later.')
+      }
+      if (data.human_review_required !== true) {
+        throw new Error('The conflict review did not include the required human-review safeguard.')
+      }
+      if (typeof data.report !== 'string' || !data.report.trim()) {
+        throw new Error('The conflict reviewer returned an invalid report.')
+      }
+      setConflictReport(data.report)
+    } catch (err) {
+      setConflictReviewError(err.message || 'Could not reach the conflict reviewer.')
+    } finally {
+      setConflictReviewLoading(false)
+    }
+  }
+
   const analyzeBrief = async (event) => {
     event.preventDefault()
     cancelPendingProjectOpen()
@@ -439,6 +485,7 @@ function App() {
       setBrief(data.brief && typeof data.brief === 'object' && !Array.isArray(data.brief) ? data.brief : {})
       setBriefEdits({})
       setDeliverables((Array.isArray(data.deliverables) ? data.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
+      setConflictReply(''); setConflictQuestion(''); setConflictReport(''); setConflictReviewError('')
     } catch (err) {
       setError(err.message || 'Could not connect to the BriefLens API. Please try again.')
     } finally {
@@ -644,8 +691,20 @@ function App() {
           <div className="report-title"><div><span className="section-kicker">YOUR ANALYSIS</span><h2 id="report-heading">A clearer picture.</h2><p>Here’s what we found. Review the evidence and resolve open decisions before agreeing on scope.</p></div><div className="report-actions"><button className="secondary-button" type="button" onClick={saveProject} disabled={savingProject}>{savingProject ? 'Saving…' : 'Save project'}</button>{activeSavedProject && <><button className="secondary-button" type="button" onClick={exportProjectPdf} disabled={exportingPdf} aria-busy={exportingPdf}>{exportingPdf ? "Exporting…" : "Export PDF"}</button><button className="secondary-button" type="button" onClick={loadProjectVersions} disabled={versionsLoading}>{versionsLoading ? 'Loading history…' : 'Version history'}</button></>}<button className="secondary-button" type="button" onClick={() => workspaceRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>Back to workspace</button><span className="report-chip"><i /> Ready to review</span></div></div>
           {projectVersions.length > 0 && <section className="panel saved-projects" aria-label="Project version history"><div className="saved-projects-head"><div><span className="field-label">CLOUD HISTORY</span><h3>Saved versions <span>{projectVersions.length}</span></h3><p className="version-history-help">Each entry is a saved snapshot. The summary compares it with the next newer version.</p></div><button className="secondary-button" type="button" onClick={() => setProjectVersions([])}>Close</button></div><div className="saved-project-list">{projectVersions.map((item, index) => <article className="saved-project-row version-history-row" key={item.version}><div className="version-history-detail"><div className="version-history-title"><strong>{getVersionTitle(item, projectVersions[index + 1], index)}</strong>{index === 0 && <span className="version-latest">Most recent</span>}</div><small>{new Date(item.created_at).toLocaleString()}</small><ul>{describeVersionChange(item, projectVersions[index - 1]).map((change, changeIndex) => <li key={changeIndex}>{change}</li>)}</ul><small className="version-restore-note">Restoring replaces the current workspace with this snapshot.</small></div><button className="secondary-button" type="button" onClick={() => restoreProjectVersion(item.version)} disabled={restoringVersion !== null} aria-busy={restoringVersion === item.version}>{restoringVersion === item.version ? "Restoring…" : "Restore this snapshot"}</button></article>)}</div></section>}
           {saveFeedback && <p className={`feedback ${saveFeedbackType}`} role={saveFeedbackType === 'error' ? 'alert' : 'status'} aria-live={saveFeedbackType === 'error' ? 'assertive' : 'polite'}>{saveFeedback}</p>}
-          <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
+          <nav className="report-nav" aria-label="Jump to report section"><a href="#evidence">Evidence</a><a href="#conflict-review">Reply conflict check</a><a href="#decisions">Open decisions</a><a href="#deliverables">Deliverables</a><a href="#questions">Client questions</a><a href="#editable-brief">Editable brief</a></nav>
           <section className="source-card panel"><div className="card-title"><span className="number-tag">01</span><div><h3>Original request</h3><p>Your source of truth for this analysis</p></div></div><blockquote>{result.original_request}</blockquote></section>
+          <section className="panel report-section" id="conflict-review" aria-labelledby="conflict-review-heading">
+            <div className="card-title"><span className="number-tag">02</span><div><h3 id="conflict-review-heading">Check a later client reply</h3><p>Compare the client’s new message with the original request without silently changing your approved brief.</p></div></div>
+            <div className="client-answer-form">
+              <label className="field-label" htmlFor="conflict-client-reply">LATER CLIENT REPLY</label>
+              <textarea id="conflict-client-reply" rows={4} value={conflictReply} onChange={event => setConflictReply(event.target.value)} placeholder="Paste the client’s later message here…" />
+              <label className="field-label" htmlFor="conflict-review-question">OPTIONAL REVIEW QUESTION</label>
+              <input id="conflict-review-question" value={conflictQuestion} onChange={event => setConflictQuestion(event.target.value)} maxLength={300} placeholder="e.g. Did the deadline or payment terms change?" />
+              <button className="primary-button" type="button" onClick={reviewClientReply} disabled={conflictReviewLoading || !conflictReply.trim()} aria-busy={conflictReviewLoading}>{conflictReviewLoading ? <><span className="spinner" /> Checking reply…</> : <>Check for conflicts <span aria-hidden="true">→</span></>}</button>
+              {conflictReviewError && <p className="feedback error" role="alert">{conflictReviewError}</p>}
+              {conflictReport && <section className="conflict-review-result" aria-live="polite"><div className="field-label">CONFLICT REVIEW · HUMAN REVIEW REQUIRED</div><pre>{conflictReport}</pre><p className="review-note">This report is decision support, not a final verdict. Confirm any proposed revision with the client before changing the project brief.</p></section>}
+            </div>
+          </section>
           <section className="project-type-strip panel" aria-label="Detected project type"><span className="field-label">CHECKLIST USED</span><strong>{({ website: "Website", mobile_app: "Mobile application", general_software: "General software" })[result.project_type] || "General software"}</strong><span>Gap checks are selected for this project category.</span></section>
           <div className="summary-grid">
             <div className="summary-card"><span className="summary-icon green">✓</span><span className="summary-label">Confirmed</span><strong>{confirmed.length}</strong><small>Supported by source wording</small></div>

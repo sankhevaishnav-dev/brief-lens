@@ -33,3 +33,21 @@ test('reduced-motion preferences disable non-essential animation', async () => {
   const css = await readFile(cssUrl, 'utf8')
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/)
 })
+
+
+test('client reply conflict review is accessible and preserves the human-review gate', async () => {
+  const app = await readFile(appUrl, 'utf8')
+  assert.match(app, /id="conflict-review"/)
+  assert.match(app, /htmlFor="conflict-client-reply"/)
+  assert.match(app, /htmlFor="conflict-review-question"/)
+  assert.match(app, /\/api\/conflict-review/)
+  assert.match(app, /data\.human_review_required !== true/)
+  assert.match(app, /HUMAN REVIEW REQUIRED/)
+  assert.match(app, /without silently changing your approved brief/)
+})
+
+test('conflict review output preserves report line breaks and wraps long content', async () => {
+  const css = await readFile(cssUrl, 'utf8')
+  assert.match(css, /\.conflict-review-result pre\{[^}]*white-space:pre-wrap/)
+  assert.match(css, /\.conflict-review-result pre\{[^}]*overflow-wrap:anywhere/)
+})
