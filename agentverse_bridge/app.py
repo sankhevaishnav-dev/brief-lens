@@ -8,7 +8,8 @@ import os
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request, Response
+import httpx
 from pydantic import BaseModel, Field, field_validator
 from uagents import Agent, Context, Protocol
 from uagents_core.contrib.protocols.chat import (
@@ -72,7 +73,7 @@ def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[Re
         name="brief-lens-conflict-bridge",
         seed=_required_setting("UAGENTS_SEED"),
         port=int(os.environ.get("UAGENTS_PORT", "8001")),
-        mailbox=True,
+        proxy=True,
         loop=loop,
     )
     chat_protocol = Protocol(spec=chat_protocol_spec)
@@ -156,6 +157,37 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="BriefLens Agentverse Bridge", lifespan=lifespan)
+
+
+@app.api_route("/submit", methods=["POST", "HEAD"])
+async def agentverse_submit(request: Request):
+    """Expose the internal uAgent /submit endpoint on Render's public port."""
+    upstream_url = f"http://127.0.0.1:{int(os.environ.get('UAGENTS_PORT', '8001'))}/submit"
+    forwarded_headers = {
+        key: value
+        for key, value in request.headers.items()
+        if key.lower() in {"content-type", "x-uagents-address", "x-uagents-connection", "user-agent"}
+    }
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            upstream = await client.request(
+                request.method,
+                upstream_url,
+                content=await request.body() if request.method == "POST" else None,
+                headers=forwarded_headers,
+            )
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="Agent endpoint unavailable.")
+    response_headers = {
+        key: value
+        for key, value in upstream.headers.items()
+        if key.lower() in {"content-type", "x-uagents-status", "x-uagents-response-time-hint"}
+    }
+    return Response(
+        content=upstream.content,
+        status_code=upstream.status_code,
+        headers=response_headers,
+    )
 
 
 @app.get("/health")
