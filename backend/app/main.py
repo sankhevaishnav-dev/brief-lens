@@ -4,6 +4,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes.briefs import router as briefs_router
+from app.routes.conflict_review import router as conflict_review_router
 from app.services import project_store
 
 
@@ -39,6 +40,7 @@ app.add_middleware(
 )
 
 app.include_router(briefs_router)
+app.include_router(conflict_review_router)
 
 
 @app.get("/")
