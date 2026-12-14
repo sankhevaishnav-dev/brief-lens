@@ -2,6 +2,7 @@
 from collections import Counter
 
 from app.rules.contradiction_detection import detect_scope_conflicts
+from app.rules.vague_terms import has_conflicting_deadlines
 from scripts.evaluate_scv3 import EXPECTED_FIELDS, SUPPORTED_CASE_IDS, parse_cases, run_available_detectors
 from scv3_labelled_cases import SCV3_CASES
 
@@ -41,10 +42,12 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
     case_ids = {case["id"] for case in parse_cases()}
 
     assert SUPPORTED_CASE_IDS == {
-        "S01", "S02", "S03", "S04", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
+        "D01", "D02", "D03", "D04", "D05",
+        "S01", "S02", "S03", "S04",
+        "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
-    assert len(case_ids - SUPPORTED_CASE_IDS) == 26
+    assert len(case_ids - SUPPORTED_CASE_IDS) == 21
 
 
 def test_all_declared_positive_scope_cases_reach_the_expected_detector():
@@ -78,3 +81,19 @@ def test_available_detectors_execute_for_all_38_scv3_inputs():
     # Unsupported categories still receive a diagnostic invocation; their
     # outputs remain excluded from the scored metric denominator.
     assert len(cases) - len(SUPPORTED_CASE_IDS) == 26
+
+
+def test_scv3_date_cases_have_a_validated_conflict_adapter():
+    cases = {case["id"]: case for case in parse_cases()}
+
+    assert has_conflicting_deadlines(cases["D01"]["text"]) is False
+    assert has_conflicting_deadlines(cases["D02"]["text"]) is True
+    assert has_conflicting_deadlines(cases["D03"]["text"]) is False
+    assert has_conflicting_deadlines(cases["D04"]["text"]) is False
+    assert has_conflicting_deadlines(cases["D05"]["text"]) is False
+
+    detected = run_available_detectors(cases["D02"]["text"])
+    deadline = [item for item in detected if item["field"] == "Deadline"]
+    assert len(deadline) == 1
+    assert deadline[0]["positive_quote"] == "1 August 2027"
+    assert deadline[0]["negative_quote"] == "15 August 2027"
