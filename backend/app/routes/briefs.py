@@ -128,7 +128,7 @@ CLIENT_ANSWER_UNCERTAINTY = re.compile(
     r"^(?:maybe|perhaps|possibly|not sure|unsure|i(?:'m| am) not sure|"
     r"i don(?:'t|’t) know|we(?:'ll| will) decide later|"
     r"we(?:'ll| will) confirm later|to be decided|tbd|it depends|"
-    r"not decided yet|haven't decided|have not decided)(?:\\b|\\s|[,.;!])",
+    r"not decided yet|haven't decided|have not decided)(?:\b|\\s|[,.;!])",
     re.IGNORECASE,
 )
 
