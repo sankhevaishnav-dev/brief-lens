@@ -104,7 +104,7 @@ _SCOPE_CONFLICTS = {
     },
     "Pickup": {
         "feature": r"pickup|pick up|collection",
-        "positive": r"\b(?:include|need(?:ed)?|require(?:d)?|support|enable|offer|provide|must have|should have|available|offered)\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
+        "positive": r"\b(?:include|need(?:ed)?|require(?:d)?|support|enable|offer|provide|must have|should have|available|offered|add|adds|adding)\b|\b(?:is|are|must be|should be)\s+(?:in|within)\s+(?:the\s+)?(?:project\s+)?scope\b|(?<!not )\bpart of (?:the )?(?:project )?scope\b",
         "negative": r"\b(?:no|without|exclude|excluded|excluding|not required|not needed|do not include|don't include|does not include|doesn't include|must not include|must not be included|should not include|should not be included|disabled)\b|\b(?:is|are|must be|should be)\s+out of\s+(?:the\s+)?(?:project\s+)?scope\b|\bnot part of (?:the )?(?:project )?scope\b|\bexcluded from (?:the )?(?:project )?scope\b",
         "question": "Should pickup be included in the project scope or excluded?",
     },
