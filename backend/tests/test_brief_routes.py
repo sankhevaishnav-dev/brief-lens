@@ -686,3 +686,82 @@ def test_postgres_project_api_reconcile_reply_and_reject_closed_gap(monkeypatch)
         assert latest.json()["data"]["brief"]["page_count"] == "Five pages"
     finally:
         client.delete(f"/api/briefs/{project_id}", headers=headers)
+
+
+@pytest.mark.skipif(not __import__("os").getenv("TEST_POSTGRES_URL"), reason="TEST_POSTGRES_URL is only set in PostgreSQL CI")
+def test_postgres_project_api_concurrent_replies_only_commit_one_answer(monkeypatch):
+    import os
+    import threading
+    import uuid
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setenv("DATABASE_URL", os.environ["TEST_POSTGRES_URL"])
+    monkeypatch.delenv("BRIEFLENS_DB_PATH", raising=False)
+    client = TestClient(app)
+    marker = str(uuid.uuid4())
+    original = {
+        "request": f"Build a booking website {marker}",
+        "result": {
+            "original_request": f"Build a booking website {marker}",
+            "missing_fields": [{"field": "Budget", "value": "TBC", "priority": "high"}],
+            "client_questions": [{"question": "What is the budget?", "priority": "high", "linked_gap": "Budget"}],
+        },
+        "brief": {"project_name": "Booking website", "budget": "TBC"},
+        "briefEdits": {},
+        "deliverables": [],
+        "client_responses": [],
+    }
+    created = client.post("/api/briefs", json={"data": original})
+    assert created.status_code == 201
+    saved = created.json()
+    project_id, token = saved["id"], saved["access_token"]
+    headers = {"X-Project-Token": token}
+
+    try:
+        # Force both requests to read version 1 before either can attempt its write.
+        original_get = brief_routes.project_store.get_project
+        read_barrier = threading.Barrier(2)
+        call_lock = threading.Lock()
+        read_count = 0
+
+        def synchronized_get(*args, **kwargs):
+            nonlocal read_count
+            project = original_get(*args, **kwargs)
+            should_wait = False
+            with call_lock:
+                if read_count < 2:
+                    read_count += 1
+                    should_wait = True
+            if should_wait:
+                read_barrier.wait(timeout=10)
+            return project
+
+        monkeypatch.setattr(brief_routes.project_store, "get_project", synchronized_get)
+
+        def submit_answer(answer):
+            with TestClient(app) as concurrent_client:
+                return concurrent_client.post(
+                    f"/api/briefs/{project_id}/reconcile",
+                    headers=headers,
+                    json={"linked_gap": "Budget", "question": "What is the budget?", "answer": answer},
+                )
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(pool.map(submit_answer, ["$500", "$750"]))
+
+        assert sorted(response.status_code for response in responses) == [200, 409]
+        monkeypatch.setattr(brief_routes.project_store, "get_project", original_get)
+
+        latest = client.get(f"/api/briefs/{project_id}", headers=headers)
+        assert latest.status_code == 200
+        payload = latest.json()
+        assert payload["version"] == 2
+        assert payload["data"]["brief"]["budget"] in {"$500", "$750"}
+        assert len(payload["data"]["client_responses"]) == 1
+        assert payload["data"]["client_responses"][0]["answer"] == payload["data"]["brief"]["budget"]
+
+        history = client.get(f"/api/briefs/{project_id}/versions", headers=headers)
+        assert [item["version"] for item in history.json()["versions"]] == [2, 1]
+    finally:
+        monkeypatch.setattr(brief_routes.project_store, "get_project", original_get)
+        client.delete(f"/api/briefs/{project_id}", headers=headers)
