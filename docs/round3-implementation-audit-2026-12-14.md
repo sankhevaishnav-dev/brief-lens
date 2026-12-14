@@ -143,3 +143,13 @@ This section supersedes earlier "latest CI" statements above where those stateme
 ## Updated release/evidence boundary
 
 The latest application-code CI evidence above is tied to SHA `5716d3b`. Subsequent evidence-register and audit-documentation commits trigger fresh CI and must not be described as tested until their own workflow run completes. The current candidate preview/API deployment source SHAs have not been re-verified by this source-only follow-up. Production remains unchanged and PR #49 remains unmerged.
+
+
+## Scope-conflict regression and current candidate CI — 14 December 2026
+
+- Application commit `b727e68d72d89b0d50ff8c47e9852b7821cb29f9017a844eff359e27df8a9e35` passed GitHub Actions run #553 (`49252542603`): backend **304 passed, 1 warning**; frontend job passed.
+- The regression covers a negative scope clause appearing before an explicit positive "is required" clause. The implementation rejects negative clauses as positive evidence and recognizes explicit required phrasing. Two preceding CI runs failed this regression; the final escaping correction is the change validated by #553.
+- Scope-conflict diagnostic report: 25 cases, precision/recall 100% on that diagnostic set. Payment-conflict report: 7 cases, precision/recall 100% on that diagnostic set. These are tuned diagnostic results and not independent benchmark or general accuracy claims.
+- SCV3 report executed all 38 input rows, scored 12 supported cases and marked 26 unsupported. Its reported 100% precision/recall/F1 is restricted to the 12-case supported subset. Independent adjudication remains outstanding.
+- CI generated and uploaded scope-conflict, payment-conflict and SCV3 JSON artifacts. Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49252542603
+- This confirms application-code CI for the exact application SHA above. The audit-documentation commit itself will trigger a new run. Candidate deployment alignment, browser E2E, manual accessibility, independent benchmark review and production release are not established by this CI.
