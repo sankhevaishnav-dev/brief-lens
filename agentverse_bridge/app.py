@@ -5,6 +5,8 @@ import asyncio
 import hmac
 from datetime import datetime, timezone
 import os
+import queue
+import threading
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass
 
@@ -67,8 +69,8 @@ def _required_setting(name: str) -> str:
     return value
 
 
-def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[ReviewJob]):
-    """Build the mailbox agent on the exact loop used by the ASGI server."""
+def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: queue.Queue[ReviewJob], main_loop: asyncio.AbstractEventLoop):
+    """Build the proxy agent on its dedicated event loop."""
     agent = Agent(
         name="brief-lens-conflict-bridge",
         seed=_required_setting("UAGENTS_SEED"),
@@ -105,8 +107,6 @@ def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[Re
             return
 
         try:
-            if job.future.cancelled():
-                return
 
             response, status = await ctx.send_and_receive(
                 target_address,
@@ -122,11 +122,9 @@ def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[Re
             ).strip()
             if not report:
                 raise RuntimeError("Reviewer returned an empty response.")
-            if not job.future.done():
-                job.future.set_result(report)
+            main_loop.call_soon_threadsafe(_complete_job, job.future, report, None)
         except Exception:
-            if not job.future.done():
-                job.future.set_exception(RuntimeError("Agentverse reviewer request failed."))
+            main_loop.call_soon_threadsafe(_complete_job, job.future, None, RuntimeError("Agentverse reviewer request failed."))
             ctx.logger.warning("Conflict review request failed; details suppressed.")
         finally:
             review_queue.task_done()
@@ -134,25 +132,54 @@ def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[Re
     return agent
 
 
+def _complete_job(future: asyncio.Future[str], result: str | None, error: Exception | None):
+    if future.done():
+        return
+    if error is not None:
+        future.set_exception(error)
+    else:
+        future.set_result(result or "")
+
+
+def _run_agent_thread(review_queue: queue.Queue[ReviewJob], main_loop: asyncio.AbstractEventLoop, ready: queue.Queue):
+    agent_loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(agent_loop)
+    agent = _build_agent(agent_loop, review_queue, main_loop)
+    ready.put(agent)
+    agent.run()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    loop = asyncio.get_running_loop()
+    main_loop = asyncio.get_running_loop()
     queue_capacity = int(os.environ.get("AGENTVERSE_MAX_QUEUE_SIZE", "20"))
-    review_queue: asyncio.Queue[ReviewJob] = asyncio.Queue(maxsize=queue_capacity)
-    agent = _build_agent(loop, review_queue)
-    agent_task = asyncio.create_task(agent.run_async())
+    review_queue: queue.Queue[ReviewJob] = queue.Queue(maxsize=queue_capacity)
+    ready: queue.Queue = queue.Queue(maxsize=1)
+    agent_thread = threading.Thread(
+        target=_run_agent_thread,
+        args=(review_queue, main_loop, ready),
+        name="brief-lens-agentverse",
+        daemon=True,
+    )
+    agent_thread.start()
+    try:
+        agent = await asyncio.to_thread(ready.get, True, 20)
+    except Exception:
+        raise RuntimeError("Agentverse proxy agent failed to initialize.")
     app.state.review_queue = review_queue
-    app.state.agent_task = agent_task
+    app.state.agent_thread = agent_thread
+    app.state.agent = agent
     try:
         yield
     finally:
-        agent_task.cancel()
-        with suppress(asyncio.CancelledError):
-            await agent_task
+        agent._loop.call_soon_threadsafe(agent._loop.stop)
+        await asyncio.to_thread(agent_thread.join, 10)
         while not review_queue.empty():
-            job = review_queue.get_nowait()
-            if not job.future.done():
-                job.future.cancel()
+            try:
+                job = review_queue.get_nowait()
+            except queue.Empty:
+                break
+            main_loop.call_soon_threadsafe(_complete_job, job.future, None, RuntimeError("Bridge is shutting down."))
             review_queue.task_done()
 
 
@@ -209,20 +236,21 @@ async def conflict_review(
     if not _is_authorized(authorization, bridge_token):
         raise HTTPException(status_code=401, detail="Unauthorized.")
 
-    review_queue: asyncio.Queue[ReviewJob] = http_request.app.state.review_queue
+    review_queue: queue.Queue[ReviewJob] = http_request.app.state.review_queue
     job = ReviewJob(
         _build_prompt(request),
         asyncio.get_running_loop().create_future(),
     )
     try:
         review_queue.put_nowait(job)
-    except asyncio.QueueFull:
+    except queue.Full:
         raise HTTPException(status_code=503, detail="Reviewer queue is busy. Retry shortly.")
 
     timeout = float(os.environ.get("AGENTVERSE_REQUEST_TIMEOUT", "50")) + 5
     try:
         report = await asyncio.wait_for(job.future, timeout=timeout)
     except asyncio.TimeoutError:
+        job.future.cancel()
         raise HTTPException(status_code=504, detail="Reviewer timed out.")
     except RuntimeError:
         raise HTTPException(status_code=502, detail="Reviewer request failed.")
