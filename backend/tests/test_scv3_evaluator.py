@@ -1,7 +1,7 @@
 """Integrity checks for the separately versioned SCV3 candidate runner."""
 from collections import Counter
 
-from app.rules.contradiction_detection import detect_scope_conflicts
+from app.rules.contradiction_detection import detect_scope_conflicts, detect_page_count_conflict
 from app.rules.vague_terms import has_conflicting_deadlines
 from scripts.evaluate_scv3 import EXPECTED_FIELDS, SUPPORTED_CASE_IDS, parse_cases, run_available_detectors
 from scv3_labelled_cases import SCV3_CASES
@@ -47,7 +47,7 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
         "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
-    assert len(case_ids - SUPPORTED_CASE_IDS) == 14
+    assert len(case_ids - SUPPORTED_CASE_IDS) == 11
 
 
 def test_all_declared_positive_scope_cases_reach_the_expected_detector():
