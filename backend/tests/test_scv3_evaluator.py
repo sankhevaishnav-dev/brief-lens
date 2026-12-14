@@ -54,7 +54,7 @@ def test_all_declared_positive_scope_cases_reach_the_expected_detector():
     cases = {case["id"]: case for case in parse_cases()}
 
     for case_id, expected_fields in EXPECTED_FIELDS.items():
-        detected = detect_scope_conflicts(cases[case_id]["text"])
+        detected = run_available_detectors(cases[case_id]["text"])
         assert {item["field"] for item in detected} == set(expected_fields)
 
 
@@ -80,7 +80,7 @@ def test_available_detectors_execute_for_all_38_scv3_inputs():
     assert all(isinstance(output, list) for output in outputs)
     # Unsupported categories still receive a diagnostic invocation; their
     # outputs remain excluded from the scored metric denominator.
-    assert len(cases) - len(SUPPORTED_CASE_IDS) == 26
+    assert len(cases) - len(SUPPORTED_CASE_IDS) == 21
 
 
 def test_scv3_date_cases_have_a_validated_conflict_adapter():
