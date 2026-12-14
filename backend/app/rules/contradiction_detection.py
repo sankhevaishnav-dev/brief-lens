@@ -15,7 +15,7 @@ _PAYMENT_NEGATIVE = re.compile(
     r"online payments?(?:\s+functionality)?\s+(?:is|are)\s+not\s+(?:included|required|enabled)|"
     r"(?:do\s+not|don't|must not|should not)\s+enable\s+online payments?(?:\s+functionality)?|"
     r"(?:do not|don't|must not|should not)\s+include\s+(?:online\s+)?payments?(?:\s+functionality)?|"
-    r"no\s+online payments?|online payments?\s+(?:are|is)\s+not\s+required)[^.!?]*[.!?]?",
+    r"no\s+online payments?|online payments?\s+(?:are|is)\s+not\s+required|online payments?\s+(?:must|should)\s+remain\s+disabled)[^.!?]*[.!?]?",
     re.IGNORECASE,
 )
 
