@@ -42,8 +42,8 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
     case_ids = {case["id"] for case in parse_cases()}
 
     assert SUPPORTED_CASE_IDS == {
-        "D01", "D02", "D03", "D04", "D05", "A04", "R02", "O02",
-        "S01", "S02", "S03", "S04", "S05",
+        "D01", "D02", "D03", "D04", "D05", "A04", "R02", "R04", "O02", "O05",
+        "I01", "I04", "S01", "S02", "S03", "S04", "S05",
         "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
@@ -140,8 +140,8 @@ def test_scv3_payment_policy_conflict_detects_remain_disabled_wording():
     detected = run_available_detectors(cases["O05"]["text"])
     payment = [item for item in detected if item["field"] == "Payment method"]
     assert len(payment) == 1
-    assert payment[0]["positive_quote"] == "Online payment must be enabled"
-    assert payment[0]["negative_quote"] == "Online payment must remain disabled"
+    assert payment[0]["positive_quote"] == "Online payment must be enabled."
+    assert payment[0]["negative_quote"] == "Online payment must remain disabled."
 
     for case_id in ("O01", "O03", "O04", "O06", "N02"):
         assert not any(
