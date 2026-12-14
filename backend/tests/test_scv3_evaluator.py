@@ -47,7 +47,7 @@ def test_scv3_supported_subset_is_explicit_and_remaining_cases_stay_unsupported(
         "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"
     }
     assert SUPPORTED_CASE_IDS <= case_ids
-    assert len(case_ids - SUPPORTED_CASE_IDS) == 19
+    assert len(case_ids - SUPPORTED_CASE_IDS) == 18
 
 
 def test_all_declared_positive_scope_cases_reach_the_expected_detector():
@@ -117,3 +117,15 @@ def test_scv3_authentication_and_client_reply_adapters_are_narrowly_scored():
             item["field"] == "Authentication"
             for item in run_available_detectors(cases[case_id]["text"])
         )
+
+
+def test_scv3_appointment_cancellation_conflict_is_detected():
+    cases = {case["id"]: case for case in parse_cases()}
+    detected = run_available_detectors(cases["S05"]["text"])
+    cancellation = [
+        item for item in detected
+        if item["field"] == "Booking and cancellation rules"
+    ]
+    assert len(cancellation) == 1
+    assert cancellation[0]["positive_quote"] == "The app must support appointment cancellation"
+    assert cancellation[0]["negative_quote"] == "Users must not be allowed to cancel appointments"
