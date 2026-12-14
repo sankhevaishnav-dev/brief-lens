@@ -222,3 +222,15 @@ def test_appointment_cancellation_without_conflicting_instruction_is_not_flagged
         "Include user registration and login."
     )
     assert detect_scope_conflicts(text) == []
+
+
+def test_negated_clause_before_positive_clause_still_detects_conflict():
+    text = (
+        "Online ordering must not be included. "
+        "Online ordering is required."
+    )
+    conflicts = detect_scope_conflicts(text)
+    assert len(conflicts) == 1
+    assert conflicts[0]["field"] == "Online ordering"
+    assert conflicts[0]["negative_quote"] == "Online ordering must not be included"
+    assert conflicts[0]["positive_quote"] == "Online ordering is required"
