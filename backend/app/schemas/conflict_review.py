@@ -15,7 +15,7 @@ class ConflictReviewRequest(BaseModel):
         if not isinstance(value, str):
             return value
         normalized = value.strip()
-        return normalized or None if cls.__name__ == "ConflictReviewRequest" and value == "" else normalized
+        return normalized or None
 
 
 class ConflictReviewResponse(BaseModel):
