@@ -462,3 +462,19 @@ def test_appointment_cancellation_gap_does_not_enable_fitness_only_fields():
     ]}
     request = "Build a mobile application for booking appointments."
     assert detect_missing_fields({}, checklist, request) == []
+
+def test_explicit_no_online_payment_resolves_payment_policy_gap():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+    ]}
+    request = "Build a website with no online payment functionality."
+    assert detect_missing_fields({"payment_method": ""}, checklist, request) == []
+
+
+def test_payment_exclusion_does_not_hide_required_payment_in_later_clause():
+    checklist = {"fields": [
+        {"field": "payment_method", "label": "Payment method", "critical": True},
+    ]}
+    request = "No online payments, but cash on delivery is required."
+    assert detect_missing_fields({"payment_method": ""}, checklist, request) == []
+
