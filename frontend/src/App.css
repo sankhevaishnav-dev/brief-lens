@@ -387,7 +387,7 @@ body{background:#f5f6fb;color:var(--ink)}
 .client-answer-form input{width:100%;min-height:44px;padding:11px 13px;border:1px solid #dce7e3;border-radius:10px;background:#f9fcfb;color:var(--navy);font:inherit;font-size:12px}
 .client-answer-form input:focus{border-color:#8879ff;box-shadow:0 0 0 4px #efedff;outline:0}
 .conflict-review-result{margin-top:12px;padding:16px;border:1px solid #dce7e3;border-radius:12px;background:#f8fbfa}
-.conflict-review-result pre{margin:12px 0 0;color:#42546a;font:12px/1.75 inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.conflict-review-result pre{margin:12px 0 0;color:#42546a;font-size:12px;line-height:1.75;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 :root[data-theme="dark"] .client-answer-form input{background:#19192b;border-color:#45425e;color:#f0efff}
 :root[data-theme="dark"] .conflict-review-result{background:#211f36;border-color:#45425e}
 :root[data-theme="dark"] .conflict-review-result pre{color:#d5d2e8}
