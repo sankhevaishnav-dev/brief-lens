@@ -72,7 +72,7 @@ def evaluate_gaps(rows):
             "missed_fields": sorted(expected - actual),
             "false_positive_fields": sorted(actual - expected),
         })
-    precision = len(covered) / len(detected) if detected else (1.0 if not applicable else 0.0)
+    precision = len(covered) / len(detected) if detected else None
     recall = len(covered) / len(applicable) if applicable else None
     return {
         "adjudicated_case_count": len(adjudicated),
