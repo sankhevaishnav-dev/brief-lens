@@ -1,45 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
+import { readStoredDraft, readStoredProjects, readStoredValue, writeStoredValue } from './storage.js'
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '')
 const SAMPLE_REQUEST = 'Need a website for my bakery, modern look, online orders, by next month.'
 
-const readStoredValue = (key, fallback) => {
-  try {
-    const value = localStorage.getItem(key)
-    return value === null ? fallback : value
-  } catch {
-    return fallback
-  }
-}
-
-const readStoredProjects = () => {
-  try {
-    const value = JSON.parse(readStoredValue('brief-lens-projects', '[]'))
-    return Array.isArray(value) ? value.filter(project => project && typeof project.id === 'string') : []
-  } catch {
-    return []
-  }
-}
-
-const readStoredDraft = () => {
-  try {
-    const value = JSON.parse(readStoredValue('brief-lens-current-draft', 'null'))
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
-  } catch {
-    return {}
-  }
-}
-
-const writeStoredValue = (key, value) => {
-  try {
-    localStorage.setItem(key, value)
-    return true
-  } catch {
-    // Callers can surface storage failure instead of silently implying persistence.
-    return false
-  }
-}
 
 function describeVersionChange(item, newerItem) {
   const data = item?.data || {}
