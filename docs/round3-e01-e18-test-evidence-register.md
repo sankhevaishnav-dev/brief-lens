@@ -70,3 +70,14 @@ Do not mark any row PASS until the stated evidence is captured against the exact
 - Evidence artifacts generated and uploaded: scope-conflict evaluation, payment-conflict evaluation, and SCV3 candidate evaluation. Artifacts are attached to run #494 and are named with the candidate SHA.
 - This is automated CI evidence for commit `89ad64b`. Subsequent commits `4e750ad` and `934047b` update documentation only; a new CI run is being triggered for the latest candidate HEAD.
 - CI success does not turn manual or production acceptance rows into PASS. The E01–E18 register remains scoped to its stated evidence requirements.
+
+
+## Latest exact candidate CI and deployment — 14 December 2026
+
+- Candidate commit: `1e5f85c8909b4ea3ffea429cc1d16bda364b468d1d505e53b02fc6bb78b28c6b`.
+- GitHub Actions run: `49227115536` (run #500), event `push`; conclusion: **success**.
+- Backend: **282 passed, 1 warning** in 1.81 seconds. PostgreSQL 16 service container was available during the backend job.
+- Frontend: `npm ci`, `npm run lint`, and `npm run build` passed.
+- Scope-conflict, payment-conflict and SCV3 candidate evaluation artifacts were generated and uploaded.
+- Candidate Vercel preview and Render backend deployments were both reported READY/live from this same SHA. The preview returned HTTP 200; its built JavaScript referenced the candidate API host, not the production API host or localhost.
+- These results cover automated CI and deployment alignment only. E01–E18 manual acceptance requirements, independent labels, semantic quote support, final gap coverage, mobile/keyboard testing and live user journeys remain separate gates.
