@@ -433,6 +433,9 @@ function App() {
       if (!response.ok) {
         throw new Error(data.detail || 'The conflict reviewer is currently unavailable. Try again later.')
       }
+      if (data.human_review_required !== true) {
+        throw new Error('The conflict review did not include the required human-review safeguard.')
+      }
       if (typeof data.report !== 'string' || !data.report.trim()) {
         throw new Error('The conflict reviewer returned an invalid report.')
       }
