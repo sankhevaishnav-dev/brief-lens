@@ -37,11 +37,11 @@ Response JSON:
 {"report": "OVERALL RESULT: NEEDS_CLARIFICATION ..."}
 ```
 
-The bridge sends both texts in one ACP ChatMessage using the explicit markers already supported by the reviewer agent. Requests are queued and processed by the running mailbox agent. The HTTP layer does not expose upstream exception details.
+The bridge sends both texts in one ACP ChatMessage using the explicit markers already supported by the reviewer agent. Requests are queued and processed by the running Agentverse proxy agent. The public `/submit` route forwards Agentverse traffic to the uAgent server on the internal port. The HTTP layer does not expose upstream exception details.
 
 ## Deploy
 
-Build this directory as a standalone Docker service. Set the secrets above, deploy, and configure the BriefLens backend with:
+Build this directory as a standalone Docker service. Set the secrets above, deploy, then connect the bridge agent to Agentverse using the public HTTPS endpoint `https://<bridge-host>/submit` in the Agentverse Inspector's Proxy connection flow. The service uses Proxy mode; it does not require mailbox provisioning. Confirm the proxy registration succeeds before configuring the BriefLens backend with:
 
 - `AGENTVERSE_BRIDGE_URL`: the bridge service's HTTPS origin.
 - `AGENTVERSE_BRIDGE_TOKEN`: the same bearer token.
