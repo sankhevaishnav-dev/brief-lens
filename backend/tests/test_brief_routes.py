@@ -895,7 +895,7 @@ def test_project_storage_failure_maps_to_retryable_503_without_leaking_details(m
 
     monkeypatch.setattr(brief_routes.project_store, "get_project", fail_storage)
     with pytest.raises(HTTPException) as exc_info:
-        brief_routes.get_project("project-id", "project-token")
+        brief_routes.retrieve_project("project-id", "project-token")
 
     assert exc_info.value.status_code == 503
     assert "temporarily unavailable" in exc_info.value.detail
