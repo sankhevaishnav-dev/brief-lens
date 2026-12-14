@@ -124,3 +124,22 @@ The candidate backend's last confirmed successful deployment is `1e5f85c`. A sub
 - These extend automated BL-04/BL-07 API reliability evidence. They do not establish browser E2E, production concurrency, independent benchmark correctness, semantic quote support, manual accessibility, or user-study completion.
 - Evidence register: `docs/round3-e01-e18-test-evidence-register.md`.
 - Production remains unchanged and the candidate PR remains unmerged.
+
+
+## Candidate follow-up — request validation and accessibility source checks (14 December 2026)
+
+This section supersedes earlier "latest CI" statements above where those statements name the earlier run #501 or earlier 282-test count. It does not retroactively change the audit's deployment observations or turn source checks into manual acceptance evidence.
+
+- Candidate application commit under test: `5716d3bb2d335cf7fc4c36396a708139c9502dfd05d7a27ea1601e89522c4317`.
+- CI #546 (`49251277126`) passed on that exact SHA: backend **303 passed, 1 warning**; frontend **11 tests passed**, lint passed and Vite production build passed.
+- Added backend request-validation tests for empty and whitespace-only input, no provider invocation after schema rejection, trimming before provider invocation, the 10-character minimum and 10,000-character maximum.
+- Added a keyboard skip link from the document's first interactive content to the workspace landmark. Its focus state is visible, with an explicit outline.
+- Increased mobile minimum target height for saved-project controls and report navigation links.
+- Added frontend source-level regression tests for the skip-link destination and focus visibility, existing global focus-visible rules, document language, responsive viewport, and reduced-motion CSS.
+- These tests are guards against source regressions. They do not prove the rendered experience with assistive technology, touch target geometry in every viewport, contrast ratios, zoom/reflow behavior, or WCAG conformance.
+- Manual BL-09 checks still required: keyboard-only flow through analysis, saved project open/delete, version restore, client-reply reconciliation and export; screen-reader announcements and landmarks; 200% zoom/reflow; actual mobile viewport and touch operation; contrast measurement.
+- Workflow: https://github.com/sankhevaishnav-dev/brief-lens/actions/runs/49251277126
+
+## Updated release/evidence boundary
+
+The latest application-code CI evidence above is tied to SHA `5716d3b`. Subsequent evidence-register and audit-documentation commits trigger fresh CI and must not be described as tested until their own workflow run completes. The current candidate preview/API deployment source SHAs have not been re-verified by this source-only follow-up. Production remains unchanged and PR #49 remains unmerged.
