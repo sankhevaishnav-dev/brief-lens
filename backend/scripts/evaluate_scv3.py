@@ -21,6 +21,7 @@ from app.rules.contradiction_detection import (  # noqa: E402
     detect_payment_policy_conflict,
     detect_scope_conflicts,
 )
+from app.rules.vague_terms import has_conflicting_deadlines, extract_deadline_dates
 from app.services.quality_metrics import evaluate_conflict_detection  # noqa: E402
 
 BENCHMARK = REPO_DIR / "docs" / "SCV3-labelled-benchmark.md"
@@ -29,8 +30,9 @@ BENCHMARK = REPO_DIR / "docs" / "SCV3-labelled-benchmark.md"
 # scored. A broad category name is not evidence that the entire category is
 # supported. The rest remain visible as unsupported rather than being scored
 # as empty predictions.
-SUPPORTED_CASE_IDS = {"S01", "S02", "S03", "S04", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"}
+SUPPORTED_CASE_IDS = {"D01", "D02", "D03", "D04", "D05", "S01", "S02", "S03", "S04", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"}
 EXPECTED_FIELDS = {
+    "D02": ["Deadline"],
     "S01": ["Online ordering"],
     "S02": ["Authentication"],
     "S03": ["Table booking"],
@@ -64,6 +66,13 @@ def run_available_detectors(text: str) -> list[dict]:
     payment = detect_payment_policy_conflict(text)
     if payment:
         detected.append(payment)
+    if has_conflicting_deadlines(text):
+        dates = extract_deadline_dates(text)
+        detected.append({
+            "field": "Deadline",
+            "positive_quote": dates[0] if dates else None,
+            "negative_quote": dates[-1] if len(dates) > 1 else None,
+        })
     return detected
 
 def build_sha():
