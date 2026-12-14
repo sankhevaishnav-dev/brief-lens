@@ -11,11 +11,11 @@ This is a source/configuration audit of candidate branch `round3/100-point-candi
 | Candidate branch HEAD | `f831b07991bce53c9857621ebb0cc7652c36496d317758e658a8aa97a116140d` | Verified from GitHub branch record |
 | Candidate Vercel preview | `https://brief-lens-git-round3-100-point-candidate-viper-15d8.vercel.app` | Preview returned HTTP 200 for this commit |
 | Candidate Render deployment | `dep-dcfog6fb9u1s73cec250` | Render reports `live`, commit matches branch HEAD |
-| CI on exact HEAD | No workflow run found for the documentation-only commit | Not verified on exact HEAD |
-| Previous CI evidence | README records successful run #49149472081 on commit `469d2ba165fa4f560fa9572fe7bd55f17db6746cc5253028e8e24dc319593524` | Prior code/test evidence only; not a run on `f831b07` |
+| Latest full CI evidence | GitHub Actions run #494 (`49226516027`) passed on commit `89ad64b18fcd7d6fa2007cc4c0cff41179e93635d77ffa5e0bd78717d1ee43bf`: 282 backend tests passed (1 warning), frontend lint/build passed, and scope/payment/SCV3 artifacts uploaded | Passed on `89ad64b`; latest documentation-only HEAD still needs its triggered CI to finish |
+| Earlier CI evidence | Run #49149472081 on commit `469d2ba165fa4f560fa9572fe7bd55f17db6746cc5253028e8e24dc319593524` | Superseded by run #494 for the candidate code |
 | Production deployment | Not changed in this work | Deliberately untouched |
 
-The last commit repairs the SCV3 dual-review CSV template. It does not change application code. Nevertheless, the exact candidate HEAD should receive a CI run before final release sign-off.
+The latest commits after `89ad64b` update the demo script, contribution-confirmation wording, and evidence register; they do not change application code. A new CI run is triggered for the resulting candidate HEAD before final release sign-off.
 
 ## BL-03 / BL-04 — saved projects and client-reply history
 
@@ -89,3 +89,8 @@ Open evidence dependencies:
 **Formal accessibility audit / user study:** not evidenced.
 
 **Production release:** not approved by this audit. Keep production unchanged until the remaining evidence gates are satisfied.
+
+
+## CI follow-up
+
+The candidate branch CI workflow was updated to include `round3/100-point-candidate` in its push trigger. This closes the prior gap where candidate-branch pushes did not independently trigger the full suite. The workflow ran successfully on `89ad64b`; documentation commits after that SHA trigger another run. See `docs/round3-e01-e18-test-evidence-register.md`.
