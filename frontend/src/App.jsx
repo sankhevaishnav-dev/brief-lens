@@ -240,6 +240,7 @@ function App() {
       setBrief(selected.brief || {})
       setBriefEdits(selected.briefEdits || {})
       setDeliverables(selected.deliverables || [])
+      setConflictReply(''); setConflictQuestion(''); setConflictReport(''); setConflictReviewError('')
       setReviewConfirmed(false)
       setTimeout(() => reportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0)
     } finally {
@@ -251,6 +252,7 @@ function App() {
     // Invalidate any pending cloud-project fetch before clearing the workspace.
     cancelPendingProjectOpen()
     setActiveProjectId(null); setRequest(''); setResult(null); setBrief({}); setBriefEdits({}); setDeliverables([])
+    setConflictReply(''); setConflictQuestion(''); setConflictReport(''); setConflictReviewError('')
     setError(''); setNotice(''); setReviewConfirmed(false)
     workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -483,6 +485,7 @@ function App() {
       setBrief(data.brief && typeof data.brief === 'object' && !Array.isArray(data.brief) ? data.brief : {})
       setBriefEdits({})
       setDeliverables((Array.isArray(data.deliverables) ? data.deliverables : []).map((item, index) => ({ ...item, id: index, done: false })))
+      setConflictReply(''); setConflictQuestion(''); setConflictReport(''); setConflictReviewError('')
     } catch (err) {
       setError(err.message || 'Could not connect to the BriefLens API. Please try again.')
     } finally {
