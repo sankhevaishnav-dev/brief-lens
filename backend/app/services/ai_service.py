@@ -27,6 +27,7 @@ from app.rules.vague_terms import (
     has_ambiguous_deadline,
     has_conflicting_deadlines,
     extract_deadline_dates,
+    extract_deadline_dates_missing_year,
 )
 from app.rules.blocker_detection import detect_critical_blockers
 from app.rules.question_generation import generate_questions_for_blockers, canonical_gap, sort_missing_fields_by_priority
@@ -841,8 +842,34 @@ IMPORTANT RULES:
 
     # Relative deadline wording is not a confirmed calendar date.
     # Clear any AI-extracted deadline so the checklist keeps it unresolved.
-    if has_ambiguous_deadline(original_text) or has_conflicting_deadlines(original_text):
+    incomplete_year_dates = extract_deadline_dates_missing_year(original_text)
+    if (
+        has_ambiguous_deadline(original_text)
+        or has_conflicting_deadlines(original_text)
+        or incomplete_year_dates
+    ):
         result_data["project_details"]["deadline"] = ""
+
+    if has_ambiguous_deadline(original_text) and not incomplete_year_dates:
+        # Keep relative wording visible, but do not present it as a confirmed schedule.
+        result_data["brief"]["timeline"] = (
+            "TBC — the request uses a relative deadline; confirm the exact calendar date."
+        )
+
+    if incomplete_year_dates:
+        # Preserve the client's exact date wording, but never silently infer its year.
+        date_list = ", ".join(incomplete_year_dates)
+        result_data["brief"]["timeline"] = (
+            f"TBC — the stated deadline ({date_list}) is missing a year; confirm the year."
+        )
+        for requirement in result_data["requirements"]:
+            quote = str(requirement.get("source_quote", ""))
+            if any(date.casefold() in quote.casefold() for date in incomplete_year_dates):
+                requirement["status"] = "Unclear"
+                requirement["reason"] = (
+                    "The deadline date is stated without a year; confirm the year before scheduling."
+                )
+                requirement["verification_status"] = "quote_found"
 
     if has_conflicting_deadlines(original_text):
         conflict_reason = (

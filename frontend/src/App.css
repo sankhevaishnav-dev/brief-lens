@@ -507,3 +507,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
 :root[data-theme="dark"] .client-answer-form input{background:#19192b;border-color:#45425e;color:#f0efff}
 :root[data-theme="dark"] .conflict-review-result{background:#211f36;border-color:#45425e}
 :root[data-theme="dark"] .conflict-review-result pre{color:#d5d2e8}
+
+
+/* Explicit readiness decision state */
+.readiness-status{display:inline-flex;align-items:center;margin-top:9px;padding:5px 9px;border:1px solid transparent;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.02em}
+.readiness-status.is-blocked{color:#974a2d;background:#fff1e9;border-color:#f0d0bd}
+.readiness-status.is-pending{color:#775d19;background:#fff8df;border-color:#eadca8}
+.readiness-status.is-ready{color:#176b59;background:#eaf7f2;border-color:#b9e3d5}
+:root[data-theme="dark"] .readiness-status.is-blocked{color:#f0c2b8;background:#4b302e;border-color:#62414c}
+:root[data-theme="dark"] .readiness-status.is-pending{color:#f0d58d;background:#42391f;border-color:#665a35}
+:root[data-theme="dark"] .readiness-status.is-ready{color:#9ce0c8;background:#203b36;border-color:#315c51}

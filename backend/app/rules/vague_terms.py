@@ -215,7 +215,7 @@ def _extract_deadline_mentions(original_text: str) -> list:
     )
     pattern = re.compile(
         r"\b(?P<trigger>no later than|due\s+on|delivery\s+on|"
-        r"deadline(?:\s+is)?|before|confirms?|by)\s+" + date,
+        r"deadline(?:\s+is)?|before|confirms?|by|launch(?:es)?\s+on)\s+" + date,
         re.IGNORECASE,
     )
 
@@ -244,6 +244,20 @@ def _extract_deadline_mentions(original_text: str) -> list:
         mentions.append((match.group(2), milestone))
 
     return mentions
+
+
+def extract_deadline_dates_missing_year(original_text: str) -> list:
+    """Return deadline date strings that omit a four-digit year."""
+    incomplete = []
+    for date, _milestone in _extract_deadline_mentions(original_text):
+        if not re.search(r"\b\d{4}\b", date):
+            incomplete.append(date)
+    return incomplete
+
+
+def has_incomplete_deadline_year(original_text: str) -> bool:
+    """Return True when an explicitly stated deadline date omits its year."""
+    return bool(extract_deadline_dates_missing_year(original_text))
 
 
 def extract_deadline_dates(original_text: str) -> list:

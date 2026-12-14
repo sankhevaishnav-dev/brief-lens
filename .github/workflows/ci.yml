@@ -8,10 +8,12 @@ on:
       - round3/neon-free-storage
       - round3/neon-main-integration
       - perf/brief-analysis-latency
+      - fix/readiness-blocker-status
       - round3/100-point-candidate
   pull_request:
     branches:
       - main
+      - perf/brief-analysis-latency
       - round3-all-features
       - round3/neon-main-integration
       - round3/100-point-candidate

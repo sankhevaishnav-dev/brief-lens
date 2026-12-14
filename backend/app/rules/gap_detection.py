@@ -150,6 +150,13 @@ def detect_missing_fields(
             if not (party_rules_defined and availability_defined and lifecycle_rules_defined):
                 value = ""
 
+        # An explicit payment exclusion is a resolved scope decision, not a
+        # missing payment-method question. Preserve it as an exclusion.
+        if field_name in {"payment_method", "payment"} and is_explicitly_excluded(
+            "payment", original_text
+        ):
+            value = "Online payments explicitly excluded in the original request"
+
         # Online ordering does not determine either the payment policy or the
         # fulfilment method. Do not let an AI guess in project_details hide
         # these unresolved decisions; only explicit source wording closes them.
