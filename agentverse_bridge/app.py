@@ -5,39 +5,23 @@ import asyncio
 import hmac
 import os
 from contextlib import asynccontextmanager, suppress
-from datetime import datetime
-from uuid import uuid4
+from dataclasses import dataclass
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
-from uagents import Agent, Context
+from uagents import Agent, Context, Protocol
 from uagents_core.contrib.protocols.chat import (
     ChatMessage,
     TextContent,
     chat_protocol_spec,
 )
-from uagents import Protocol
 
 
-AGENT_ADDRESS = os.environ.get("AGENTVERSE_REVIEWER_ADDRESS", "").strip()
-BRIDGE_TOKEN = os.environ.get("AGENTVERSE_BRIDGE_TOKEN", "").strip()
-AGENT_SEED = os.environ.get("UAGENTS_SEED", "").strip()
-REQUEST_TIMEOUT = float(os.environ.get("AGENTVERSE_REQUEST_TIMEOUT", "50"))
-MAX_QUEUE_SIZE = int(os.environ.get("AGENTVERSE_MAX_QUEUE_SIZE", "20"))
+@dataclass
+class ReviewJob:
+    prompt: str
+    future: asyncio.Future[str]
 
-if not AGENT_ADDRESS or not BRIDGE_TOKEN or not AGENT_SEED:
-    raise RuntimeError(
-        "AGENTVERSE_REVIEWER_ADDRESS, AGENTVERSE_BRIDGE_TOKEN and UAGENTS_SEED are required."
-    )
-
-agent = Agent(
-    name="brief-lens-conflict-bridge",
-    seed=AGENT_SEED,
-    port=int(os.environ.get("UAGENTS_PORT", "8001")),
-    mailbox=True,
-)
-chat_protocol = Protocol(spec=chat_protocol_spec)
-agent.include(chat_protocol)
 
 class ReviewRequest(BaseModel):
     original_brief: str = Field(min_length=10, max_length=10000)
@@ -49,100 +33,128 @@ class ReviewResponse(BaseModel):
     report: str
 
 
-class ReviewJob:
-    def __init__(self, prompt: str):
-        self.prompt = prompt
-        self.future: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+def _required_setting(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError(f"Required bridge setting is missing: {name}")
+    return value
 
 
-queue: asyncio.Queue[ReviewJob] = asyncio.Queue(maxsize=MAX_QUEUE_SIZE)
-
-
-def make_chat_message(text: str) -> ChatMessage:
-    return ChatMessage(
-        timestamp=datetime.utcnow(),
-        msg_id=uuid4(),
-        content=[TextContent(type="text", text=text)],
+def _build_agent(loop: asyncio.AbstractEventLoop, review_queue: asyncio.Queue[ReviewJob]):
+    """Build the mailbox agent on the exact loop used by the ASGI server."""
+    agent = Agent(
+        name="brief-lens-conflict-bridge",
+        seed=_required_setting("UAGENTS_SEED"),
+        port=int(os.environ.get("UAGENTS_PORT", "8001")),
+        mailbox=True,
+        loop=loop,
     )
+    agent.include(Protocol(spec=chat_protocol_spec))
 
+    target_address = _required_setting("AGENTVERSE_REVIEWER_ADDRESS")
+    request_timeout = float(os.environ.get("AGENTVERSE_REQUEST_TIMEOUT", "50"))
 
-@agent.on_interval(period=0.2)
-async def process_review_queue(ctx: Context):
-    try:
-        job = queue.get_nowait()
-    except asyncio.QueueEmpty:
-        return
+    @agent.on_interval(period=0.2)
+    async def process_review_queue(ctx: Context):
+        try:
+            job = review_queue.get_nowait()
+        except asyncio.QueueEmpty:
+            return
 
-    try:
-        response, _status = await ctx.send_and_receive(
-            AGENT_ADDRESS,
-            make_chat_message(job.prompt),
-            ChatMessage,
-            timeout=int(REQUEST_TIMEOUT),
-        )
-        if response is None:
-            raise RuntimeError("Reviewer did not return a chat response.")
+        try:
+            if job.future.cancelled():
+                return
 
-        report = "\n".join(
-            item.text for item in response.content if isinstance(item, TextContent)
-        ).strip()
-        if not report:
-            raise RuntimeError("Reviewer returned an empty response.")
-        if not job.future.done():
-            job.future.set_result(report)
-    except Exception:
-        if not job.future.done():
-            job.future.set_exception(RuntimeError("Agentverse reviewer request failed."))
-        ctx.logger.warning("Conflict review request failed; details suppressed.")
-    finally:
-        queue.task_done()
+            response, status = await ctx.send_and_receive(
+                target_address,
+                ChatMessage(content=[TextContent(type="text", text=job.prompt)]),
+                response_type=ChatMessage,
+                timeout=int(request_timeout),
+            )
+            if not isinstance(response, ChatMessage):
+                raise RuntimeError(f"Unexpected Agentverse response status: {status}")
+
+            report = "\\n".join(
+                item.text for item in response.content if isinstance(item, TextContent)
+            ).strip()
+            if not report:
+                raise RuntimeError("Reviewer returned an empty response.")
+            if not job.future.done():
+                job.future.set_result(report)
+        except Exception:
+            if not job.future.done():
+                job.future.set_exception(RuntimeError("Agentverse reviewer request failed."))
+            ctx.logger.warning("Conflict review request failed; details suppressed.")
+        finally:
+            review_queue.task_done()
+
+    return agent
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(app: FastAPI):
+    loop = asyncio.get_running_loop()
+    queue_capacity = int(os.environ.get("AGENTVERSE_MAX_QUEUE_SIZE", "20"))
+    review_queue: asyncio.Queue[ReviewJob] = asyncio.Queue(maxsize=queue_capacity)
+    agent = _build_agent(loop, review_queue)
     agent_task = asyncio.create_task(agent.run_async())
+    app.state.review_queue = review_queue
+    app.state.agent_task = agent_task
     try:
         yield
     finally:
         agent_task.cancel()
         with suppress(asyncio.CancelledError):
             await agent_task
+        while not review_queue.empty():
+            job = review_queue.get_nowait()
+            if not job.future.done():
+                job.future.cancel()
+            review_queue.task_done()
 
 
 app = FastAPI(title="BriefLens Agentverse Bridge", lifespan=lifespan)
 
 
 @app.get("/health")
-async def health():
-    return {"status": "ok", "queue_capacity": MAX_QUEUE_SIZE}
+async def health(request: Request):
+    queue = getattr(request.app.state, "review_queue", None)
+    return {
+        "status": "ok" if queue is not None else "starting",
+        "queue_capacity": queue.maxsize if queue is not None else None,
+    }
 
 
 @app.post("/v1/conflict-review", response_model=ReviewResponse)
 async def conflict_review(
     request: ReviewRequest,
+    http_request: Request,
     authorization: str | None = Header(default=None),
 ):
+    bridge_token = _required_setting("AGENTVERSE_BRIDGE_TOKEN")
     supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    if not hmac.compare_digest(supplied, BRIDGE_TOKEN):
+    if not hmac.compare_digest(supplied, bridge_token):
         raise HTTPException(status_code=401, detail="Unauthorized.")
 
+    review_queue: asyncio.Queue[ReviewJob] = http_request.app.state.review_queue
     prompt = (
-        "ORIGINAL BRIEF:\n"
-        f"{request.original_brief.strip()}\n\n"
-        "CLIENT REPLY:\n"
+        "ORIGINAL BRIEF:\\n"
+        f"{request.original_brief.strip()}\\n\\n"
+        "CLIENT REPLY:\\n"
         f"{request.client_reply.strip()}"
     )
     if request.reviewer_question and request.reviewer_question.strip():
-        prompt += f"\n\nREVIEWER QUESTION:\n{request.reviewer_question.strip()}"
+        prompt += f"\\n\\nREVIEWER QUESTION:\\n{request.reviewer_question.strip()}"
 
+    job = ReviewJob(prompt, asyncio.get_running_loop().create_future())
     try:
-        job = ReviewJob(prompt)
-        queue.put_nowait(job)
+        review_queue.put_nowait(job)
     except asyncio.QueueFull:
         raise HTTPException(status_code=503, detail="Reviewer queue is busy. Retry shortly.")
 
+    timeout = float(os.environ.get("AGENTVERSE_REQUEST_TIMEOUT", "50")) + 5
     try:
-        report = await asyncio.wait_for(asyncio.shield(job.future), timeout=REQUEST_TIMEOUT + 5)
+        report = await asyncio.wait_for(job.future, timeout=timeout)
     except asyncio.TimeoutError:
         raise HTTPException(status_code=504, detail="Reviewer timed out.")
     except RuntimeError:
