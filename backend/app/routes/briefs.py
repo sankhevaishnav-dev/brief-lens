@@ -124,6 +124,26 @@ def _storage_call(operation, *args, **kwargs):
         raise HTTPException(status_code=503, detail="Project storage is temporarily unavailable. Please try again shortly.", headers={"Retry-After": "15"}) from error
 
 
+CLIENT_ANSWER_UNCERTAINTY = re.compile(
+    r"^(?:maybe|perhaps|possibly|not sure|unsure|i(?:'m| am) not sure|"
+    r"i don(?:'t|’t) know|we(?:'ll| will) decide later|"
+    r"we(?:'ll| will) confirm later|to be decided|tbd|it depends|"
+    r"not decided yet|haven't decided|have not decided)(?:\\b|\\s|[,.;!])",
+    re.IGNORECASE,
+)
+
+
+def assess_client_answer(question: str, linked_gap: str, answer: str) -> dict:
+    """Conservatively flag explicit uncertainty without rejecting concise answers."""
+    cleaned = str(answer or "").strip()
+    if not cleaned or CLIENT_ANSWER_UNCERTAINTY.search(cleaned):
+        return {
+            "status": "needs_clarification",
+            "reason": "The reply does not yet provide a confirmed answer. Please provide a specific decision.",
+        }
+    return {"status": "resolved", "reason": ""}
+
+
 @router.post("", status_code=201, tags=["Project Storage"])
 def save_project(request: ProjectSaveRequest):
     return _storage_call(project_store.create_project, request.data)
@@ -184,44 +204,49 @@ def reconcile_client_answer(
     if field_key is None:
         field_key = re.sub(r"[^a-z0-9]+", "_", request.linked_gap.lower()).strip("_")
     before = brief.get(field_key, matching_gap.get("value", "TBC"))
-    brief[field_key] = request.answer
-    data["brief"] = brief
-    # Keep the analysis snapshot and editable brief in sync. The frontend reads
-    # result.brief after reconciliation, while PDF export reads data.brief.
-    result["brief"] = brief
+    assessment = assess_client_answer(request.question, request.linked_gap, request.answer)
+    resolved = assessment["status"] == "resolved"
 
-    result["missing_fields"] = [
-        item for item in missing
-        if not (
-            isinstance(item, dict)
-            and canonical_gap(item.get("field", "")) == linked
-        )
-    ]
-    for question in result.get("client_questions", []):
-        if (
-            isinstance(question, dict)
-            and canonical_gap(question.get("linked_gap", "")) == linked
-        ):
-            question["answered"] = True
-            question["answer"] = request.answer
-    # Rebuild derived readiness indicators from the remaining unresolved gaps.
-    # Never retain stale AI-generated blockers after a client resolves a field.
+    if resolved:
+        brief[field_key] = request.answer
+        data["brief"] = brief
+        # Keep the analysis snapshot and editable brief in sync.
+        result["brief"] = brief
+        result["missing_fields"] = [
+            item for item in missing
+            if not (
+                isinstance(item, dict)
+                and canonical_gap(item.get("field", "")) == linked
+            )
+        ]
+        for question in result.get("client_questions", []):
+            if isinstance(question, dict) and canonical_gap(question.get("linked_gap", "")) == linked:
+                question["answered"] = True
+                question["answer"] = request.answer
+                question.pop("latest_pending_answer", None)
+                question.pop("clarification_reason", None)
+    else:
+        # Keep the gap open and the confirmed brief untouched; expose the pending
+        # reply separately so a later, specific answer can resolve the same gap.
+        data["brief"] = brief
+        result["brief"] = brief
+        result["missing_fields"] = missing
+        for question in result.get("client_questions", []):
+            if isinstance(question, dict) and canonical_gap(question.get("linked_gap", "")) == linked:
+                question["answered"] = False
+                question["latest_pending_answer"] = request.answer
+                question["clarification_reason"] = assessment["reason"]
+
     result["critical_blockers"] = [
         item["field"]
         for item in result["missing_fields"]
         if isinstance(item, dict) and item.get("priority") == "high"
     ]
-    original_request = str(
-        result.get("original_request")
-        or data.get("request")
-        or ""
-    )
+    original_request = str(result.get("original_request") or data.get("request") or "")
     project_type = result.get("project_type") or detect_project_type(original_request)
     checklist = load_project_checklist(project_type)
     result["readiness_score"] = calculate_readiness_score(
-        checklist,
-        result["missing_fields"],
-        original_request,
+        checklist, result["missing_fields"], original_request,
     )
     data["result"] = result
 
@@ -229,12 +254,14 @@ def reconcile_client_answer(
     if not isinstance(responses, list):
         responses = []
     reconciliation = {
+        "status": assessment["status"],
+        "reason": assessment["reason"],
         "linked_gap": request.linked_gap,
         "question": request.question,
         "answer": request.answer,
         "field": field_key,
         "before": before,
-        "after": request.answer,
+        "after": request.answer if resolved else before,
     }
     responses.append(reconciliation)
     data["client_responses"] = responses
