@@ -43,7 +43,7 @@ test('client reply conflict review is accessible and preserves the human-review 
   assert.match(app, /\/api\/conflict-review/)
   assert.match(app, /data\.human_review_required !== true/)
   assert.match(app, /HUMAN REVIEW REQUIRED/)
-  assert.match(app, /does not silently change your approved brief/)
+  assert.match(app, /without silently changing your approved brief/)
 })
 
 test('conflict review output preserves report line breaks and wraps long content', async () => {
