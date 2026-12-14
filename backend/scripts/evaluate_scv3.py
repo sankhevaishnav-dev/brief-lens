@@ -30,12 +30,13 @@ BENCHMARK = REPO_DIR / "docs" / "SCV3-labelled-benchmark.md"
 # scored. A broad category name is not evidence that the entire category is
 # supported. The rest remain visible as unsupported rather than being scored
 # as empty predictions.
-SUPPORTED_CASE_IDS = {"D01", "D02", "D03", "D04", "D05", "O02", "O05", "I01", "I04", "S01", "S02", "S03", "S04", "S05", "A04", "R02", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"}
+SUPPORTED_CASE_IDS = {"D01", "D02", "D03", "D04", "D05", "O02", "O05", "I01", "I04", "R04", "S01", "S02", "S03", "S04", "S05", "A04", "R02", "N01", "N02", "N03", "N04", "N05", "N06", "N07", "N08"}
 EXPECTED_FIELDS = {
     "D02": ["Deadline"],
     "O05": ["Payment method"],
     "I01": ["External integrations"],
     "I04": ["External integrations"],
+    "R04": ["Deadline"],
     "O02": ["Online ordering"],
     "A04": ["Authentication"],
     "R02": ["Payment method"],
