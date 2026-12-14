@@ -795,7 +795,7 @@ def test_groq_retries_once_after_rate_limit_cooldown(monkeypatch):
     responses = iter([
         FakeResponse(429, {"error": {
             "code": "rate_limit_exceeded",
-            "message": "Please try again in 2s."
+            "message": "Please try again in 1s."
         }}),
         FakeResponse(200, {"choices": [{
             "message": {"content": VALID_RESPONSE},
