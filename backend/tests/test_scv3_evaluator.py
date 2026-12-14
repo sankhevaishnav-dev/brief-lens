@@ -80,7 +80,7 @@ def test_available_detectors_execute_for_all_38_scv3_inputs():
     assert all(isinstance(output, list) for output in outputs)
     # Unsupported categories still receive a diagnostic invocation; their
     # outputs remain excluded from the scored metric denominator.
-    assert len(cases) - len(SUPPORTED_CASE_IDS) == 18
+    assert len(cases) - len(SUPPORTED_CASE_IDS) == 17
 
 
 def test_scv3_date_cases_have_a_validated_conflict_adapter():
@@ -131,6 +131,21 @@ def test_scv3_online_ordering_conflict_is_detected_without_flagging_compatible_o
     for case_id in ("O01", "O06"):
         assert not any(
             item["field"] == "Online ordering"
+            for item in run_available_detectors(cases[case_id]["text"])
+        )
+
+
+def test_scv3_payment_policy_conflict_detects_remain_disabled_wording():
+    cases = {case["id"]: case for case in parse_cases()}
+    detected = run_available_detectors(cases["O05"]["text"])
+    payment = [item for item in detected if item["field"] == "Payment method"]
+    assert len(payment) == 1
+    assert payment[0]["positive_quote"] == "Online payment must be enabled"
+    assert payment[0]["negative_quote"] == "Online payment must remain disabled"
+
+    for case_id in ("O01", "O03", "O04", "O06", "N02"):
+        assert not any(
+            item["field"] == "Payment method"
             for item in run_available_detectors(cases[case_id]["text"])
         )
 
