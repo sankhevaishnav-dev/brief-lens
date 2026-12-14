@@ -38,8 +38,10 @@ class ReviewResponse(BaseModel):
 
 
 def _is_authorized(authorization: str | None, expected_token: str) -> bool:
-    supplied = authorization.removeprefix("Bearer ").strip() if authorization else ""
-    return hmac.compare_digest(supplied, expected_token)
+    if not authorization or not authorization.startswith("Bearer "):
+        return False
+    supplied = authorization.removeprefix("Bearer ").strip()
+    return bool(supplied) and hmac.compare_digest(supplied, expected_token)
 
 
 def _build_prompt(request: ReviewRequest) -> str:
